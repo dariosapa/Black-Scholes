@@ -1092,6 +1092,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. Theta moves the choice date and expiry together.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="chooserGreeksContent"></div>
         </div>
@@ -1166,11 +1167,24 @@
       if (sectionId === 'chooserGraph') renderChooserGraph();
     }
 
+    // Standard normal CDF, double precision (Hart's algorithm as given by West, 2005)
     function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
+      const a = Math.abs(x);
+      let tail = 0;
+      if (a <= 37) {
+        const e = Math.exp(-a * a / 2);
+        if (a < 7.07106781186547) {
+          const num = ((((((3.52624965998911e-2 * a + 0.700383064443688) * a + 6.37396220353165) * a
+            + 33.912866078383) * a + 112.079291497871) * a + 221.213596169931) * a + 220.206867912376);
+          const den = (((((((8.83883476483184e-2 * a + 1.75566716318264) * a + 16.064177579207) * a
+            + 86.7807322029461) * a + 296.564248779674) * a + 637.333633378831) * a
+            + 793.826512519948) * a + 440.413735824752);
+          tail = e * num / den;
+        } else {
+          tail = e / (a + 1 / (a + 2 / (a + 3 / (a + 4 / (a + 0.65))))) / 2.506628274631;
+        }
+      }
+      return x > 0 ? 1 - tail : tail;
     }
     function normalPDF(x) {
       return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
@@ -1251,15 +1265,15 @@
         }
         
         // Step 1: Calculate the European call option price with maturity T2
-        const d1 = (Math.log(S / K) + (r + 0.5 * sigma * sigma) * T2) / (sigma * Math.sqrt(T2));
+        const d1 = (Math.log(S / K) + (r - q + 0.5 * sigma * sigma) * T2) / (sigma * Math.sqrt(T2));
         const d2 = d1 - sigma * Math.sqrt(T2);
         const callPrice = S * Math.exp(-q * T2) * normalCDF(d1) - K * Math.exp(-r * T2) * normalCDF(d2);
         
         // Step 2: Calculate the put option price (with modified strike) at T1
-        const kStar = K * Math.exp(-r * (T2 - T1));
-        const d1Star = (Math.log(S / kStar) + (r + 0.5 * sigma * sigma) * T1) / (sigma * Math.sqrt(T1));
+        const kStar = K * Math.exp(-(r - q) * (T2 - T1));
+        const d1Star = (Math.log(S / kStar) + (r - q + 0.5 * sigma * sigma) * T1) / (sigma * Math.sqrt(T1));
         const d2Star = d1Star - sigma * Math.sqrt(T1);
-        const putPrice = kStar * Math.exp(-r * T1) * normalCDF(-d2Star) - S * normalCDF(-d1Star);
+        const putPrice = kStar * Math.exp(-r * T1) * normalCDF(-d2Star) - S * Math.exp(-q * T1) * normalCDF(-d1Star);
         
         // Step 3: Long Chooser Price = call price + discounted max(put price, 0)
         const longChooserPrice = callPrice + Math.exp(-q * (T2 - T1)) * Math.max(putPrice, 0);
@@ -1274,17 +1288,17 @@
         // Build the calculation steps (including the short chooser steps)
         const calculations = `
           <p><strong>Step 1: Call Option Price (Maturity T2)</strong></p>
-          <p>d1 = [ln(${S.toFixed(4)}/${K.toFixed(4)}) + (${r.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T2.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T2.toFixed(4)}) = ${d1.toFixed(4)}</p>
+          <p>d1 = [ln(${S.toFixed(4)}/${K.toFixed(4)}) + (${r.toFixed(4)} – ${q.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T2.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T2.toFixed(4)}) = ${d1.toFixed(4)}</p>
           <p>d2 = d1 – ${sigma.toFixed(4)}×√${T2.toFixed(4)} = ${d2.toFixed(4)}</p>
           <p>N(d1) = ${normalCDF(d1).toFixed(4)} and N(d2) = ${normalCDF(d2).toFixed(4)}</p>
           <p>Call Price = ${S.toFixed(4)}·e^(–q×${T2.toFixed(4)})·N(d1) – ${K.toFixed(4)}·e^(–r×${T2.toFixed(4)})·N(d2) = ${callPrice.toFixed(4)}</p>
           
           <p><strong>Step 2: Put Option Price (Maturity T1) with Modified Strike</strong></p>
-          <p>Modified Strike k* = ${K.toFixed(4)}·e^(–r×(T2–T1)) = ${kStar.toFixed(4)}</p>
-          <p>d1* = [ln(${S.toFixed(4)}/${kStar.toFixed(4)}) + (${r.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T1.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T1.toFixed(4)}) = ${d1Star.toFixed(4)}</p>
+          <p>Modified Strike k* = ${K.toFixed(4)}·e^(–(r–q)×(T2–T1)) = ${kStar.toFixed(4)}</p>
+          <p>d1* = [ln(${S.toFixed(4)}/${kStar.toFixed(4)}) + (${r.toFixed(4)} – ${q.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T1.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T1.toFixed(4)}) = ${d1Star.toFixed(4)}</p>
           <p>d2* = d1* – ${sigma.toFixed(4)}×√${T1.toFixed(4)} = ${d2Star.toFixed(4)}</p>
           <p>N(–d1*) = ${normalCDF(-d1Star).toFixed(4)} and N(–d2*) = ${normalCDF(-d2Star).toFixed(4)}</p>
-          <p>Put Price = ${kStar.toFixed(4)}·e^(–r×${T1.toFixed(4)})·N(–d2*) – ${S.toFixed(4)}·N(–d1*) = ${putPrice.toFixed(4)}</p>
+          <p>Put Price = ${kStar.toFixed(4)}·e^(–r×${T1.toFixed(4)})·N(–d2*) – ${S.toFixed(4)}·e^(–q×${T1.toFixed(4)})·N(–d1*) = ${putPrice.toFixed(4)}</p>
           
           <p><strong>Step 3: Long Chooser Price</strong></p>
           <p>Long Chooser Price = Call Price + e^(–q×(T2–T1))·max(Put Price, 0)</p>
@@ -1296,9 +1310,6 @@
         `;
         safeSetHTML('chooserCalculationsContent', calculations);
         
-        if (document.getElementById('chooserGraph').style.display === 'block') {
-          renderChooserGraph();
-        }
         calculateChooserGreeks();
         
       } catch (error) {
@@ -1308,160 +1319,62 @@
 
 
 
+    // Central differences on the chooser price. For theta, choice date and expiry move together.
+    function chooserGreeks() {
+      const inputs = readChooserInputs();
+      const price = changes => chooserPrice({ ...inputs, ...changes });
+      const { S, T1, T2, r, vol } = inputs;
+      const h = S * 0.01;
+      const dVol = Math.min(0.01, vol * 0.05);
+      const dr = 0.001;
+      const dt = Math.min(1 / 365, T1 / 10);
+      const v = {
+        base: price({}),
+        upS: price({ S: S + h }), downS: price({ S: S - h }),
+        upVol: price({ vol: vol + dVol }), downVol: price({ vol: vol - dVol }),
+        later: price({ T1: T1 - dt, T2: T2 - dt }), earlier: price({ T1: T1 + dt, T2: T2 + dt }),
+        upRate: price({ r: r + dr }), downRate: price({ r: r - dr })
+      };
+      return {
+        h, dVol, dr, dt, v,
+        Delta: (v.upS - v.downS) / (2 * h),
+        Gamma: (v.upS - 2 * v.base + v.downS) / (h * h),
+        Vega: (v.upVol - v.downVol) / (2 * dVol) * 0.01,
+        Theta: (v.later - v.earlier) / (2 * dt),
+        Rho: (v.upRate - v.downRate) / (2 * dr) * 0.01
+      };
+    }
+
     function calculateChooserGreeks() {
-      try {
-        // Use a small perturbation value
-        const h = 0.01; // perturbation for S
-        const vegaPerturb = 0.01; // perturbation for volatility
-        const rhoPerturb = 0.01; // perturbation for interest rate
-        const dt = 1 / 365;    // perturbation for time
-
-        // Retrieve base inputs
-        const S = parseFloat(document.getElementById('chooser-spot').value);
-        const basePrice = parseFloat(document.getElementById('chooser-price').textContent);
-        const vol = parseFloat(document.getElementById('chooser-vol').value) / 100;
-        const T1 = parseFloat(document.getElementById('chooser-T1').value);
-        const r_val = parseFloat(document.getElementById('chooser-rate').value) / 100;
-
-        // Compute long chooser greeks using finite differences:
-        // Delta: change in price with respect to S
-        const S_plus = S * (1 + h);
-        const S_minus = S * (1 - h);
-        const longDelta = (calculateChooserPrice(S_plus) - calculateChooserPrice(S_minus)) / (2 * h * S);
-
-        // Gamma: second derivative with respect to S
-        const longGamma = (calculateChooserPrice(S_plus) - 2 * basePrice + calculateChooserPrice(S_minus)) / Math.pow(h * S, 2);
-
-        // Vega: sensitivity to volatility
-        const longVega = (calculateChooserPrice(S, vol + vegaPerturb) - calculateChooserPrice(S, vol - vegaPerturb)) / (2 * vegaPerturb);
-
-        // Theta: sensitivity to time (using T1)
-        const longTheta = (calculateChooserPrice(S, vol, T1 - dt) - basePrice) / (-dt);
-
-        // Rho: sensitivity to the risk-free rate
-        const longRho = (calculateChooserPrice(S, vol, T1, r_val + rhoPerturb) - calculateChooserPrice(S, vol, T1, r_val - rhoPerturb)) / (2 * rhoPerturb);
-
-        // For a short position the sensitivities reverse sign:
-        const shortDelta = -longDelta;
-        const shortGamma = -longGamma;
-        const shortVega = -longVega;
-        const shortTheta = -longTheta;
-        const shortRho = -longRho;
-
-        // Update the DOM with Long Chooser Greeks
-        safeSetText('chooserDelta', longDelta.toFixed(4));
-        safeSetText('chooserGamma', longGamma.toFixed(4));
-        safeSetText('chooserVega', longVega.toFixed(4));
-        safeSetText('chooserTheta', longTheta.toFixed(4));
-        safeSetText('chooserRho', longRho.toFixed(4));
-
-        // Update the DOM with Short Chooser Greeks
-        safeSetText('chooserShortDelta', shortDelta.toFixed(4));
-        safeSetText('chooserShortGamma', shortGamma.toFixed(4));
-        safeSetText('chooserShortVega', shortVega.toFixed(4));
-        safeSetText('chooserShortTheta', shortTheta.toFixed(4));
-        safeSetText('chooserShortRho', shortRho.toFixed(4));
-
-      } catch (error) {
-        console.error('Error calculating chooser greeks:', error);
-      }
+      const greeks = chooserGreeks();
+      ['Delta', 'Gamma', 'Vega', 'Theta', 'Rho'].forEach(name => {
+        safeSetText(`chooser${name}`, greeks[name].toFixed(4));
+        safeSetText(`chooserShort${name}`, (-greeks[name]).toFixed(4));
+      });
     }
 
     function calculateChooserGreeksCalculations() {
-      try {
-        // Define small perturbations (using 1% or 1 day adjustments)
-        const h = 0.01;             // 1% perturbation for S
-        const vegaPerturb = 0.01;   // 1% change in volatility
-        const rhoPerturb = 0.01;    // 1% change in interest rate
-        const dt = 1 / 365;         // 1 day (in years) for time perturbation
-
-        // Retrieve chooser input values
-        const S = parseFloat(document.getElementById('chooser-spot').value);
-        const vol = parseFloat(document.getElementById('chooser-vol').value) / 100;
-        const T1 = parseFloat(document.getElementById('chooser-T1').value);
-        const r = parseFloat(document.getElementById('chooser-rate').value) / 100;
-        
-        // Assume that the long chooser price has already been computed and is displayed in 'chooser-price'
-        const basePrice = parseFloat(document.getElementById('chooser-price').textContent);
-
-        // --- Calculate Long Chooser Greeks using finite differences ---
-        // Delta: perturb the underlying price
-        const priceUp = calculateChooserPrice(S * (1 + h));
-        const priceDown = calculateChooserPrice(S * (1 - h));
-        const longDelta = (priceUp - priceDown) / (2 * h * S);
-
-        // Gamma: second derivative with respect to S
-        const longGamma = (priceUp - 2 * basePrice + priceDown) / Math.pow(h * S, 2);
-
-        // Vega: perturb the volatility
-        const priceUpVega = calculateChooserPrice(S, vol + vegaPerturb);
-        const priceDownVega = calculateChooserPrice(S, vol - vegaPerturb);
-        const longVega = (priceUpVega - priceDownVega) / (2 * vegaPerturb);
-
-        // Theta: perturb the time to choice (T1) by 1 day (dt)
-        const priceTMinus = calculateChooserPrice(S, vol, T1 - dt);
-        const longTheta = (priceTMinus - basePrice) / (-dt);
-
-        // Rho: perturb the interest rate r
-        const priceUpRho = calculateChooserPrice(S, vol, T1, r + rhoPerturb);
-        const priceDownRho = calculateChooserPrice(S, vol, T1, r - rhoPerturb);
-        const longRho = (priceUpRho - priceDownRho) / (2 * rhoPerturb);
-
-        // For the short chooser, each Greek is simply the negative of the long position’s
-        const shortDelta = -longDelta;
-        const shortGamma = -longGamma;
-        const shortVega = -longVega;
-        const shortTheta = -longTheta;
-        const shortRho = -longRho;
-
-        // --- Build Detailed HTML for the Greek Calculations ---
-        let html = `<h3></h3>`;
-
-        // Long chooser greeks with detailed steps
-        html += `<h4>Long Chooser</h4>`;
-        html += `<p><strong>Delta (Δ):</strong><br>
-                Δ = [Price(S×(1+h)) - Price(S×(1-h))] / (2×h×S)<br>
-                Price(S×(1+h)) = ${priceUp.toFixed(4)}<br>
-                Price(S×(1-h)) = ${priceDown.toFixed(4)}<br>
-                Δ = (${priceUp.toFixed(4)} - ${priceDown.toFixed(4)}) / (2×${h}×${S.toFixed(4)}) = <strong>${longDelta.toFixed(4)}</strong></p>`;
-
-        html += `<p><strong>Gamma (Γ):</strong><br>
-                Γ = [Price(S×(1+h)) - 2×Price(S) + Price(S×(1-h))] / (h×S)²<br>
-                Price(S) = ${basePrice.toFixed(4)}<br>
-                Γ = (${priceUp.toFixed(4)} - 2×${basePrice.toFixed(4)} + ${priceDown.toFixed(4)}) / (${(h * S).toFixed(4)})² = <strong>${longGamma.toFixed(4)}</strong></p>`;
-
-        html += `<p><strong>Vega (ν):</strong><br>
-                ν = [Price(S, vol+${vegaPerturb}) - Price(S, vol-${vegaPerturb})] / (2×${vegaPerturb})<br>
-                Price(S, vol+${vegaPerturb}) = ${priceUpVega.toFixed(4)}<br>
-                Price(S, vol-${vegaPerturb}) = ${priceDownVega.toFixed(4)}<br>
-                ν = (${priceUpVega.toFixed(4)} - ${priceDownVega.toFixed(4)}) / (2×${vegaPerturb}) = <strong>${longVega.toFixed(4)}</strong></p>`;
-
-        html += `<p><strong>Theta (θ):</strong><br>
-                θ = [Price(T - dt) - Price(T)] / (-dt)<br>
-                Price(T - dt) = ${priceTMinus.toFixed(4)}<br>
-                Price(T) = ${basePrice.toFixed(4)}<br>
-                θ = (${priceTMinus.toFixed(4)} - ${basePrice.toFixed(4)}) / (-${dt.toFixed(4)}) = <strong>${longTheta.toFixed(4)}</strong></p>`;
-
-        html += `<p><strong>Rho (ρ):</strong><br>
-                ρ = [Price(r+${rhoPerturb}) - Price(r-${rhoPerturb})] / (2×${rhoPerturb})<br>
-                Price(r+${rhoPerturb}) = ${priceUpRho.toFixed(4)}<br>
-                Price(r-${rhoPerturb}) = ${priceDownRho.toFixed(4)}<br>
-                ρ = (${priceUpRho.toFixed(4)} - ${priceDownRho.toFixed(4)}) / (2×${rhoPerturb}) = <strong>${longRho.toFixed(4)}</strong></p>`;
-
-        // Short chooser greeks (simply the negatives)
-        html += `<h4>Short Chooser</h4>`;
-        html += `<p>(For a short position, each Greek is the negative of the long position’s)</p>`;
-        html += `<p><strong>Delta (Δ):</strong> <strong>${shortDelta.toFixed(4)}</strong></p>`;
-        html += `<p><strong>Gamma (Γ):</strong> <strong>${shortGamma.toFixed(4)}</strong></p>`;
-        html += `<p><strong>Vega (ν):</strong> <strong>${shortVega.toFixed(4)}</strong></p>`;
-        html += `<p><strong>Theta (θ):</strong> <strong>${shortTheta.toFixed(4)}</strong></p>`;
-        html += `<p><strong>Rho (ρ):</strong> <strong>${shortRho.toFixed(4)}</strong></p>`;
-
-        // Update the DOM element for chooser Greeks calculations
-        safeSetHTML('chooserGreeksContent', html);
-      } catch (error) {
-        console.error("Error in chooser Greeks detailed calculations:", error);
-      }
+      const g = chooserGreeks();
+      if (!Number.isFinite(g.Delta)) return; // inputs still missing
+      const v = g.v;
+      const n = x => x.toFixed(6);
+      safeSetHTML('chooserGreeksContent', `
+        <p>Each Greek re-prices the option after moving one input up and down:</p>
+        <p>h = ${g.h.toFixed(4)} (price), dσ = ${g.dVol.toFixed(4)} (volatility), dt = ${n(g.dt)} (years), dr = ${g.dr.toFixed(4)} (rate)</p>
+        <h4>Long Chooser</h4>
+        <p><strong>Delta (Δ)</strong> = [Price(S + h) - Price(S - h)] / (2h)<br>
+          = (${n(v.upS)} - ${n(v.downS)}) / (2 × ${g.h.toFixed(4)}) = <strong>${g.Delta.toFixed(4)}</strong></p>
+        <p><strong>Gamma (Γ)</strong> = [Price(S + h) - 2 × Price(S) + Price(S - h)] / h²<br>
+          = (${n(v.upS)} - 2 × ${n(v.base)} + ${n(v.downS)}) / ${g.h.toFixed(4)}² = <strong>${g.Gamma.toFixed(4)}</strong></p>
+        <p><strong>Vega (ν)</strong> = 0.01 × [Price(σ + dσ) - Price(σ - dσ)] / (2dσ)<br>
+          = 0.01 × (${n(v.upVol)} - ${n(v.downVol)}) / (2 × ${g.dVol.toFixed(4)}) = <strong>${g.Vega.toFixed(4)}</strong></p>
+        <p><strong>Theta (θ)</strong> = [Price(T1 - dt, T2 - dt) - Price(T1 + dt, T2 + dt)] / (2dt)<br>
+          = (${n(v.later)} - ${n(v.earlier)}) / (2 × ${n(g.dt)}) = <strong>${g.Theta.toFixed(4)}</strong></p>
+        <p><strong>Rho (ρ)</strong> = 0.01 × [Price(r + dr) - Price(r - dr)] / (2dr)<br>
+          = 0.01 × (${n(v.upRate)} - ${n(v.downRate)}) / (2 × ${g.dr.toFixed(4)}) = <strong>${g.Rho.toFixed(4)}</strong></p>
+        <h4>Short Chooser</h4>
+        <p>For a short position, each Greek has the opposite sign.</p>
+      `);
     }
 
 
@@ -1475,14 +1388,14 @@
             const ctx = document.getElementById('chooserChart').getContext('2d');
             if (chooserChart) chooserChart.destroy();
 
-            const S = parseFloat(document.getElementById('chooser-spot').value);
-            const K = parseFloat(document.getElementById('chooser-strike').value);
+            const inputs = readChooserInputs();
+            const { S, K } = inputs;
             
             // Generazione dati
             const grid = payoffGrid(S, [K]);
             const prices = grid.values.filter(price => price > 0);
 
-            const longPrices = prices.map(price => calculateChooserPrice(price));
+            const longPrices = prices.map(price => chooserPrice({ ...inputs, S: price }));
             const shortPayoffs = longPrices.map(price => -price);
 
             chooserChart = new Chart(ctx, {
@@ -1611,54 +1524,28 @@
         }
     }
 
-    // Helper function per il calcolo del prezzo
-    function calculateChooserPrice(S = parseFloat(document.getElementById('chooser-spot').value), 
-                                vol = parseFloat(document.getElementById('chooser-vol').value)/100,
-                                T1 = parseFloat(document.getElementById('chooser-T1').value),
-                                r = parseFloat(document.getElementById('chooser-rate').value)/100) {
-        const K = parseFloat(document.getElementById('chooser-strike').value);
-        const T2 = parseFloat(document.getElementById('chooser-T2').value);
-        const q = parseFloat(document.getElementById('chooser-div').value)/100;
-
-        // Calcolo Call Price
-        const d1 = (Math.log(S / K) + (r - q + 0.5 * vol ** 2) * T2) / (vol * Math.sqrt(T2));
-        const d2 = d1 - vol * Math.sqrt(T2);
-        const callPrice = S * Math.exp(-q * T2) * normalCDF(d1) - K * Math.exp(-r * T2) * normalCDF(d2);
-
-        // Calcolo Put Price
-        const kStar = K * Math.exp(-r * (T2 - T1));
-        const d1Star = (Math.log(S / kStar) + (r - q + 0.5 * vol ** 2) * T1) / (vol * Math.sqrt(T1));
-        const d2Star = d1Star - vol * Math.sqrt(T1);
-        const putPrice = kStar * Math.exp(-r * T1) * normalCDF(-d2Star) - S * Math.exp(-q * T1) * normalCDF(-d1Star);
-
-        return callPrice + Math.exp(-q * (T2 - T1)) * Math.max(putPrice, 0);
+    // Reads the inputs of the chooser option
+    function readChooserInputs() {
+      const value = id => parseFloat(document.getElementById(id).value) || 0;
+      return {
+        S: value('chooser-spot'), K: value('chooser-strike'), T1: value('chooser-T1'), T2: value('chooser-T2'),
+        r: value('chooser-rate') / 100, vol: value('chooser-vol') / 100, q: value('chooser-div') / 100
+      };
     }
 
+    // Chooser = Call(K, T2) + e^(-q(T2-T1)) x Put(K e^(-(r-q)(T2-T1)), T1)
+    function chooserPrice({ S, K, T1, T2, r, vol, q }) {
+      const d1 = (Math.log(S / K) + (r - q + 0.5 * vol ** 2) * T2) / (vol * Math.sqrt(T2));
+      const d2 = d1 - vol * Math.sqrt(T2);
+      const callPrice = S * Math.exp(-q * T2) * normalCDF(d1) - K * Math.exp(-r * T2) * normalCDF(d2);
 
-    // Helper function for price calculation
-    function calculateChooserPrice(S = parseFloat(document.getElementById('chooser-spot').value), 
-                                vol = parseFloat(document.getElementById('chooser-vol').value)/100,
-                                T1 = parseFloat(document.getElementById('chooser-T1').value),
-                                r = parseFloat(document.getElementById('chooser-rate').value)/100) {
-    const K = parseFloat(document.getElementById('chooser-strike').value);
-    const T2 = parseFloat(document.getElementById('chooser-T2').value);
-    const q = parseFloat(document.getElementById('chooser-div').value)/100;
+      const kStar = K * Math.exp(-(r - q) * (T2 - T1));
+      const d1Star = (Math.log(S / kStar) + (r - q + 0.5 * vol ** 2) * T1) / (vol * Math.sqrt(T1));
+      const d2Star = d1Star - vol * Math.sqrt(T1);
+      const putPrice = kStar * Math.exp(-r * T1) * normalCDF(-d2Star) - S * Math.exp(-q * T1) * normalCDF(-d1Star);
 
-    // Step 1: Calcola il prezzo della call con scadenza T2
-    const d1 = (Math.log(S / K) + (r - q + 0.5 * vol ** 2) * T2) / (vol * Math.sqrt(T2));
-    const d2 = d1 - vol * Math.sqrt(T2);
-    const callPrice = S * Math.exp(-q * T2) * normalCDF(d1) - K * Math.exp(-r * T2) * normalCDF(d2);
-
-    // Step 2: Calcola il prezzo della put con strike modificato K* e scadenza T1
-    const kStar = K * Math.exp(-r * (T2 - T1));
-    const d1Star = (Math.log(S / kStar) + (r - q + 0.5 * vol ** 2) * T1) / (vol * Math.sqrt(T1));
-    const d2Star = d1Star - vol * Math.sqrt(T1);
-    const putPrice = kStar * Math.exp(-r * T1) * normalCDF(-d2Star) - S * Math.exp(-q * T1) * normalCDF(-d1Star); // Correzione qui
-
-    // Step 3: Calcola il prezzo della chooser
-    const chooserPrice = callPrice + Math.exp(-q * (T2 - T1)) * Math.max(putPrice, 0);
-    return chooserPrice;
-  }
+      return callPrice + Math.exp(-q * (T2 - T1)) * putPrice;
+    }
 
     // Rileva automaticamente la pagina corrente e seleziona il dropdown
     window.onload = function() {

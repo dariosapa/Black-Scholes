@@ -1120,6 +1120,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="greeksCalculationsContent"></div>
         </div>
@@ -1378,16 +1379,17 @@
 
         // 6. Compute all Greeks
         const pdf1      = normalPDF(d1);
-        const callDelta = normalCDF(d1);
-        const putDelta  = normalCDF(d1) - 1;
-        const gamma     = pdf1 / (S * sigma * sqrtT);
-        const vega      = S * sqrtT * pdf1  * 0.01;
+        const discQ     = Math.exp(-q * T);
+        const callDelta = discQ * normalCDF(d1);
+        const putDelta  = discQ * (normalCDF(d1) - 1);
+        const gamma     = discQ * pdf1 / (S * sigma * sqrtT);
+        const vega      = dfS * sqrtT * pdf1 * 0.01;
         const callTheta = 
-            - (S * pdf1 * sigma) / (2 * sqrtT)
+            - (dfS * pdf1 * sigma) / (2 * sqrtT)
             - r * dfK * normalCDF(d2)
             + q * dfS * normalCDF(d1);
         const putTheta  = 
-            - (S * pdf1 * sigma) / (2 * sqrtT)
+            - (dfS * pdf1 * sigma) / (2 * sqrtT)
             + r * dfK * normalCDF(-d2)
             - q * dfS * normalCDF(-d1);
         const callRho   = K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01;
@@ -1407,12 +1409,12 @@
 
         // 8. Build “Greeks” HTML with explicit formulas
         const greekSteps = `
-          <p><strong>Delta Call</strong> = N(d1) = ${callDelta.toFixed(4)}</p>
-          <p><strong>Delta Put</strong>  = N(d1) - 1 = ${putDelta.toFixed(4)}</p>
-          <p><strong>Gamma</strong>     = N'(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
-          <p><strong>Vega</strong>      = S√T×N'(d1)×0.01 = ${vega.toFixed(4)}</p>
-          <p><strong>Theta Call</strong> = [-(S×N'(d1)×σ)/(2√T) - rK×e<sup>-rT</sup>×N(d2) + qS×e<sup>-qT</sup>×N(d1)] = ${callTheta.toFixed(4)}</p>
-          <p><strong>Theta Put</strong>  = [-(S×N'(d1)×σ)/(2√T) + rK×e<sup>-rT</sup>×N(-d2) - qS×e<sup>-qT</sup>×N(-d1)] = ${putTheta.toFixed(4)}</p>
+          <p><strong>Delta Call</strong> = e<sup>-qT</sup>×N(d1) = ${callDelta.toFixed(4)}</p>
+          <p><strong>Delta Put</strong>  = e<sup>-qT</sup>×[N(d1) - 1] = ${putDelta.toFixed(4)}</p>
+          <p><strong>Gamma</strong>     = e<sup>-qT</sup>×N'(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong>      = S×e<sup>-qT</sup>×√T×N'(d1)×0.01 = ${vega.toFixed(4)}</p>
+          <p><strong>Theta Call</strong> = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) - rK×e<sup>-rT</sup>×N(d2) + qS×e<sup>-qT</sup>×N(d1)] = ${callTheta.toFixed(4)}</p>
+          <p><strong>Theta Put</strong>  = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) + rK×e<sup>-rT</sup>×N(-d2) - qS×e<sup>-qT</sup>×N(-d1)] = ${putTheta.toFixed(4)}</p>
           <p><strong>Rho Call</strong>   = K×T×e<sup>-rT</sup>×N(d2)×0.01 = ${callRho.toFixed(4)}</p>
           <p><strong>Rho Put</strong>    = -K×T×e<sup>-rT</sup>×N(-d2)×0.01 = ${putRho.toFixed(4)}</p>
         `;

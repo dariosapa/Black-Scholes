@@ -1088,6 +1088,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of the futures price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. Theta and rho keep the futures price fixed.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="foGreeksContent"></div>
         </div>
@@ -1219,10 +1220,11 @@
         const vega       = df * F * sqrtT * pdfd1 * 0.01;
         const callDelta  = df * normalCDF(d1);
         const putDelta   = df * (normalCDF(d1) - 1);
-        const callTheta  = -(F * pdfd1 * sigma * df) / (2 * sqrtT) - r * callPrice;
-        const putTheta   = -(F * pdfd1 * sigma * df) / (2 * sqrtT) - r * putPrice;
-        const callRho    =  K * T * df * normalCDF(d2) * 0.01;
-        const putRho     = -K * T * df * normalCDF(-d2) * 0.01;
+        const callTheta  = -(F * pdfd1 * sigma * df) / (2 * sqrtT) + r * callPrice;
+        const putTheta   = -(F * pdfd1 * sigma * df) / (2 * sqrtT) + r * putPrice;
+        // the futures price is held fixed: the rate only changes the discount factor
+        const callRho    = -T * callPrice * 0.01;
+        const putRho     = -T * putPrice * 0.01;
 
         // Output prices
         safeSetText('foCallPrice', callPrice.toFixed(4));
@@ -1259,10 +1261,10 @@
           <p><strong>Δ Put</strong> = e<sup>−rT</sup>·[N(d1) − 1] = ${putDelta.toFixed(4)}</p>
           <p><strong>Γ</strong> = e<sup>−rT</sup>·N′(d1)/(F·σ·√T) = ${gamma.toFixed(4)}</p>
           <p><strong>Vega</strong> = e<sup>−rT</sup>·F·√T·N′(d1)·0.01 = ${vega.toFixed(4)}</p>
-          <p><strong>θ Call</strong> = −[F·σ·N′(d1)·e<sup>−rT</sup> / (2√T)] − r·Call = ${callTheta.toFixed(4)}</p>
-          <p><strong>θ Put</strong> = −[F·σ·N′(d1)·e<sup>−rT</sup> / (2√T)] − r·Put = ${putTheta.toFixed(4)}</p>
-          <p><strong>ρ Call</strong> = K·T·e<sup>−rT</sup>·N(d2)·0.01 = ${callRho.toFixed(4)}</p>
-          <p><strong>ρ Put</strong> = −K·T·e<sup>−rT</sup>·N(−d2)·0.01 = ${putRho.toFixed(4)}</p>
+          <p><strong>θ Call</strong> = −[F·σ·N′(d1)·e<sup>−rT</sup> / (2√T)] + r·Call = ${callTheta.toFixed(4)}</p>
+          <p><strong>θ Put</strong> = −[F·σ·N′(d1)·e<sup>−rT</sup> / (2√T)] + r·Put = ${putTheta.toFixed(4)}</p>
+          <p><strong>ρ Call</strong> = −T·Call·0.01 = ${callRho.toFixed(4)}</p>
+          <p><strong>ρ Put</strong> = −T·Put·0.01 = ${putRho.toFixed(4)}</p>
         `;
         safeSetHTML('foGreeksContent', greekSteps);
 

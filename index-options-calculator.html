@@ -1090,6 +1090,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="indexGreeksCalculationsContent"></div>
         </div>
@@ -1182,15 +1183,18 @@
     function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
       const sqrtT = Math.sqrt(T);
       const pdfd1 = normalPDF(d1);
+      const discQ = Math.exp(-q * T);
+      const dfK = K * Math.exp(-r * T);
+      const decay = -(S * discQ * pdfd1 * sigma) / (2 * sqrtT);
       return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
+        callDelta: discQ * normalCDF(d1),
+        putDelta: discQ * (normalCDF(d1) - 1),
+        gamma: discQ * pdfd1 / (S * sigma * sqrtT),
+        vega: S * discQ * sqrtT * pdfd1 * 0.01,
+        callTheta: decay - r * dfK * normalCDF(d2) + q * S * discQ * normalCDF(d1),
+        putTheta: decay + r * dfK * normalCDF(-d2) - q * S * discQ * normalCDF(-d1),
+        callRho: T * dfK * normalCDF(d2) * 0.01,
+        putRho: -T * dfK * normalCDF(-d2) * 0.01
       };
     }
 
@@ -1277,10 +1281,10 @@
           <h4>Greeks for Call & Put</h4>
           <p><strong>Δ Call</strong> = e<sup>−qT</sup> N(d1) = ${greeks.callDelta.toFixed(4)}</p>
           <p><strong>Δ Put</strong>  = e<sup>−qT</sup>[N(d1)−1] = ${greeks.putDelta.toFixed(4)}</p>
-          <p><strong>Γ</strong>     = N′(d1)/(Sσ√T) = ${greeks.gamma.toFixed(4)}</p>
-          <p><strong>ν</strong>     = S√T N′(d1)×0.01 = ${greeks.vega.toFixed(4)}</p>
-          <p><strong>θ Call</strong> = −[SσN′(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) + qS e<sup>−qT</sup> N(d1) = ${greeks.callTheta.toFixed(4)}</p>
-          <p><strong>θ Put</strong>  = −[SσN′(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) − qS e<sup>−qT</sup> N(−d1) = ${greeks.putTheta.toFixed(4)}</p>
+          <p><strong>Γ</strong>     = e<sup>−qT</sup> N′(d1)/(Sσ√T) = ${greeks.gamma.toFixed(4)}</p>
+          <p><strong>ν</strong>     = S e<sup>−qT</sup> √T N′(d1)×0.01 = ${greeks.vega.toFixed(4)}</p>
+          <p><strong>θ Call</strong> = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) + qS e<sup>−qT</sup> N(d1) = ${greeks.callTheta.toFixed(4)}</p>
+          <p><strong>θ Put</strong>  = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) − qS e<sup>−qT</sup> N(−d1) = ${greeks.putTheta.toFixed(4)}</p>
           <p><strong>ρ Call</strong> = K T e<sup>−rT</sup> N(d2)×0.01 = ${greeks.callRho.toFixed(4)}</p>
           <p><strong>ρ Put</strong>  = −K T e<sup>−rT</sup> N(−d2)×0.01 = ${greeks.putRho.toFixed(4)}</p>
         `;
