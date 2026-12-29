@@ -1,0 +1,165 @@
+/* Shared rules for every screen size. Load this file after the page's own styles. */
+
+/* ---------- Base ---------- */
+button, input, select { font-family: inherit; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid #01796F;
+  outline-offset: 2px;
+}
+
+/* ---------- Top bar ---------- */
+.navbar {
+  box-sizing: border-box;
+  height: auto;
+  min-height: 72px;
+  flex-wrap: nowrap;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem max(1.25rem, calc((100% - 1200px) / 2));
+}
+.navbar .brand,
+.navbar .nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.navbar .navbar-right { gap: 1.25rem; }
+.navbar .navbar-right .nav-link { margin-left: 0; }
+.navbar .calculator-selector { position: relative; top: 0; left: 0; margin: 0; }
+.navbar .calculator-selector select {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 36px 8px 12px;
+  font-size: 16px;
+  color: #000;
+  text-overflow: ellipsis;
+}
+@media (max-width: 860px) {
+  .navbar { flex-wrap: wrap; padding: 0.25rem 1rem 0.75rem; gap: 0 1rem; }
+  .navbar .navbar-center { order: 3; flex: 1 0 100%; }
+  .navbar .calculator-selector { width: 100%; }
+}
+@media (max-width: 480px) {
+  .navbar .brand { font-size: 1.05rem; }
+  /* The brand already links to the home page */
+  .navbar .nav-link[href="index.html"] { display: none; }
+}
+
+@media (max-width: 359px) {
+  .navbar .brand { font-size: 0.95rem; }
+}
+
+/* ---------- Cookie banner and settings ---------- */
+.cookie-banner {
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem max(1rem, calc((100% - 1200px) / 2));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+.cookie-banner p { flex: 1 1 20rem; margin: 0; font-size: 0.875rem; line-height: 1.4; }
+.cookie-banner > div { display: flex; flex: 0 1 auto; gap: 0.5rem; }
+.cookie-banner button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 1rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+#decline-all, #close-modal { color: #000; }
+.cookie-modal { overflow-y: auto; }
+.cookie-modal-content { box-sizing: border-box; width: calc(100% - 2rem); }
+.cookie-modal-content label { display: flex; align-items: center; min-height: 44px; margin: 0; }
+.cookie-modal-content input[type="checkbox"] { width: 20px; height: 20px; }
+#save-settings, #close-modal { min-height: 44px; font-size: 1rem; }
+@media (max-width: 600px) {
+  .cookie-banner { padding: 0.6rem 1rem; padding-bottom: max(0.6rem, env(safe-area-inset-bottom)); }
+  .cookie-banner p { flex-basis: 100%; font-size: 0.8125rem; line-height: 1.35; }
+  .cookie-banner > div { flex: 1 1 100%; }
+  .cookie-banner button { flex: 1 1 auto; padding: 0 0.5rem; }
+}
+
+/* ---------- Calculator: fields ---------- */
+.input-grid { gap: 1.25rem 1.5rem; }
+.input-group { min-width: 0; }
+.input-group input,
+.input-group select,
+.dividend-row input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+.dividend-row { grid-template-columns: 1fr 1fr 44px; align-items: end; }
+.dividend-row label { font-size: 1rem; margin-bottom: 0.5rem; }
+.dividend-row .remove-dividend {
+  width: 44px;
+  height: 44px;
+  margin: 0 0 2px;
+  background: transparent;
+  border: 2px solid #01796F;
+  color: #01796F;
+  font-size: 20px;
+}
+
+/* ---------- Calculator: one primary action, lighter secondary actions ---------- */
+button.calculate-btn,
+.toggle-btn {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 10px 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+button.calculate-btn.secondary,
+.toggle-btn {
+  background: #fff;
+  border: 2px solid #01796F;
+  color: #01796F;
+}
+.toggle-btn.active { background: #E3F1EF; }
+@media (hover: hover) {
+  button.calculate-btn:not(.secondary):hover { background: #015F57; }
+  button.calculate-btn.secondary:hover,
+  .toggle-btn:hover,
+  .dividend-row .remove-dividend:hover { background: #E3F1EF; }
+}
+
+/* ---------- Calculator: results and details ---------- */
+.price { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.calculations { overflow-wrap: anywhere; }
+.calculations sup { white-space: nowrap; }
+.empty-note { margin: 0; line-height: 1.5; }
+
+/* ---------- Charts ---------- */
+.charts-grid { gap: 1.5rem; }
+.charts-grid .chart-card { min-width: 0; }
+.charts-grid .chart-card .chart-wrapper { height: 340px; min-height: 0; max-height: none; }
+.charts-grid .chart-card .chart-wrapper canvas { height: 100% !important; }
+.chart-summary { margin: 0.5rem 0 0; font-size: 0.875rem; line-height: 1.5; text-align: center; }
+.chart-note { max-width: 70ch; margin: 1rem 0 0; font-size: 0.875rem; line-height: 1.5; color: #444; }
+
+/* ---------- Footer ---------- */
+.footer-container { max-width: 1200px; }
+@media (max-width: 860px), (pointer: coarse) {
+  .site-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  .footer-right ul { gap: 0; }
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 600px) {
+  .container { width: 100%; padding: 12px; }
+  .calculator { margin-top: 0.75rem; padding: 1.25rem 1rem; }
+  .calculator h2 { margin-top: 0; }
+  .dividend-row { gap: 0.75rem; padding: 0.75rem; }
+  .results { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-top: 1.25rem; }
+  .results .result-card { padding: 1rem 0.5rem; }
+  .results .result-card h3, .results .price { margin: 0.25rem 0; }
+  .results .price { font-size: 1.5rem; }
+  .calculations { margin-top: 1.25rem; padding: 1rem; font-size: 0.875rem; }
+  .greeks-columns .result-card { padding: 0.25rem 0 1rem; }
+  .greeks-columns .price { font-size: 1.5rem; margin: 0; }
+  .greeks-columns .greeks-column p { font-size: 1rem; margin: 0.5rem 0; }
+  .charts-grid .chart-card .chart-wrapper { height: 320px; padding: 0; }
+  .site-footer { padding: 1.25rem 1rem; }
+}

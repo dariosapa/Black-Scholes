@@ -433,12 +433,12 @@
     }
 
     .optimal {
-        color: #10B981;
+        color: #047857;
         font-weight: 600;
     }
 
     .not-optimal {
-        color: #EF4444;
+        color: #B91C1C;
         font-weight: 600;
     }
 
@@ -956,6 +956,7 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
   </head>
   <body>
   
@@ -997,7 +998,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1033,46 +1034,41 @@
         <h2>American Options Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Spot Price</label>
-            <input type="number" id="aSpot" step="0.0001" value="">
+            <label for="aSpot">Spot Price</label>
+            <input type="number" inputmode="decimal" id="aSpot" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Strike Price</label>
-            <input type="number" id="aStrike" step="0.0001" value="">
+            <label for="aStrike">Strike Price</label>
+            <input type="number" inputmode="decimal" id="aStrike" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="aTime" step="0.01" value="">
+            <label for="aTime">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="aTime" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="aRate">Risk-Free Rate (%)</label>
             <input type="number" id="aRate" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="aVol" step="0.01" value="">
+            <label for="aVol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="aVol" step="0.01" value="">
           </div>
         </div>
         <div id="aDividendContainer">
           <div class="dividend-row">
             <div class="input-group">
               <label>Dividend Amount</label>
-              <input type="number" class="dividend-amount" step="0.01">
+              <input type="number" inputmode="decimal" aria-label="Dividend Amount" class="dividend-amount" step="0.01">
             </div>
             <div class="input-group">
               <label>Years to Dividend</label>
-              <input type="number" class="dividend-time" step="0.01">
+              <input type="number" inputmode="decimal" aria-label="Years to Dividend" class="dividend-time" step="0.01">
             </div>
-            <button class="remove-dividend" onclick="removeDividendRow(this)">×</button>
+            <button class="remove-dividend" aria-label="Remove dividend" onclick="removeDividendRow(this)">×</button>
           </div>
         </div>
-        <button class="calculate-btn" onclick="addDividendRow('aDividendContainer')">Add Dividend</button>
+        <button class="calculate-btn secondary" onclick="addDividendRow('aDividendContainer')">Add Dividend</button>
         <button class="calculate-btn" onclick="calculateAmericanOptions()">Calculate Price</button>
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('americanCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('americanGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('americanGraph', this)">Show Graph</button>
-        </div>
         <p id="aMessage" class="calculator-message" role="status" hidden></p>
         <div class="results">
           <div class="result-card">
@@ -1084,9 +1080,14 @@
             <div class="price" id="aPutPrice">0.0000</div>
           </div>
         </div>
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="americanCalculations" onclick="toggleSection('americanCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="americanGreeks" onclick="toggleSection('americanGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="americanGraph" onclick="toggleSection('americanGraph', this)">Show Graph</button>
+        </div>
         <div id="americanCalculations" class="calculations" style="display:none;">
           <h3>📝 Calculations:</h3>
-          <div id="americanCalculationsContent"></div>
+          <div id="americanCalculationsContent"><p class="empty-note">Calculate a price to see the steps.</p></div>
         </div>
         <div id="americanGreeks" class="calculations" style="display:none;">
           <div class="greeks-columns">
@@ -1113,16 +1114,22 @@
           </div>
           <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.</p>
           <h3>📝 Greeks Calculations:</h3>
-          <div id="americanGreeksContent"></div>
+          <div id="americanGreeksContent"><p class="empty-note">Calculate a price to see the steps.</p></div>
         </div>
         <div id="americanGraph" class="graph-container" style="display:none;">
-          <div class="charts-grid">
-            <div class="chart-wrapper">
-              <canvas id="aCallChart"></canvas>
+          <p id="aGraphEmpty" class="empty-note"></p>
+          <div id="aGraphContent" hidden>
+            <div class="charts-grid">
+              <div class="chart-card">
+                <div class="chart-wrapper"><canvas id="aCallChart"></canvas></div>
+                <p id="aCallSummary" class="chart-summary"></p>
+              </div>
+              <div class="chart-card">
+                <div class="chart-wrapper"><canvas id="aPutChart"></canvas></div>
+                <p id="aPutSummary" class="chart-summary"></p>
+              </div>
             </div>
-            <div class="chart-wrapper">
-              <canvas id="aPutChart"></canvas>
-            </div>
+            <p class="chart-note">Profit or loss if the option is held to expiry, after the premium. The dashed line marks the strike. Tap or hover over a chart to read the values.</p>
           </div>
         </div>
 
@@ -1132,9 +1139,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1187,27 +1194,12 @@
     
     function toggleSection(sectionId, button) {
       const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+      const show = section.style.display !== 'block';
+      section.style.display = show ? 'block' : 'none';
+      button.classList.toggle('active', show);
+      button.setAttribute('aria-expanded', String(show));
+      button.textContent = button.textContent.replace(show ? 'Show' : 'Hide', show ? 'Hide' : 'Show');
+      if (show && sectionId === 'americanGraph') renderAmericanPayoffCharts();
     }
 
     // Standard normal CDF, double precision (Hart's algorithm as given by West, 2005)
@@ -1396,13 +1388,13 @@
       newRow.innerHTML = `
         <div class="input-group">
           <label>Dividend Amount</label>
-          <input type="number" class="dividend-amount" step="0.01">
+          <input type="number" inputmode="decimal" aria-label="Dividend Amount" class="dividend-amount" step="0.01">
         </div>
         <div class="input-group">
           <label>Years to Dividend</label>
-          <input type="number" class="dividend-time" step="0.01">
+          <input type="number" inputmode="decimal" aria-label="Years to Dividend" class="dividend-time" step="0.01">
         </div>
-        <button class="remove-dividend" onclick="removeDividendRow(this)">×</button>
+        <button class="remove-dividend" aria-label="Remove dividend" onclick="removeDividendRow(this)">×</button>
       `;
       container.appendChild(newRow);
     }
@@ -1442,7 +1434,7 @@
     }
 
     function describeEarlyExercise(K, T, r, dividends, call, put) {
-      let html = '<h4>Early Exercise Analysis</h4>';
+      let html = '';
       if (dividends.length === 0) {
         html += r >= 0
           ? '<p><strong>Call:</strong> without dividends and with a non-negative rate, exercising early is never optimal, so the American call is worth the same as the European call.</p>'
@@ -1580,7 +1572,7 @@
           ${describeTree('American Call', call)}
           <hr>
           ${describeTree('American Put', put)}
-          <h4>4. When to exercise</h4>
+          <h4>4. Early exercise analysis</h4>
           ${describeEarlyExercise(K, T, r, dividends, call, put)}
         `;
 
@@ -1595,7 +1587,7 @@
         safeSetHTML('americanGreeksContent', `
           <p>Each Greek re-prices the option on the tree after moving one input up and down:</p>
           <p>h = ${callGreeks.h.toFixed(4)} (price), dσ = ${callGreeks.dSigma.toFixed(4)} (volatility), dt = ${callGreeks.dt.toFixed(6)} (years), dr = ${callGreeks.dr.toFixed(4)} (rate)</p>
-          <p>Vega and rho are per 1 percentage point, theta is per year. For theta, expiry and dividend dates move together.</p>
+          <p>For theta, expiry and dividend dates move together.</p>
           <hr>
           ${describeGreeks('American Call', callGreeks)}
           <hr>
@@ -1606,152 +1598,125 @@
       } catch (error) {
         americanResult = null;
         document.querySelectorAll('#american-calculator .price').forEach(el => { el.textContent = '–'; });
-        safeSetHTML('americanCalculationsContent', '');
-        safeSetHTML('americanGreeksContent', '');
+        safeSetHTML('americanCalculationsContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
+        safeSetHTML('americanGreeksContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
         showAmericanMessage(error.message, true);
       }
       if (document.getElementById('americanGraph').style.display === 'block') renderAmericanPayoffCharts();
     }
 
-    // Grafici per American Options
+    // Payoff at expiry for American Options
     let aCallChart, aPutChart;
-    function renderAmericanPayoffCharts() {
-      try {
-        const S = parseFloat(document.getElementById('aSpot').value) || 0;
-        const K = parseFloat(document.getElementById('aStrike').value) || 0;
-        let S_star = S;
-        const r = (parseFloat(document.getElementById('aRate').value) || 0) / 100;
-        const callPrice = parseFloat(document.getElementById('aCallPrice').textContent) || 0;
-        const putPrice = parseFloat(document.getElementById('aPutPrice').textContent) || 0;
-        
-        // Calcolo dell'adeguamento per i dividendi (come originariamente per le put)
-        const dividends = [];
-        document.querySelectorAll('#aDividendContainer .dividend-row').forEach(row => {
-          const amount = parseFloat(row.querySelector('.dividend-amount').value) || 0;
-          const time = parseFloat(row.querySelector('.dividend-time').value) || 0;
-          if (amount > 0 && time > 0) {
-            dividends.push({ amount, time });
-          }
-        });
-        dividends.sort((a, b) => a.time - b.time);
-        let PV_before_last = 0;
-        if (dividends.length > 0) {
-          for (let i = 0; i < dividends.length - 1; i++) {
-            PV_before_last += dividends[i].amount * Math.exp(-r * dividends[i].time);
-          }
-          S_star = S - PV_before_last;
-        }
-        
-        // Costruzione del range per l'asse x, centrato su S_star
-        const numSteps = 10;
-        const xMin = S_star * 0.5;
-        const xMax = S_star * 1.5;
-        const step = (xMax - xMin) / numSteps;
-        let xValues = [];
-        for (let s = xMin; s <= xMax; s += step) {
-          xValues.push(s);
-        }
-        if (xValues[xValues.length - 1] < xMax) {
-          xValues.push(xMax);
-        }
-        const labels = xValues.map(s => s.toFixed(2));
-        
-        // Calcolo dei payoff
-        const payoffLongCall = xValues.map(s => Math.max(s - K, 0) - callPrice);
-        const payoffShortCall = xValues.map(s => callPrice - Math.max(s - K, 0));
-        const payoffLongPut = xValues.map(s => Math.max(K - s, 0) - putPrice);
-        const payoffShortPut = xValues.map(s => putPrice - Math.max(K - s, 0));
-        
-        const textColor = document.body.classList.contains('dark-mode') ? '#F1F5F9' : '#1E293B';
-        const gridColor = document.body.classList.contains('dark-mode') ? '#334155' : '#E2E8F0';
-        
-        // Impostazioni comuni per entrambi i grafici (senza scaling dinamico)
-        const commonOptions = {
-          plugins: {
-            legend: { display: true },
-            tooltip: { enabled: false },
-            zeroLinePlugin: { lineWidth: 2, color: textColor }
-          },
+
+    // Dashed vertical line on the strike
+    const strikeLinePlugin = {
+      id: 'strikeLine',
+      beforeDatasetsDraw(chart, args, options) {
+        const { ctx, chartArea, scales } = chart;
+        const x = scales.x.getPixelForValue(options.strike);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#64748B';
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    function drawPayoffChart(canvasId, name, K, breakeven, xValues, tickStep, payoff) {
+      const textColor = '#1E293B';
+      const line = (label, sign, color) => ({
+        label,
+        data: xValues.map(x => ({ x, y: sign * payoff(x) })),
+        borderColor: color,
+        backgroundColor: color,
+        borderWidth: 2,
+        tension: 0,
+        pointRadius: 0,
+        pointHoverRadius: 5
+      });
+      const axis = (text, stepSize) => ({
+        title: { display: true, text, font: { weight: 'bold', size: 13 }, color: textColor },
+        ticks: { font: { size: 12 }, color: textColor, maxTicksLimit: 8, maxRotation: 0, stepSize },
+        grid: { color: '#E2E8F0' },
+        border: { color: textColor }
+      });
+      const canvas = document.getElementById(canvasId);
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label',
+        `${name} profit and loss at expiry. Strike ${K.toFixed(2)}, breakeven ${breakeven.toFixed(2)}.`);
+      return new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: { datasets: [
+          line(`Long ${name}`, 1, 'hsl(220, 90%, 56%)'),
+          line(`Short ${name}`, -1, 'hsl(10, 85%, 52%)')
+        ] },
+        options: {
           responsive: true,
           maintainAspectRatio: false,
-          scales: {
-            x: {
-              title: { text: 'Underlying Price', display: true, font: { weight: 'bold', size: 14 }, color: textColor },
-              ticks: { font: { weight: 'bold', size: 12 }, color: textColor, maxTicksLimit: 5 },
-              grid: { color: gridColor, lineWidth: 1 },
-              border: { color: textColor, width: 2 }
+          interaction: { mode: 'index', axis: 'x', intersect: false },
+          plugins: {
+            title: { display: true, text: `American ${name} Payoff`, font: { weight: 'bold', size: 16 }, color: textColor },
+            legend: { labels: { usePointStyle: true, pointStyle: 'line', color: textColor, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                title: items => `Price at expiry: ${items[0].parsed.x.toFixed(2)}`,
+                label: item => `${item.dataset.label}: ${item.parsed.y.toFixed(2)}`
+              }
             },
-            y: {
-              title: { text: 'Profit / Loss', display: true, font: { weight: 'bold', size: 14 }, color: textColor },
-              ticks: { font: { weight: 'bold', size: 12 }, color: textColor, maxTicksLimit: 5 },
-              grid: { color: gridColor, lineWidth: 1 },
-              border: { color: textColor, width: 2 }
-              // Lasciamo Chart.js ad adattare l'asse y automaticamente
-            }
+            zeroLinePlugin: { lineWidth: 1.5, color: textColor },
+            strikeLine: { strike: K }
+          },
+          scales: {
+            x: Object.assign({ type: 'linear', min: xValues[0], max: xValues[xValues.length - 1] }, axis('Underlying Price at Expiry', tickStep)),
+            y: axis('Profit / Loss')
           }
-        };
-        
-        // Distrugge eventuali grafici precedenti
-        if (aCallChart) aCallChart.destroy();
-        if (aPutChart) aPutChart.destroy();
-        
-        // Grafico delle Call (Long e Short) con le stesse impostazioni delle Put
-        aCallChart = new Chart(document.getElementById('aCallChart').getContext('2d'), {
-          type: 'line',
-          data: {
-            labels: labels,
-            datasets: [
-              {
-                label: "Long American Call",
-                data: payoffLongCall,
-                borderColor: 'hsl(220, 100%, 64%)',
-                tension: 0,
-                borderWidth: 2
-              },
-              {
-                label: "Short American Call",
-                data: payoffShortCall,
-                borderColor: 'hsl(10, 100%, 60%)',
-                tension: 0,
-                borderWidth: 2
-              }
-            ]
-          },
-          options: Object.assign({}, commonOptions, {
-            plugins: { title: { display: true, text: "American Call Payoff", font: { weight: 'bold', size: 16 } } }
-          })
-        });
-        
-        // Grafico delle Put (Long e Short) invariato
-        aPutChart = new Chart(document.getElementById('aPutChart').getContext('2d'), {
-          type: 'line',
-          data: {
-            labels: labels,
-            datasets: [
-              {
-                label: "Long American Put",
-                data: payoffLongPut,
-                borderColor: 'hsl(220, 100%, 64%)',
-                tension: 0,
-                borderWidth: 2
-              },
-              {
-                label: "Short American Put",
-                data: payoffShortPut,
-                borderColor: 'hsl(10, 100%, 60%)',
-                tension: 0,
-                borderWidth: 2
-              }
-            ]
-          },
-          options: Object.assign({}, commonOptions, {
-            plugins: { title: { display: true, text: "American Put Payoff", font: { weight: 'bold', size: 16 } } }
-          })
-        });
-        
-      } catch (error) {
-        console.error('Errore nel rendering del grafico:', error);
-      }
+        },
+        plugins: [strikeLinePlugin]
+      });
+    }
+
+    function renderAmericanPayoffCharts() {
+      if (aCallChart) aCallChart.destroy();
+      if (aPutChart) aPutChart.destroy();
+      aCallChart = aPutChart = null;
+      const ready = americanResult !== null && typeof Chart !== 'undefined';
+      const empty = document.getElementById('aGraphEmpty');
+      empty.hidden = ready;
+      empty.textContent = americanResult === null
+        ? 'Calculate a price to see the payoff charts.'
+        : 'The charts could not be loaded. Check your connection and reload the page.';
+      document.getElementById('aGraphContent').hidden = !ready;
+      if (!ready) return;
+
+      const { S, K, call, put } = americanResult;
+      const callBreakeven = K + call;
+      const putBreakeven = K - put;
+      // The range covers spot, strike and both breakevens. Strike and breakevens are
+      // exact points of the lines, so the kink falls on the strike.
+      const lowest = Math.max(0, Math.min(S * 0.5, K * 0.5, putBreakeven * 0.9));
+      const highest = Math.max(S * 1.5, K * 1.5, callBreakeven * 1.1);
+      const step = niceStep((highest - lowest) / 8);
+      const from = Math.floor(lowest / step) * step;
+      // even number of steps, with a label every two
+      const to = from + 2 * step * Math.ceil((highest - from) / (2 * step) - 1e-9);
+      const points = [K, callBreakeven, putBreakeven];
+      for (let i = 0; i <= 100; i++) points.push(from + (to - from) * i / 100);
+      const xValues = [...new Set(points)].filter(x => x >= from && x <= to).sort((a, b) => a - b);
+
+      aCallChart = drawPayoffChart('aCallChart', 'Call', K, callBreakeven, xValues, 2 * step, x => Math.max(x - K, 0) - call);
+      aPutChart = drawPayoffChart('aPutChart', 'Put', K, putBreakeven, xValues, 2 * step, x => Math.max(K - x, 0) - put);
+      safeSetText('aCallSummary', `Strike ${K.toFixed(2)} · Breakeven ${callBreakeven.toFixed(2)} · Premium ${call.toFixed(2)}`);
+      safeSetText('aPutSummary', `Strike ${K.toFixed(2)} · Breakeven ${putBreakeven.toFixed(2)} · Premium ${put.toFixed(2)}`);
+    }
+
+    // Rounds a step up to 1, 2 or 5 times a power of ten
+    function niceStep(value) {
+      const power = 10 ** Math.floor(Math.log10(value));
+      const unit = [1, 2, 5, 10].find(m => m * power >= value * (1 - 1e-9));
+      return unit * power;
     }
 
     // Rileva automaticamente la pagina corrente e seleziona il dropdown
