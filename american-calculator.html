@@ -957,6 +957,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -1192,14 +1193,8 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const show = section.style.display !== 'block';
-      section.style.display = show ? 'block' : 'none';
-      button.classList.toggle('active', show);
-      button.setAttribute('aria-expanded', String(show));
-      button.textContent = button.textContent.replace(show ? 'Show' : 'Hide', show ? 'Hide' : 'Show');
-      if (show && sectionId === 'americanGraph') renderAmericanPayoffCharts();
+    function renderSection(sectionId) {
+      if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
     }
 
     // Standard normal CDF, double precision (Hart's algorithm as given by West, 2005)
@@ -1602,7 +1597,6 @@
         safeSetHTML('americanGreeksContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
         showAmericanMessage(error.message, true);
       }
-      if (document.getElementById('americanGraph').style.display === 'block') renderAmericanPayoffCharts();
     }
 
     // Payoff at expiry for American Options
@@ -1694,29 +1688,12 @@
       const { S, K, call, put } = americanResult;
       const callBreakeven = K + call;
       const putBreakeven = K - put;
-      // The range covers spot, strike and both breakevens. Strike and breakevens are
-      // exact points of the lines, so the kink falls on the strike.
-      const lowest = Math.max(0, Math.min(S * 0.5, K * 0.5, putBreakeven * 0.9));
-      const highest = Math.max(S * 1.5, K * 1.5, callBreakeven * 1.1);
-      const step = niceStep((highest - lowest) / 8);
-      const from = Math.floor(lowest / step) * step;
-      // even number of steps, with a label every two
-      const to = from + 2 * step * Math.ceil((highest - from) / (2 * step) - 1e-9);
-      const points = [K, callBreakeven, putBreakeven];
-      for (let i = 0; i <= 100; i++) points.push(from + (to - from) * i / 100);
-      const xValues = [...new Set(points)].filter(x => x >= from && x <= to).sort((a, b) => a - b);
+      const { values: xValues, tickStep } = payoffGrid(S, [K], [callBreakeven, putBreakeven]);
 
-      aCallChart = drawPayoffChart('aCallChart', 'Call', K, callBreakeven, xValues, 2 * step, x => Math.max(x - K, 0) - call);
-      aPutChart = drawPayoffChart('aPutChart', 'Put', K, putBreakeven, xValues, 2 * step, x => Math.max(K - x, 0) - put);
+      aCallChart = drawPayoffChart('aCallChart', 'Call', K, callBreakeven, xValues, tickStep, x => Math.max(x - K, 0) - call);
+      aPutChart = drawPayoffChart('aPutChart', 'Put', K, putBreakeven, xValues, tickStep, x => Math.max(K - x, 0) - put);
       safeSetText('aCallSummary', `Strike ${K.toFixed(2)} · Breakeven ${callBreakeven.toFixed(2)} · Premium ${call.toFixed(2)}`);
       safeSetText('aPutSummary', `Strike ${K.toFixed(2)} · Breakeven ${putBreakeven.toFixed(2)} · Premium ${put.toFixed(2)}`);
-    }
-
-    // Rounds a step up to 1, 2 or 5 times a power of ten
-    function niceStep(value) {
-      const power = 10 ** Math.floor(Math.log10(value));
-      const unit = [1, 2, 5, 10].find(m => m * power >= value * (1 - 1e-9));
-      return unit * power;
     }
 
     // Rileva automaticamente la pagina corrente e seleziona il dropdown

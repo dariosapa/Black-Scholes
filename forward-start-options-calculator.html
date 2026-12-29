@@ -943,6 +943,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -984,7 +986,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1019,36 +1021,31 @@
         <h2>Forward Start Options Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Spot Price</label>
-            <input type="number" id="fsS" step="0.0001" value="">
+            <label for="fsS">Spot Price</label>
+            <input type="number" inputmode="decimal" id="fsS" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Strike Price</label>
-            <input type="number" id="fsX" step="0.0001" value="">
+            <label for="fsX">Strike Price</label>
+            <input type="number" inputmode="decimal" id="fsX" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (T2-T1)</label>
-            <input type="number" id="fsTime" step="0.01" value="">
+            <label for="fsTime">Maturity (T2-T1)</label>
+            <input type="number" inputmode="decimal" id="fsTime" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="fsRate">Risk-Free Rate (%)</label>
             <input type="number" id="fsRate" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="fsVol" step="0.01" value="">
+            <label for="fsVol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="fsVol" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Dividend Yield (%)</label>
+            <label for="fsDiv">Dividend Yield (%)</label>
             <input type="number" id="fsDiv" step="0.01" value="">
           </div>
         </div>
         <button class="calculate-btn" onclick="calculateForwardStartOptions()">Calculate Price</button>
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('fsCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('fsGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('fsGraph', this)">Show Graph</button>
-        </div>
         <div class="results">
           <div class="result-card">
             <h3>Forward Start Call Option</h3>
@@ -1058,6 +1055,11 @@
             <h3>Forward Start Put Option</h3>
             <div class="price" id="fsPutPrice">0.0000</div>
           </div>
+        </div>
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="fsCalculations" onclick="toggleSection('fsCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="fsGreeks" onclick="toggleSection('fsGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="fsGraph" onclick="toggleSection('fsGraph', this)">Show Graph</button>
         </div>
         <div id="fsCalculations" class="calculations" style="display:none;"></div>
         <div id="fsGreeks" class="calculations" style="display:none;">
@@ -1087,7 +1089,7 @@
           <div id="fsGreeksCalculationsContent"></div>
         </div>        
         <div id="fsGraph" class="graph-container" style="display:none;">
-          <canvas id="fsChart"></canvas>
+          <div class="chart-wrapper"><canvas id="fsChart"></canvas></div>
         </div>
       </div>
 
@@ -1097,9 +1099,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1150,29 +1152,8 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'fsGraph') renderFSChart();
     }
 
     function normalCDF(x) {
@@ -1224,13 +1205,13 @@
       newRow.innerHTML = `
         <div class="input-group">
           <label>Time (years)</label>
-          <input type="number" class="variable-rate-time" step="0.01">
+          <input aria-label="Time (years)" type="number" inputmode="decimal" class="variable-rate-time" step="0.01">
         </div>
         <div class="input-group">
           <label>Rate (%)</label>
-          <input type="number" class="variable-rate" step="0.0001">
+          <input aria-label="Rate (%)" type="number" class="variable-rate" step="0.0001">
         </div>
-        <button class="remove-variable-rate" onclick="removeVariableRateRow(this)">×</button>
+        <button class="remove-variable-rate" aria-label="Remove row" onclick="removeVariableRateRow(this)">×</button>
       `;
       container.appendChild(newRow);
     }
@@ -1363,14 +1344,8 @@
     const q = (parseFloat(document.getElementById('fsDiv').value) || 0) / 100;
     if (!S_val || !X_val || !T || !sigma) return;
     
-    const numPoints = 50;
-    const minS = S_val * 0.5;
-    const maxS = S_val * 1.5;
-    const step = (maxS - minS) / (numPoints - 1);
-    let S_range = [];
-    for (let i = 0; i < numPoints; i++) {
-      S_range.push(minS + step * i);
-    }
+    const grid = payoffGrid(S_val, [X_val]);
+    const S_range = grid.values.filter(s => s > 0);
     
     const callData = S_range.map(S => {
       const d1 = (Math.log(S / X_val) + (r + sigma * sigma / 2) * T) / (sigma * Math.sqrt(T));
@@ -1388,7 +1363,7 @@
     window.fsChartObj = new Chart(ctx, {
       type: 'line',
       data: {
-        labels: S_range.map(s => s.toFixed(2)),
+        labels: S_range,
         datasets: [
           { label: "Forward Start Call", data: callData, borderColor: 'hsl(220, 100%, 64%)', borderWidth: 2, fill: false },
           { label: "Forward Start Put", data: putData, borderColor: 'hsl(10, 100%, 60%)', borderWidth: 2, fill: false }
@@ -1397,7 +1372,7 @@
       options: {
         plugins: { legend: { display: true } },
         scales: {
-          x: { title: { display: true, text: 'Spot Price' } },
+          x: { ...grid.axis, title: { display: true, text: 'Spot Price' }, ticks: { maxTicksLimit: 8, maxRotation: 0, stepSize: grid.tickStep } },
           y: { title: { display: true, text: 'Option Price' } }
         },
         responsive: true,

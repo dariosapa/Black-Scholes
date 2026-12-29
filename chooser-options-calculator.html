@@ -943,6 +943,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -984,7 +986,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1019,40 +1021,35 @@
         <h2>Chooser Options Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Spot Price (S)</label>
-            <input type="number" id="chooser-spot" step="0.0001" value="">
+            <label for="chooser-spot">Spot Price (S)</label>
+            <input type="number" inputmode="decimal" id="chooser-spot" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Strike Price (K)</label>
-            <input type="number" id="chooser-strike" step="0.0001" value="">
+            <label for="chooser-strike">Strike Price (K)</label>
+            <input type="number" inputmode="decimal" id="chooser-strike" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Option Maturity (T2)</label>
-            <input type="number" id="chooser-T2" step="0.01" value="">
+            <label for="chooser-T2">Option Maturity (T2)</label>
+            <input type="number" inputmode="decimal" id="chooser-T2" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Choice Time (T1)</label>
-            <input type="number" id="chooser-T1" step="0.01" value="">
+            <label for="chooser-T1">Choice Time (T1)</label>
+            <input type="number" inputmode="decimal" id="chooser-T1" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="chooser-rate">Risk-Free Rate (%)</label>
             <input type="number" id="chooser-rate" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="chooser-vol" step="0.01" value="">
+            <label for="chooser-vol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="chooser-vol" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Dividend Yield (%)</label>
+            <label for="chooser-div">Dividend Yield (%)</label>
             <input type="number" id="chooser-div" step="0.01" value="">
           </div>
         </div>
         <button class="calculate-btn" onclick="calculateChooserOption()">Calculate Price</button>
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('chooserCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('chooserGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('chooserGraph', this)">Show Graph</button>
-        </div>
         <div class="results">
           <div class="result-card">
             <h3>Long Chooser Price</h3>
@@ -1062,6 +1059,11 @@
             <h3>Short Chooser Price</h3>
             <div class="price" id="chooser-short-price">0.0000</div>
           </div>
+        </div>
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="chooserCalculations" onclick="toggleSection('chooserCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="chooserGreeks" onclick="toggleSection('chooserGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="chooserGraph" onclick="toggleSection('chooserGraph', this)">Show Graph</button>
         </div>
         <div id="chooserCalculations" class="calculations" style="display:none;">
           <h3>Calculations:</h3>
@@ -1106,9 +1108,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1159,29 +1161,9 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
+      if (sectionId === 'chooserGraph') renderChooserGraph();
     }
 
     function normalCDF(x) {
@@ -1233,13 +1215,13 @@
       newRow.innerHTML = `
         <div class="input-group">
           <label>Time (years)</label>
-          <input type="number" class="variable-rate-time" step="0.01">
+          <input aria-label="Time (years)" type="number" inputmode="decimal" class="variable-rate-time" step="0.01">
         </div>
         <div class="input-group">
           <label>Rate (%)</label>
-          <input type="number" class="variable-rate" step="0.0001">
+          <input aria-label="Rate (%)" type="number" class="variable-rate" step="0.0001">
         </div>
-        <button class="remove-variable-rate" onclick="removeVariableRateRow(this)">×</button>
+        <button class="remove-variable-rate" aria-label="Remove row" onclick="removeVariableRateRow(this)">×</button>
       `;
       container.appendChild(newRow);
     }
@@ -1497,11 +1479,8 @@
             const K = parseFloat(document.getElementById('chooser-strike').value);
             
             // Generazione dati
-            const numSteps = 100;
-            const minPrice = S * 0.3;
-            const maxPrice = S * 2;
-            const prices = Array.from({ length: numSteps }, (_, i) => 
-                minPrice + (i * (maxPrice - minPrice)) / (numSteps - 1));
+            const grid = payoffGrid(S, [K]);
+            const prices = grid.values.filter(price => price > 0);
 
             const longPrices = prices.map(price => calculateChooserPrice(price));
             const shortPayoffs = longPrices.map(price => -price);
@@ -1509,14 +1488,14 @@
             chooserChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: prices.map(price => price.toFixed(S > 1000 ? 0 : 2)),
+                    labels: prices,
                     datasets: [
                         {
                             label: 'Long Position Value',
                             data: longPrices,
                             borderColor: '#36A2EB',
                             borderWidth: 3,
-                            tension: 0.2,
+                            tension: 0,
                             pointRadius: 0,
                             fill: false
                         },
@@ -1525,7 +1504,7 @@
                             data: shortPayoffs,
                             borderColor: '#FF6384',
                             borderWidth: 3,
-                            tension: 0.2,
+                            tension: 0,
                             pointRadius: 0,
                             borderDash: [8, 4],
                             fill: false
@@ -1542,37 +1521,39 @@
                     },
                     scales: {
                         x: {
+                            ...grid.axis,
                             title: {
                                 display: true,
                                 text: 'Underlying Asset Price',
-                                color: '#666',
+                                color: '#1E293B',
                                 font: { size: 14 }
                             },
                             grid: { 
-                                color: 'rgba(200,200,200,0.15)',
+                                color: '#E2E8F0',
                                 drawTicks: false
                             },
                             border: { display: false },
                             ticks: {
-                                color: '#999',
+                                color: '#334155',
                                 maxRotation: 0,
-                                autoSkipPadding: 20
+                                maxTicksLimit: 8,
+                                stepSize: grid.tickStep
                             }
                         },
                         y: {
                             title: {
                                 display: true,
                                 text: 'Option Value ($)',
-                                color: '#666',
+                                color: '#1E293B',
                                 font: { size: 14 }
                             },
                             grid: { 
-                                color: 'rgba(200,200,200,0.15)',
+                                color: '#E2E8F0',
                                 drawTicks: false
                             },
                             border: { display: false },
                             ticks: {
-                                color: '#999',
+                                color: '#334155',
                                 padding: 10,
                                 callback: (value) => '$' + value.toFixed(2)
                             }
@@ -1604,7 +1585,7 @@
                             padding: 12,
                             displayColors: false,
                             callbacks: {
-                                title: () => '', // Rimuove il titolo
+                                title: items => `Price: ${items[0].parsed.x.toFixed(2)}`,
                                 label: (context) => {
                                     const label = context.dataset.label;
                                     const value = Math.abs(context.parsed.y).toFixed(2);

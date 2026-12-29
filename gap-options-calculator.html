@@ -943,6 +943,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -984,7 +986,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1019,42 +1021,36 @@
         <h2>Gap Options Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Underlying Price (S)</label>
-            <input type="number" id="gap-S" step="0.0001" value="">
+            <label for="gap-S">Underlying Price (S)</label>
+            <input type="number" inputmode="decimal" id="gap-S" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Payoff Strike (x1)</label>
-            <input type="number" id="gap-x1" step="0.0001" value="">
+            <label for="gap-x1">Payoff Strike (x1)</label>
+            <input type="number" inputmode="decimal" id="gap-x1" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Moneyness Strike (x2)</label>
-            <input type="number" id="gap-x2" step="0.0001" value="">
+            <label for="gap-x2">Moneyness Strike (x2)</label>
+            <input type="number" inputmode="decimal" id="gap-x2" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Interest Rate (%)</label>
+            <label for="gap-r">Interest Rate (%)</label>
             <input type="number" id="gap-r" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Dividend Yield (%)</label>
+            <label for="gap-q">Dividend Yield (%)</label>
             <input type="number" id="gap-q" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="gap-T" step="0.01" value="">
+            <label for="gap-T">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="gap-T" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="gap-vol" step="0.01" value="">
+            <label for="gap-vol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="gap-vol" step="0.01" value="">
           </div>
         </div>
         <button class="calculate-btn" onclick="calculateGapOption()">Calculate Price</button>
         
-        <!-- Pulsanti per mostrare le sezioni -->
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('gapCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('gapGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('gapGraph', this)">Show Graph</button>
-        </div>
         
         <div class="results">
           <div class="result-card">
@@ -1065,6 +1061,12 @@
             <h3>Gap Put Option Price</h3>
             <div class="price" id="gap-put-price">0.0000</div>
           </div>
+        </div>
+        <!-- Pulsanti per mostrare le sezioni -->
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="gapCalculations" onclick="toggleSection('gapCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="gapGreeks" onclick="toggleSection('gapGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="gapGraph" onclick="toggleSection('gapGraph', this)">Show Graph</button>
         </div>
         
         <!-- Sezione per i Calcoli (nascosta di default) -->
@@ -1119,9 +1121,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1172,29 +1174,9 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'gapGraph') renderGapOptionChart();
+      if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
     }
 
     function normalCDF(x) {
@@ -1389,13 +1371,9 @@
           return;
         }
 
-        // Crea un array di prezzi con 30 punti equidistanti
-        const numSteps = 30;
-        const minPrice = S * 0.5;
-        const maxPrice = S * 1.5;
-        const prices = Array.from({ length: numSteps }, (_, i) =>
-          minPrice + (i * (maxPrice - minPrice)) / (numSteps - 1)
-        );
+        const grid = payoffGrid(S, [x1, x2]);
+        // the payoff jumps at x2: add a point on each side
+        const prices = grid.values.concat(x2 * (1 - 1e-6), x2 * (1 + 1e-6)).sort((a, b) => a - b);
 
         // Imposta i colori in base alla modalità scura
         const isDarkMode = document.body.classList.contains('dark-mode');
@@ -1434,12 +1412,13 @@
           },
           elements: {
             line: { tension: 0, borderWidth: 2 },
-            point: { radius: 3 } // Mostra dei piccoli punti
+            point: { radius: 0 }
           },
           responsive: true,
           maintainAspectRatio: false,
           scales: {
             x: {
+              ...grid.axis,
               title: {
                 text: 'Underlying Price',
                 display: true,
@@ -1447,7 +1426,7 @@
                 color: textColor
               },
               grid: { color: gridColor, drawTicks: false },
-              ticks: { maxTicksLimit: 8, autoSkip: true, font: { family: 'Inter', size: 12 }, color: textColor },
+              ticks: { maxTicksLimit: 8, maxRotation: 0, stepSize: grid.tickStep, font: { family: 'Inter', size: 12 }, color: textColor },
               border: { color: textColor }
             },
             y: {
@@ -1476,7 +1455,7 @@
         const createChart = (elementId, title, datasets) => {
           return new Chart(document.getElementById(elementId).getContext('2d'), {
             type: 'line',
-            data: { labels: prices.map(p => p.toFixed(2)), datasets },
+            data: { labels: prices, datasets },
             options: {
               ...commonOptions,
               plugins: {
