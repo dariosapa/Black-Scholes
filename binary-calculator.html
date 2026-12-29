@@ -1123,6 +1123,8 @@
               </div>
           </div>
           
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.</p>
+          <h3>📝 Greeks Calculations:</h3>
           <div id="binaryGreeksContent"></div>
         </div>
         
@@ -1320,50 +1322,38 @@
         const pdf2    = pdf(d2);
         const pdf1    = pdf(d1);
         const cashF   = Q * df;
-        const dfS     = Math.exp(-r*T);  // for asset-or-nothing
+        const sd      = vol * sqrtT;
+        // Derivatives of d1 and d2 with respect to T
+        const d1Time  = -Math.log(S / K) / (2 * vol * T * sqrtT) + (r + 0.5 * vol * vol) / (2 * vol * sqrtT);
+        const d2Time  = d1Time - vol / (2 * sqrtT);
 
-        // 4. Cash‑or‑Nothing Greeks
-        // Delta
-        const cashCallDelta = cashF * pdf2 / (S * vol * sqrtT);
-        // Gamma = ∂Δ/∂S = Δ * [ -d2/(S·σ√T) - 1/S ]
-        const cashCallGamma = cashCallDelta * ( -d2/(S*vol*sqrtT) - 1/S );
-        // Vega
-        const cashCallVega  = cashF * pdf2 * (d2/(vol) );
-        // Theta = −r*C + ∂C/∂T  ≈ −r·(Qe^{-rT}N(d2)) − cashF·pdf2·(d2/(2T))
-        // but use the standard closed‐form for cash‑binary:
-        const cashCallTheta = -r * cashF * N(d2) - (cashF * pdf2 * vol) / (2 * sqrtT);
-        // Rho = ∂C/∂r = Q·T·e^{-rT}·N(d2)
-        const cashCallRho   = Q * T * df * N(d2);
+        // 4. Cash-or-Nothing Greeks: Call = Q e^(-rT) N(d2)
+        const cashCallDelta = cashF * pdf2 / (S * sd);
+        const cashCallGamma = -cashF * pdf2 * d1 / (S * S * sd * sd);
+        const cashCallVega  = -cashF * pdf2 * d1 / vol * 0.01;
+        const cashCallTheta = r * cashF * N(d2) - cashF * pdf2 * d2Time;
+        const cashCallRho   = (-T * cashF * N(d2) + cashF * pdf2 * sqrtT / vol) * 0.01;
 
-        // Put (parity)
+        // Put = Q e^(-rT) - Call
         const cashPutDelta = -cashCallDelta;
-        const cashPutGamma =  cashCallGamma;
-        const cashPutVega  =  cashCallVega;
-        const cashPutTheta = -r * cashF * N(-d2) - (cashF * pdf2 * vol) / (2 * sqrtT);
-        const cashPutRho   = -Q * T * df * N(-d2);
+        const cashPutGamma = -cashCallGamma;
+        const cashPutVega  = -cashCallVega;
+        const cashPutTheta = r * cashF - cashCallTheta;
+        const cashPutRho   = -T * cashF * 0.01 - cashCallRho;
 
-        // 5. Asset‑or‑Nothing Greeks
-        // Value: S e^{-rT} N(d1)
-        // Delta = e^{-rT}[ N(d1) + φ(d1)/(σ√T) ]
-        const assetCallDelta = dfS * ( N(d1) + pdf1/(vol*sqrtT) );
-        // Gamma = e^{-rT} φ(d1)/(Sσ√T) [1 - d1/(σ√T)]
-        const assetCallGamma = dfS * pdf1/(S*vol*sqrtT) * (1 - d1/(vol*sqrtT));
-        // Vega = S e^{-rT} φ(d1) [√T/σ - d1/σ] × 0.01
-        const assetCallVega  = dfS * S * pdf1 * ((sqrtT/vol - d1/vol)) * 0.01;
-        // Theta = −r·S e^{-rT} N(d1) − (σ S e^{-rT} φ(d1))/(2√T)
-        const assetCallTheta = -r * dfS * S * N(d1)
-                              - (dfS * S * pdf1 * vol) / (2 * sqrtT);
-        // Rho = −T·S e^{-rT} N(d1)
-        const assetCallRho   = -T * dfS * S * N(d1);
+        // 5. Asset-or-Nothing Greeks: Call = S N(d1)
+        const assetCallDelta = N(d1) + pdf1 / sd;
+        const assetCallGamma = -pdf1 * d2 / (S * sd * sd);
+        const assetCallVega  = -S * pdf1 * d2 / vol * 0.01;
+        const assetCallTheta = -S * pdf1 * d1Time;
+        const assetCallRho   = S * pdf1 * sqrtT / vol * 0.01;
 
-        // Put (parity)
-        // Delta = e^{-rT}[ N(d1) + φ(d1)/(σ√T) ] − e^{-rT}
-        const assetPutDelta = assetCallDelta - dfS;
-        const assetPutGamma = assetCallGamma;
-        const assetPutVega  = assetCallVega;
-        const assetPutTheta = -r * dfS * S * N(-d1)
-                              - (dfS * S * pdf1 * vol) / (2 * sqrtT);
-        const assetPutRho   = -T * dfS * S * N(-d1);
+        // Put = S - Call
+        const assetPutDelta = 1 - assetCallDelta;
+        const assetPutGamma = -assetCallGamma;
+        const assetPutVega  = -assetCallVega;
+        const assetPutTheta = -assetCallTheta;
+        const assetPutRho   = -assetCallRho;
 
         // 6. Display
         safeSetText('cashCallDelta', cashCallDelta.toFixed(4));
@@ -1389,6 +1379,30 @@
         safeSetText('assetPutVega',   assetPutVega  .toFixed(4));
         safeSetText('assetPutTheta',  assetPutTheta .toFixed(4));
         safeSetText('assetPutRho',    assetPutRho   .toFixed(4));
+
+        // 7. Formulas
+        safeSetHTML('binaryGreeksContent', `
+          <p>∂d1/∂T = -ln(S/K) / (2σT√T) + (r + ½σ²) / (2σ√T) = ${d1Time.toFixed(4)}</p>
+          <p>∂d2/∂T = ∂d1/∂T - σ / (2√T) = ${d2Time.toFixed(4)}</p>
+          <h4>Cash Call</h4>
+          <p><strong>Delta</strong> = Q × e<sup>-rT</sup> × N'(d2) / (Sσ√T) = ${cashCallDelta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / (S²σ²T) = ${cashCallGamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / σ × 0.01 = ${cashCallVega.toFixed(4)}</p>
+          <p><strong>Theta</strong> = Q × e<sup>-rT</sup> × [r × N(d2) - N'(d2) × ∂d2/∂T] = ${cashCallTheta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = Q × e<sup>-rT</sup> × [N'(d2) × √T / σ - T × N(d2)] × 0.01 = ${cashCallRho.toFixed(4)}</p>
+          <h4>Cash Put</h4>
+          <p>Cash Put = Q × e<sup>-rT</sup> - Cash Call, so delta, gamma and vega change sign.</p>
+          <p><strong>Theta</strong> = r × Q × e<sup>-rT</sup> - Theta Call = ${cashPutTheta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = -T × Q × e<sup>-rT</sup> × 0.01 - Rho Call = ${cashPutRho.toFixed(4)}</p>
+          <h4>Asset Call</h4>
+          <p><strong>Delta</strong> = N(d1) + N'(d1) / (σ√T) = ${assetCallDelta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = -N'(d1) × d2 / (Sσ²T) = ${assetCallGamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = -S × N'(d1) × d2 / σ × 0.01 = ${assetCallVega.toFixed(4)}</p>
+          <p><strong>Theta</strong> = -S × N'(d1) × ∂d1/∂T = ${assetCallTheta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = S × N'(d1) × √T / σ × 0.01 = ${assetCallRho.toFixed(4)}</p>
+          <h4>Asset Put</h4>
+          <p>Asset Put = S - Asset Call: delta is 1 - Delta Call, and the other Greeks change sign.</p>
+        `);
 
       } catch (error) {
         alert("Error: " + error.message);

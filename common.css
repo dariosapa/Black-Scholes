@@ -197,9 +197,12 @@ main:not(.container) table { display: block; overflow-x: auto; }
   .results .price { font-size: 1.5rem; }
   .calculations { margin-top: 1.25rem; padding: 1rem; font-size: 0.875rem; }
   .calculations th { white-space: normal; }
-  .greeks-columns .result-card { padding: 0.25rem 0 1rem; }
-  .greeks-columns .price { font-size: 1.5rem; margin: 0; }
-  .greeks-columns .greeks-column p { font-size: 1rem; margin: 0.5rem 0; }
+  .greeks-columns .result-card,
+  .greeks-row .result-card { padding: 0.25rem 0 1rem; }
+  .greeks-columns .price,
+  .greeks-row .price { font-size: 1.5rem; margin: 0; }
+  .greeks-columns .greeks-column p,
+  .greeks-row .greeks-column p { font-size: 1rem; margin: 0.5rem 0; }
   .graph-container .chart-wrapper,
   #futureGraph .chart-wrapper { height: 320px !important; }
   .site-footer { padding: 1.25rem 1rem; }

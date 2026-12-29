@@ -1090,6 +1090,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of the exchange rate, gamma per 1 squared, vega and rho (domestic rate) per 1 percentage point, theta per year.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="currencyGreeksCalculationsContent"></div>
         </div>
@@ -1357,20 +1358,21 @@
 
         // 4. Greeks (Garman–Kohlhagen) inline
         const pdf1      = (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * d1 * d1);
-        const callDelta = dfS * normalCDF(d1);
-        const putDelta  = dfS * (normalCDF(d1) - 1);
-        const gamma     = dfS * pdf1 / (S * sigma * sqrtT);
-        const vega      = dfS * S * sqrtT * pdf1 * 0.01;
+        const discF     = Math.exp(-rf * T);
+        const callDelta = discF * normalCDF(d1);
+        const putDelta  = discF * (normalCDF(d1) - 1);
+        const gamma     = discF * pdf1 / (S * sigma * sqrtT);
+        const vega      = dfS * sqrtT * pdf1 * 0.01;
         const callTheta =
-            - (dfS * S * pdf1 * sigma) / (2 * sqrtT)
-            - r * K * T * dfK * normalCDF(d2)
-            + rf * S * dfS * normalCDF(d1);
+            - (dfS * pdf1 * sigma) / (2 * sqrtT)
+            - r * dfK * normalCDF(d2)
+            + rf * dfS * normalCDF(d1);
         const putTheta  =
-            - (dfS * S * pdf1 * sigma) / (2 * sqrtT)
-            + r * K * T * dfK * normalCDF(-d2)
-            - rf * S * dfS * normalCDF(-d1);
-        const callRho   =  K * T * dfK * normalCDF(d2)  * 0.01;
-        const putRho    = -K * T * dfK * normalCDF(-d2) * 0.01;
+            - (dfS * pdf1 * sigma) / (2 * sqrtT)
+            + r * dfK * normalCDF(-d2)
+            - rf * dfS * normalCDF(-d1);
+        const callRho   =  T * dfK * normalCDF(d2)  * 0.01;
+        const putRho    = -T * dfK * normalCDF(-d2) * 0.01;
 
         // 5. Render numeric prices
         safeSetText('cCallPrice', call.toFixed(4));
@@ -1420,8 +1422,8 @@
           <p><strong>Δ<sub>Put</sub></strong>  = e<sup>−r<sub>f</sub>T</sup>[N(d1)−1] = ${putDelta.toFixed(4)}</p>
           <p><strong>Γ</strong>        = e<sup>−r<sub>f</sub>T</sup>φ(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
           <p><strong>ν</strong>        = e<sup>−r<sub>f</sub>T</sup>S√Tφ(d1)×0.01 = ${vega.toFixed(4)}</p>
-          <p><strong>θ<sub>Call</sub></strong> = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) − rK T e<sup>−rT</sup>N(d2) + r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(d1)] = ${callTheta.toFixed(4)}</p>
-          <p><strong>θ<sub>Put</sub></strong>  = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) + rK T e<sup>−rT</sup>N(−d2) − r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(−d1)] = ${putTheta.toFixed(4)}</p>
+          <p><strong>θ<sub>Call</sub></strong> = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) − rK e<sup>−rT</sup>N(d2) + r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(d1)] = ${callTheta.toFixed(4)}</p>
+          <p><strong>θ<sub>Put</sub></strong>  = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) + rK e<sup>−rT</sup>N(−d2) − r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(−d1)] = ${putTheta.toFixed(4)}</p>
           <p><strong>ρ<sub>Call</sub></strong> = K T e<sup>−rT</sup>N(d2)×0.01 = ${callRho.toFixed(4)}</p>
           <p><strong>ρ<sub>Put</sub></strong>  = −K T e<sup>−rT</sup>N(−d2)×0.01 = ${putRho.toFixed(4)}</p>
         `;

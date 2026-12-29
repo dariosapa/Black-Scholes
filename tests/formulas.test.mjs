@@ -61,38 +61,46 @@ test('Reference: chooser formula agrees with its definition', () => {
 
 // ---------- European options ----------
 
-const VANILLA_WITH_YIELD = both('Delta', 'Gamma', 'Vega', 'Theta');
-
-for (const q of [0, 0.03]) {
-  const p = { S: 100, K: 95, T: 0.75, r: 0.05, vol: 0.25, q };
-  const title = yieldName => `S=100 K=95 T=0.75 r=5% vol=25% ${yieldName}=${q * 100}%`;
+for (const [S, K, T, r, vol, q] of [
+  [100, 95, 0.75, 0.05, 0.25, 0],
+  [100, 95, 0.75, 0.05, 0.25, 0.03],
+  [100, 130, 2, 0.02, 0.4, 0.06],
+  [1.1, 1.05, 0.25, 0.04, 0.1, 0.02]
+]) {
+  const p = { S, K, T, r, vol, q };
+  const title = yieldName => `S=${S} K=${K} T=${T} r=${r} vol=${vol} ${yieldName}=${q}`;
+  const inputs = ids => Object.fromEntries(ids.map((id, i) => [id, [S, K, T, r * 100, vol * 100, q * 100][i]]));
 
   const vanilla = openCalculator('theory');
-  vanilla.set({ spot: 100, strike: 95, time: 0.75, rate: 5, vol: 25, div: q * 100 });
+  vanilla.set(inputs(['spot', 'strike', 'time', 'rate', 'vol', 'div']));
   vanilla.run('calculatePrices');
-  check(`Vanilla ${title('q')}`, pairs(vanilla, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)),
-    { known: q ? mark('04', VANILLA_WITH_YIELD) : {} });
+  check(`Vanilla ${title('q')}`, pairs(vanilla, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)));
 
   const index = openCalculator('index-options');
-  index.set({ iSpot: 100, iStrike: 95, iTime: 0.75, iRate: 5, iVol: 25, iDiv: q * 100 });
+  index.set(inputs(['iSpot', 'iStrike', 'iTime', 'iRate', 'iVol', 'iDiv']));
   index.run('calculateIndexOptions');
-  check(`Index ${title('q')}`, pairs(index, callPut(ref.vanilla, p, (t, x) => `i${t}${x}`)),
-    { known: q ? mark('04', VANILLA_WITH_YIELD) : {} });
+  check(`Index ${title('q')}`, pairs(index, callPut(ref.vanilla, p, (t, x) => `i${t}${x}`)));
 
   const currency = openCalculator('currency');
-  currency.set({ cSpot: 100, cStrike: 95, cTime: 0.75, cRate: 5, cVol: 25, fcRate: q * 100 });
+  currency.set(inputs(['cSpot', 'cStrike', 'cTime', 'cRate', 'cVol', 'fcRate']));
   currency.run('calculateCurrencyPrices');
-  check(`Currency ${title('rf')}`, pairs(currency, callPut(ref.vanilla, p, (t, x) => `c${t}${x}`)),
-    { known: mark('04', both(...GREEKS)) });
+  check(`Currency ${title('rf')}`, pairs(currency, callPut(ref.vanilla, p, (t, x) => `c${t}${x}`)));
 
   // Delta, gamma, theta and rho of an option on futures are measured on the futures price
   const futures = openCalculator('futures-options');
-  futures.set({ foSpot: 100, foStrike: 95, foTime: 0.75, foRate: 5, foVol: 25, foDiv: q * 100 });
+  futures.set(inputs(['foSpot', 'foStrike', 'foTime', 'foRate', 'foVol', 'foDiv']));
   futures.run('calculateFuturesOptions');
-  const F = 100 * Math.exp((0.05 - q) * 0.75);
   check(`Futures options ${title('q')}`,
-    pairs(futures, callPut(ref.black76, { F, K: 95, T: 0.75, r: 0.05, vol: 0.25 }, (t, x) => `fo${t}${x}`), { spot: 'F' }),
-    { known: mark('04', both('Theta', 'Rho')) });
+    pairs(futures, callPut(ref.black76, { F: S * Math.exp((r - q) * T), K, T, r, vol }, (t, x) => `fo${t}${x}`), { spot: 'F' }));
+
+  const straddle = openCalculator('straddle');
+  straddle.set(inputs(['straddle-spot', 'straddle-strike', 'straddle-time', 'straddle-rate', 'straddle-vol']));
+  straddle.run('calculateStraddle');
+  const params = { S, K, T, r, vol };
+  check(`Straddle S=${S} K=${K} T=${T} r=${r} vol=${vol}`, pairs(straddle, {
+    Long: { priceId: 'straddle-long-price', prefix: 'straddleLong', params, price: ref.straddle },
+    Short: { priceId: 'straddle-short-price', prefix: 'straddleShort', params, price: p => -ref.straddle(p) }
+  }));
 }
 
 {
@@ -105,17 +113,6 @@ for (const q of [0, 0.03]) {
   check('Discrete dividends S=100 K=95, dividend 2 at 0.4y',
     pairs(page, callPut(ref.discreteDividends, p, (t, x) => `d${t}${x}`), { times: ['T', 'dividends'] }),
     { known: mark('05', [...both('Theta', 'Rho'), 'Put Gamma', 'Put Vega']) });
-}
-
-{
-  const page = openCalculator('straddle');
-  page.set({ 'straddle-spot': 100, 'straddle-strike': 95, 'straddle-time': 0.75, 'straddle-rate': 5, 'straddle-vol': 25 });
-  page.run('calculateStraddle');
-  const params = { S: 100, K: 95, T: 0.75, r: 0.05, vol: 0.25 };
-  check('Straddle S=100 K=95', pairs(page, {
-    Long: { priceId: 'straddle-long-price', prefix: 'straddleLong', params, price: ref.straddle },
-    Short: { priceId: 'straddle-short-price', prefix: 'straddleShort', params, price: p => -ref.straddle(p) }
-  }), { known: mark('04', ['Long Theta', 'Short Theta']) });
 }
 
 // ---------- American options ----------
@@ -152,11 +149,11 @@ for (const [S, K, T, r, vol, dividends, call, put] of [
 
 // ---------- Exotic options ----------
 
-{
+for (const [S, K, Q, r, T, vol] of [[100, 95, 10, 0.05, 0.75, 0.25], [100, 120, 50, 0.02, 2, 0.4], [100, 100, 1, 0, 0.1, 0.15]]) {
   const page = openCalculator('binary');
-  page.set({ 'binary-S': 100, 'binary-K': 95, 'binary-Q': 10, 'binary-r': 5, 'binary-T': 0.75, 'binary-vol': 25 });
+  page.set({ 'binary-S': S, 'binary-K': K, 'binary-Q': Q, 'binary-r': r * 100, 'binary-T': T, 'binary-vol': vol * 100 });
   page.run('calculateBinaryOption', 'calculateBinaryOptionGreeks');
-  const params = { S: 100, K: 95, Q: 10, r: 0.05, T: 0.75, vol: 0.25 };
+  const params = { S, K, Q, r, T, vol };
   const positions = {};
   for (const kind of ['cash', 'asset']) for (const type of ['Call', 'Put']) {
     positions[`${kind} ${type}`] = {
@@ -164,36 +161,37 @@ for (const [S, K, T, r, vol, dividends, call, put] of [
       price: p => ref.binary(kind, type.toLowerCase(), p)
     };
   }
-  check('Binary S=100 K=95 Q=10', pairs(page, positions), {
-    known: mark('04', [
-      ...both('Vega', 'Theta', 'Rho').map(n => `cash ${n}`), 'cash Put Gamma',
-      ...both(...GREEKS).map(n => `asset ${n}`)
-    ])
-  });
+  check(`Binary S=${S} K=${K} Q=${Q} r=${r} T=${T} vol=${vol}`, pairs(page, positions));
 }
 
-for (const x2 of [95, 110]) {
+for (const [S, x1, x2, r, q, T, vol] of [
+  [100, 95, 95, 0.05, 0.02, 0.75, 0.25], [100, 95, 110, 0.05, 0.02, 0.75, 0.25], [100, 110, 90, 0.03, 0, 1.5, 0.35]
+]) {
   const page = openCalculator('gap-options');
-  page.set({ 'gap-S': 100, 'gap-x1': 95, 'gap-x2': x2, 'gap-r': 5, 'gap-q': 2, 'gap-T': 0.75, 'gap-vol': 25 });
+  page.set({ 'gap-S': S, 'gap-x1': x1, 'gap-x2': x2, 'gap-r': r * 100, 'gap-q': q * 100, 'gap-T': T, 'gap-vol': vol * 100 });
   page.run('calculateGapOption', 'calculateGapOptionGreeks');
-  const params = { S: 100, x1: 95, x2, r: 0.05, q: 0.02, T: 0.75, vol: 0.25 };
-  check(`Gap S=100 x1=95 x2=${x2}`, pairs(page, {
+  const params = { S, x1, x2, r, q, T, vol };
+  check(`Gap S=${S} x1=${x1} x2=${x2} r=${r} q=${q} T=${T} vol=${vol}`, pairs(page, {
     Call: { priceId: 'gap-call-price', prefix: 'gapCall', params, price: p => ref.gap('call', p) },
     Put: { priceId: 'gap-put-price', prefix: 'gapPut', params, price: p => ref.gap('put', p) }
-  }), { known: x2 === 95 ? {} : mark('04', both(...GREEKS)) });
+  }));
 }
 
-for (const q of [0, 0.03]) {
+for (const [S, K, T1, T2, r, vol, q] of [
+  [100, 100, 0.5, 1, 0.05, 0.2, 0], [100, 100, 0.5, 1, 0.05, 0.2, 0.03], [100, 115, 0.25, 2, 0.02, 0.35, 0.05]
+]) {
   const page = openCalculator('chooser-options');
-  page.set({ 'chooser-spot': 100, 'chooser-strike': 100, 'chooser-T1': 0.5, 'chooser-T2': 1, 'chooser-rate': 5, 'chooser-vol': 20, 'chooser-div': q * 100 });
+  page.set({
+    'chooser-spot': S, 'chooser-strike': K, 'chooser-T1': T1, 'chooser-T2': T2, 'chooser-rate': r * 100,
+    'chooser-vol': vol * 100, 'chooser-div': q * 100
+  });
   page.run('calculateChooserOption', 'calculateChooserGreeksCalculations');
-  const params = { S: 100, K: 100, T1: 0.5, T2: 1, r: 0.05, vol: 0.2, q };
-  check(`Chooser S=K=100 T1=0.5 T2=1 q=${q * 100}%`, pairs(page, {
-    Long: { priceId: 'chooser-price', prefix: 'chooser', params, price: ref.chooser }
-  }, { times: ['T1', 'T2'] }), {
+  const params = { S, K, T1, T2, r, vol, q };
+  const outputs = pairs(page, { Long: { priceId: 'chooser-price', prefix: 'chooser', params, price: ref.chooser } }, { times: ['T1', 'T2'] });
+  for (const g of GREEKS) outputs[`Short ${g}`] = [page.read(`chooserShort${g}`), -outputs[`Long ${g}`][1]];
+  check(`Chooser S=${S} K=${K} T1=${T1} T2=${T2} r=${r} vol=${vol} q=${q}`, outputs, {
     // the page moves the spot price by 1%, which rounds the Greeks slightly
-    tolerance: { Price: 2e-4, other: 1e-3 },
-    known: mark('04', q ? ['Long Price', ...GREEKS.map(g => `Long ${g}`)] : ['Long Vega', 'Long Theta', 'Long Rho'])
+    tolerance: { Price: 2e-4, Theta: 2e-3, other: 1e-3 }
   });
 }
 

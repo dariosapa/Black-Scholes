@@ -82,7 +82,7 @@ export function greeks(price, p, { spot = 'S', times = ['T'] } = {}) {
     Array.isArray(p[key]) ? p[key].map(([amount, time]) => [amount, time - t]) : p[key] - t]));
   const dt = 1e-4;
   return {
-    Delta: slope(spot, h),
+    Delta: slope(spot, h / 10),
     Gamma: (move({ [spot]: p[spot] + h }) - 2 * move({}) + move({ [spot]: p[spot] - h })) / (h * h),
     Vega: slope('vol', 1e-4) / 100,
     Theta: (move(later(dt)) - move(later(-dt))) / (2 * dt),

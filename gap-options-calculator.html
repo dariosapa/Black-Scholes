@@ -1099,6 +1099,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="gapGreeksContent"></div>
         </div>
@@ -1289,42 +1290,47 @@
         var x1  = parseFloat(document.getElementById('gap-x1').value);
         var x2  = parseFloat(document.getElementById('gap-x2').value);
         var r   = parseFloat(document.getElementById('gap-r').value) / 100;
-        var q   = parseFloat(document.getElementById('gap-q').value) / 100;
+        var q   = (parseFloat(document.getElementById('gap-q').value) || 0) / 100;
         var T   = parseFloat(document.getElementById('gap-T').value);
         var vol = parseFloat(document.getElementById('gap-vol').value) / 100;
         
         if (isNaN(S) || isNaN(x1) || isNaN(x2) || isNaN(r) || isNaN(q) || isNaN(T) || isNaN(vol) ||
             S <= 0 || x1 <= 0 || x2 <= 0 || T <= 0 || vol <= 0) {
-          throw new Error("Inserisci tutti i valori maggiori di zero.");
+          throw new Error("Please enter all values greater than zero.");
         }
         
         // Calcola d1 e d2 (nota: si usa x2 per la moneyness)
         var d1 = (Math.log(S / x2) + (r - q + 0.5 * vol * vol) * T) / (vol * Math.sqrt(T));
         var d2 = d1 - vol * Math.sqrt(T);
         
-        // Calcola le greche per la Gap Option
-        // Delta Call: formula adattata per Gap Options
-        var gapCallDelta = Math.exp(-q * T) * normalCDF(d1);
+        // A gap option is an option with strike x2 plus (x2 - x1) cash-or-nothing options:
+        //   Gap Call = Call(x2) + (x2 - x1) e^(-rT) N(d2)
+        //   Gap Put  = Put(x2)  - (x2 - x1) e^(-rT) N(-d2)
+        // "jump" is the derivative of the cash part with respect to d2, equal for call and put.
+        var sqrtT = Math.sqrt(T);
+        var discS = S * Math.exp(-q * T);
+        var discX1 = x1 * Math.exp(-r * T);
+        var pdf1  = normalPDF(d1);
+        var jump  = (x2 - x1) * Math.exp(-r * T) * normalPDF(d2);
+        var d2Time = -Math.log(S / x2) / (2 * vol * T * sqrtT) + (r - q - 0.5 * vol * vol) / (2 * vol * sqrtT);
+
+        // Delta
+        var gapCallDelta = Math.exp(-q * T) * normalCDF(d1) + jump / (S * vol * sqrtT);
         var gapPutDelta  = gapCallDelta - Math.exp(-q * T);
-        
-        // Gamma (uguale per call e put)
-        var gapGamma = Math.exp(-q * T) * normalPDF(d1) / (S * vol * Math.sqrt(T));
-        
-        // Vega
-        var gapVega  = S * Math.exp(-q * T) * Math.sqrt(T) * normalPDF(d1) * 0.01;
-        
-        // Theta: usare x1 al posto di K nelle parti in cui compare il prezzo strike
-        var gapCallTheta = - (S * vol * Math.exp(-q * T) * normalPDF(d1)) / (2 * Math.sqrt(T))
-                            - r * x1 * Math.exp(-r * T) * normalCDF(d2)
-                            + q * S * Math.exp(-q * T) * normalCDF(d1);
-        var gapPutTheta  = - (S * vol * Math.exp(-q * T) * normalPDF(d1)) / (2 * Math.sqrt(T))
-                            + r * x1 * Math.exp(-r * T) * normalCDF(-d2)
-                            - q * S * Math.exp(-q * T) * normalCDF(-d1);
-        
-        // Rho: con x1 al posto di K
-        var gapCallRho = x1 * T * Math.exp(-r * T) * normalCDF(d2) * 0.01;
-        var gapPutRho  = - x1 * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01;
-        
+
+        // Gamma and vega are the same for call and put
+        var gapGamma = Math.exp(-q * T) * pdf1 / (S * vol * sqrtT) - jump * d1 / (S * S * vol * vol * T);
+        var gapVega  = (discS * sqrtT * pdf1 - jump * d1 / vol) * 0.01;
+
+        // Theta
+        var decay = -(discS * vol * pdf1) / (2 * sqrtT) - jump * d2Time;
+        var gapCallTheta = decay - r * discX1 * normalCDF(d2) + q * discS * normalCDF(d1);
+        var gapPutTheta  = decay + r * discX1 * normalCDF(-d2) - q * discS * normalCDF(-d1);
+
+        // Rho
+        var gapCallRho = (T * discX1 * normalCDF(d2) + jump * sqrtT / vol) * 0.01;
+        var gapPutRho  = (-T * discX1 * normalCDF(-d2) + jump * sqrtT / vol) * 0.01;
+
         // Aggiorna i campi dei risultati nelle card (per le colonne Call e Put)
         safeSetText('gapCallDelta', gapCallDelta.toFixed(4));
         safeSetText('gapCallGamma', gapGamma.toFixed(4));
@@ -1338,18 +1344,19 @@
         safeSetText('gapPutTheta', gapPutTheta.toFixed(4));
         safeSetText('gapPutRho', gapPutRho.toFixed(4));
         
-        // Costruisci il dettaglio dei calcoli nello stesso ordine usato nelle vanilla options
-        var steps = "";
-        var steps = "";
-        steps += "<p><strong>Delta Call</strong> = e<sup>-qT</sup> × N(d1) = e<sup>-" + (q*T).toFixed(4) + "</sup> × " + normalCDF(d1).toFixed(4) + " = " + gapCallDelta.toFixed(4) + "</p>";
-        steps += "<p><strong>Delta Put</strong> = e<sup>-qT</sup> × (N(d1) - 1) = " + gapPutDelta.toFixed(4) + "</p>";
-        steps += "<p><strong>Gamma</strong> = e<sup>-qT</sup> × N'(d1) / (Sσ√T) = " + gapGamma.toFixed(4) + "</p>";
-        steps += "<p><strong>Vega</strong> = S√T × e<sup>-qT</sup> × N'(d1) × 0.01 = " + gapVega.toFixed(4) + "</p>";
-        steps += "<p><strong>Theta Call</strong> = [-(S × N'(d1) × σ) / (2√T) - r × x1 × e<sup>-rT</sup> × N(d2) + q × S × e<sup>-qT</sup> × N(d1)] = " + gapCallTheta.toFixed(4) + "</p>";
-        steps += "<p><strong>Theta Put</strong> = [-(S × N'(d1) × σ) / (2√T) + r × x1 × e<sup>-rT</sup> × N(-d2) - q × S × e<sup>-qT</sup> × N(-d1)] = " + gapPutTheta.toFixed(4) + "</p>";
-        steps += "<p><strong>Rho Call</strong> = x1 × T × e<sup>-rT</sup> × N(d2) × 0.01 = " + gapCallRho.toFixed(4) + "</p>";
-        steps += "<p><strong>Rho Put</strong> = -x1 × T × e<sup>-rT</sup> × N(-d2) × 0.01 = " + gapPutRho.toFixed(4) + "</p>";
-        
+        const steps = `
+          <p>When x1 and x2 differ, the payoff jumps at x2. The jump adds a term to every Greek:</p>
+          <p><strong>J</strong> = (x2 - x1) × e<sup>-rT</sup> × N'(d2) = ${jump.toFixed(4)}</p>
+          <p><strong>Delta Call</strong> = e<sup>-qT</sup> × N(d1) + J / (Sσ√T) = ${gapCallDelta.toFixed(4)}</p>
+          <p><strong>Delta Put</strong> = Delta Call - e<sup>-qT</sup> = ${gapPutDelta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = e<sup>-qT</sup> × N'(d1) / (Sσ√T) - J × d1 / (S²σ²T) = ${gapGamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = [S × e<sup>-qT</sup> × √T × N'(d1) - J × d1 / σ] × 0.01 = ${gapVega.toFixed(4)}</p>
+          <p><strong>∂d2/∂T</strong> = -ln(S/x2) / (2σT√T) + (r - q - ½σ²) / (2σ√T) = ${d2Time.toFixed(4)}</p>
+          <p><strong>Theta Call</strong> = -(S × e<sup>-qT</sup> × N'(d1) × σ) / (2√T) - r × x1 × e<sup>-rT</sup> × N(d2) + q × S × e<sup>-qT</sup> × N(d1) - J × ∂d2/∂T = ${gapCallTheta.toFixed(4)}</p>
+          <p><strong>Theta Put</strong> = -(S × e<sup>-qT</sup> × N'(d1) × σ) / (2√T) + r × x1 × e<sup>-rT</sup> × N(-d2) - q × S × e<sup>-qT</sup> × N(-d1) - J × ∂d2/∂T = ${gapPutTheta.toFixed(4)}</p>
+          <p><strong>Rho Call</strong> = [x1 × T × e<sup>-rT</sup> × N(d2) + J × √T / σ] × 0.01 = ${gapCallRho.toFixed(4)}</p>
+          <p><strong>Rho Put</strong> = [-x1 × T × e<sup>-rT</sup> × N(-d2) + J × √T / σ] × 0.01 = ${gapPutRho.toFixed(4)}</p>
+        `;
         safeSetHTML('gapGreeksContent', steps);
         
       } catch (e) {

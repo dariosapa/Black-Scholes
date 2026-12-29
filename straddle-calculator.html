@@ -1088,6 +1088,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="straddleGreeksCalculationsContent"></div>
         </div>
@@ -1295,7 +1296,7 @@
       //    Δ = N(d1) − N(−d1)
       //    Γ = [N′(d1) + N′(−d1)] ÷ (Sσ√T)
       //    ν = S√T [N′(d1) + N′(−d1)] ×0.01
-      //    θ = −[SσN′(d1)/(2√T)] − r(Call+Put)
+      //    θ = −[SσN′(d1)/√T] − r X e^(−rT)[N(d2) − N(−d2)]
       //    ρ = X T e^(−rT)[N(d2) − N(−d2)]×0.01
       const pdf1   = normalPDF(d1);
       const pdfm1  = normalPDF(-d1);
@@ -1307,8 +1308,8 @@
       const longDelta = cdf1 - cdfm1;
       const longGamma = (pdf1 + pdfm1) / (S * sigma * sqrtT);
       const longVega  = S * sqrtT * (pdf1 + pdfm1) * 0.01;
-      const longTheta = - (S * pdf1 * sigma) / (2 * sqrtT)
-                      - r * (callPrice + putPrice);
+      const longTheta = - (S * pdf1 * sigma) / sqrtT
+                      - r * X * Math.exp(-r * T) * (cdf2 - cdfm2);
       const longRho   = X * T * Math.exp(-r * T) * (cdf2 - cdfm2) * 0.01;
 
       // Short‑straddle Greeks are just the negatives
@@ -1342,7 +1343,7 @@
         <p><strong>ν</strong> = S√T [N′(d1)+N′(−d1)]×0.01 
           = ${S.toFixed(4)}×√${T.toFixed(4)}×(${pdf1.toFixed(4)}+${pdfm1.toFixed(4)})×0.01 
           = ${longVega.toFixed(4)}</p>
-        <p><strong>θ</strong> = −[SσN′(d1)/(2√T)] − r(Call+Put)
+        <p><strong>θ</strong> = −[SσN′(d1)/√T] − r X e<sup>−rT</sup>[N(d2)−N(−d2)]
           = ${longTheta.toFixed(4)}</p>
         <p><strong>ρ</strong> = X T e<sup>−rT</sup>[N(d2)−N(−d2)]×0.01
           = ${longRho.toFixed(4)}</p>
