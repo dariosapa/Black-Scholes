@@ -943,6 +943,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -984,7 +986,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1019,32 +1021,27 @@
         <h2>Straddle Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Spot Price</label>
-            <input type="number" id="straddle-spot" step="0.0001" value="">
+            <label for="straddle-spot">Spot Price</label>
+            <input type="number" inputmode="decimal" id="straddle-spot" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Strike Price</label>
-            <input type="number" id="straddle-strike" step="0.0001" value="">
+            <label for="straddle-strike">Strike Price</label>
+            <input type="number" inputmode="decimal" id="straddle-strike" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="straddle-time" step="0.01" value="">
+            <label for="straddle-time">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="straddle-time" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="straddle-rate">Risk-Free Rate (%)</label>
             <input type="number" id="straddle-rate" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="straddle-vol" step="0.01" value="">
+            <label for="straddle-vol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="straddle-vol" step="0.01" value="">
           </div>
         </div>
         <button class="calculate-btn" onclick="calculateStraddle()">Calculate Price</button>
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('straddleCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('straddleGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('straddleGraph', this)">Show Graph</button>
-        </div>
         <div class="results">
           <div class="result-card">
             <h3>Long Straddle Price</h3>
@@ -1054,6 +1051,11 @@
             <h3>Short Straddle Price</h3>
             <div class="price" id="straddle-short-price">0.0000</div>
           </div>
+        </div>
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="straddleCalculations" onclick="toggleSection('straddleCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="straddleGreeks" onclick="toggleSection('straddleGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="straddleGraph" onclick="toggleSection('straddleGraph', this)">Show Graph</button>
         </div>
         <!-- Sezione per mostrare i dettagli dei calcoli -->
         <div id="straddleCalculations" class="calculations" style="display:none;">
@@ -1090,7 +1092,7 @@
           <div id="straddleGreeksCalculationsContent"></div>
         </div>
         <div id="straddleGraph" class="graph-container" style="display:none;">
-          <canvas id="straddleChart"></canvas>
+          <div class="chart-wrapper"><canvas id="straddleChart"></canvas></div>
         </div>
       </div>
     </div>
@@ -1101,9 +1103,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1154,29 +1156,8 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'straddleGraph') renderStraddleChart();
     }
 
     function normalCDF(x) {
@@ -1228,13 +1209,13 @@
       newRow.innerHTML = `
         <div class="input-group">
           <label>Time (years)</label>
-          <input type="number" class="variable-rate-time" step="0.01">
+          <input aria-label="Time (years)" type="number" inputmode="decimal" class="variable-rate-time" step="0.01">
         </div>
         <div class="input-group">
           <label>Rate (%)</label>
-          <input type="number" class="variable-rate" step="0.0001">
+          <input aria-label="Rate (%)" type="number" class="variable-rate" step="0.0001">
         </div>
-        <button class="remove-variable-rate" onclick="removeVariableRateRow(this)">×</button>
+        <button class="remove-variable-rate" aria-label="Remove row" onclick="removeVariableRateRow(this)">×</button>
       `;
       container.appendChild(newRow);
     }
@@ -1409,14 +1390,9 @@
     }
 
     // Definisci un range per il prezzo sottostante (da S*0.5 a S*1.5)
-    const numPoints = 50;
-    const minPrice = S * 0.5;
-    const maxPrice = S * 1.5;
-    const prices = [];
-    for (let i = 0; i < numPoints; i++) {
-      prices.push(minPrice + ((maxPrice - minPrice) * i) / (numPoints - 1));
-    }
-    const labels = prices.map(p => p.toFixed(2));
+    const grid = payoffGrid(S, [X], [X - longStraddlePrice, X + longStraddlePrice]);
+    const prices = grid.values;
+    const labels = prices;
 
     // Calcola i payoff:
     // Long straddle: payoff = (max(price - X, 0) + max(X - price, 0)) - longStraddlePrice
@@ -1474,6 +1450,7 @@
         },
         scales: {
           x: {
+            ...grid.axis,
             title: {
               display: true,
               text: 'Underlying Price',
@@ -1483,7 +1460,9 @@
             ticks: {
               font: { weight: 'bold', size: 12 },
               color: textColor,
-              maxTicksLimit: 5
+              maxTicksLimit: 8,
+              maxRotation: 0,
+              stepSize: grid.tickStep
             },
             grid: {
               color: gridColor,

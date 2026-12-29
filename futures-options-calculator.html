@@ -943,6 +943,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -984,7 +986,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1019,36 +1021,31 @@
         <h2>Futures/Forward Options Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Spot Price</label>
-            <input type="number" id="foSpot" step="0.0001" value="">
+            <label for="foSpot">Spot Price</label>
+            <input type="number" inputmode="decimal" id="foSpot" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Strike Price</label>
-            <input type="number" id="foStrike" step="0.0001" value="">
+            <label for="foStrike">Strike Price</label>
+            <input type="number" inputmode="decimal" id="foStrike" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="foTime" step="0.01" value="">
+            <label for="foTime">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="foTime" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="foRate">Risk-Free Rate (%)</label>
             <input type="number" id="foRate" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="foVol" step="0.01" value="">
+            <label for="foVol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="foVol" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Dividend Yield (%)</label>
+            <label for="foDiv">Dividend Yield (%)</label>
             <input type="number" id="foDiv" step="0.01" value="">
           </div>
         </div>
         <button class="calculate-btn" onclick="calculateFuturesOptions()">Calculate Price</button>
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('foCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('foGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('foGraph', this)">Show Graph</button>
-        </div>
         <div class="results">
           <div class="result-card">
             <h3>Call Option</h3>
@@ -1058,6 +1055,11 @@
             <h3>Put Option</h3>
             <div class="price" id="foPutPrice">0.0000</div>
           </div>
+        </div>
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="foCalculations" onclick="toggleSection('foCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="foGreeks" onclick="toggleSection('foGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="foGraph" onclick="toggleSection('foGraph', this)">Show Graph</button>
         </div>
         <div id="foCalculations" class="calculations" style="display:none;">
           <h3>📝 Calculations:</h3>
@@ -1106,9 +1108,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1159,29 +1161,8 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'foGraph') renderFOPayoffCharts();
     }
 
     function normalCDF(x) {
@@ -1309,13 +1290,9 @@
             if(F <= 0 || K <= 0) return;
 
             // Genera i dati per il payoff
-            const numSteps = 10;
-            const min = F * 0.5;
-            const max = F * 1.5;
-            const step = (max - min) / numSteps;
-            let FNums = [];
-            for (let f = min; f <= max; f += step) FNums.push(f);
-            const FLabels = FNums.map(f => f.toFixed(2));
+            const grid = payoffGrid(F, [K], [K + callPrice, K - putPrice]);
+            const FNums = grid.values;
+            const FLabels = FNums;
 
             const payoffLongCall = FNums.map(f => Math.max(f - K, 0) - callPrice);
             const payoffShortCall = FNums.map(f => callPrice - Math.max(f - K, 0));
@@ -1328,7 +1305,7 @@
             const commonOptions = {
                 plugins: {
                     legend: { display: true },
-                    tooltip: { enabled: false },
+                    tooltip: { enabled: true },
                     zeroLinePlugin: { 
                         lineWidth: 2, 
                         color: document.body.classList.contains('dark-mode') ? '#ffffff' : textColor 
@@ -1338,6 +1315,7 @@
                 maintainAspectRatio: false,
                 scales: {
                     x: {
+                      ...grid.axis,
                         title: { 
                             text: 'Futures Price', 
                             display: true, 
@@ -1347,7 +1325,9 @@
                         ticks: { 
                             font: { weight: 'bold', size: 12 }, 
                             color: textColor, 
-                            maxTicksLimit: 5 
+                            maxTicksLimit: 8,
+                        maxRotation: 0,
+                        stepSize: grid.tickStep 
                         },
                         grid: { 
                             color: gridColor, 

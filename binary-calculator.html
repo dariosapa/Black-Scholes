@@ -909,11 +909,13 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   <!-- Plugin per disegnare in grassetto la linea orizzontale a y=0 -->
   <script>
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -969,7 +971,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1004,38 +1006,32 @@
         <h2>Binary Options Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Underlying Price (S)</label>
-            <input type="number" id="binary-S" step="0.0001" value="">
+            <label for="binary-S">Underlying Price (S)</label>
+            <input type="number" inputmode="decimal" id="binary-S" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Strike Price (K)</label>
-            <input type="number" id="binary-K" step="0.0001" value="">
+            <label for="binary-K">Strike Price (K)</label>
+            <input type="number" inputmode="decimal" id="binary-K" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Cash Payoff (Q)</label>
-            <input type="number" id="binary-Q" step="0.01" value="">
+            <label for="binary-Q">Cash Payoff (Q)</label>
+            <input type="number" inputmode="decimal" id="binary-Q" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="binary-r">Risk-Free Rate (%)</label>
             <input type="number" id="binary-r" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="binary-T" step="0.01" value="">
+            <label for="binary-T">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="binary-T" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="binary-vol" step="0.01" value="">
+            <label for="binary-vol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="binary-vol" step="0.01" value="">
           </div>
         </div>
         <button class="calculate-btn" onclick="calculateBinaryOption()">Calculate Price</button>
         
-        <!-- Pulsanti per mostrare le sezioni -->
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('binaryCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('binaryGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('binaryGraph', this)">Show Graph</button>
-        </div>
         
         <div class="results">
           <div class="result-card">
@@ -1054,6 +1050,12 @@
             <h3>Asset Put</h3>
             <div class="price" id="asset-put-price">0.0000</div>
           </div>
+        </div>
+        <!-- Pulsanti per mostrare le sezioni -->
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="binaryCalculations" onclick="toggleSection('binaryCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="binaryGreeks" onclick="toggleSection('binaryGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="binaryGraph" onclick="toggleSection('binaryGraph', this)">Show Graph</button>
         </div>
         
         <!-- Sezione per i Calcoli (nascosta di default) -->
@@ -1155,9 +1157,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1208,29 +1210,9 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
+      if (sectionId === 'binaryGraph') renderBinaryOptionChart();
     }
 
     function normalCDF(x) {
@@ -1427,18 +1409,11 @@
             const assetPutPrice = parseFloat(document.getElementById('asset-put-price').textContent) || 0;
 
             // Crea un array di prezzi con transizioni nette attorno allo strike price
-            const numSteps = 30;
-            const minPrice = Math.max(S * 0.5, 0);
-            const maxPrice = S * 1.5;
-            let prices = [];
-            
-            // Genera punti principali
-            for (let i = 0; i < numSteps; i++) {
-                prices.push(minPrice + (i * (maxPrice - minPrice)) / (numSteps - 1));
-            }
+            const grid = payoffGrid(S, [K]);
+            let prices = grid.values.slice();
             
             // Aggiungi punti critici attorno allo strike per transizioni nette
-            prices.push(K - 0.001, K, K + 0.001);
+            prices.push(K * (1 - 1e-6), K, K * (1 + 1e-6));
             prices = [...new Set(prices)].sort((a, b) => a - b);
 
             // Configurazione colori dinamica
@@ -1464,7 +1439,8 @@
                         bodyColor: textColor,
                         backgroundColor: bgColor,
                         borderColor: gridColor,
-                        borderWidth: 1
+                        borderWidth: 1,
+                        titleColor: textColor
                     },
                     title: {
                         display: true,
@@ -1483,7 +1459,7 @@
                         borderWidth: 2
                     },
                     point: {
-                        radius: 3,
+                        radius: 0,
                         hoverRadius: 5
                     }
                 },
@@ -1491,6 +1467,7 @@
                 maintainAspectRatio: false,
                 scales: {
                     x: {
+                        ...grid.axis,
                         title: {
                             text: 'Underlying Price',
                             display: true,
@@ -1504,6 +1481,8 @@
                         ticks: {
                             color: textColor,
                             maxTicksLimit: 8,
+                            maxRotation: 0,
+                            stepSize: grid.tickStep,
                             font: { family: 'Inter', size: 12 }
                         },
                         border: {
@@ -1540,12 +1519,13 @@
                 const ctx = document.getElementById(canvasId).getContext('2d');
                 
                 // Distruggi eventuali istanze precedenti
-                if (window[canvasId + 'Chart']) window[canvasId + 'Chart'].destroy();
+                const previous = Chart.getChart(canvasId);
+                if (previous) previous.destroy();
                 
                 return new Chart(ctx, {
                     type: 'line',
                     data: {
-                        labels: prices.map(p => p.toFixed(2)),
+                        labels: prices,
                         datasets: [
                             {
                                 label: 'Long Position',

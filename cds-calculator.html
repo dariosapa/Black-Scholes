@@ -943,6 +943,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -984,7 +986,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1019,23 +1021,23 @@
         <h2>Credit Default Swap Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Notional Amount</label>
-            <input type="number" id="cds-notional" step="0.0001" value="">
+            <label for="cds-notional">Notional Amount</label>
+            <input type="number" inputmode="decimal" id="cds-notional" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="cds-rfr">Risk-Free Rate (%)</label>
             <input type="number" id="cds-rfr" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Recovery Rate (%)</label>
-            <input type="number" id="cds-recovery" step="0.01" value="">
+            <label for="cds-recovery">Recovery Rate (%)</label>
+            <input type="number" inputmode="decimal" id="cds-recovery" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="cds-maturity" step="0.25" value="">
+            <label for="cds-maturity">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="cds-maturity" step="0.25" value="">
           </div>
           <div class="input-group">
-            <label>Payment Interval</label>
+            <label for="cds-interval">Payment Interval</label>
             <select id="cds-interval">
               <option value="1">Annual</option>
               <option value="2">Semi-Annual</option>
@@ -1043,7 +1045,7 @@
             </select>
           </div>
           <div class="input-group">
-            <label>Compounding</label>
+            <label for="cds-compounding">Compounding</label>
             <select id="cds-compounding">
               <option value="discrete">Discrete</option>
               <option value="continuous">Continuous</option>
@@ -1057,9 +1059,9 @@
           <div id="cds-flat-mode">
             <h3 style="color: var(--secondary);">Default Probability (Flat)</h3>
             <div class="input-group">
-              <input type="number" id="cds-flat-dp" step="0.01" placeholder="" value="">
+              <input type="number" inputmode="decimal" aria-label="Default Probability (%)" id="cds-flat-dp" step="0.01" placeholder="" value="">
             </div>
-            <button class="calculate-btn" onclick="toggleCDSMode()">Switch to Annual Mode</button>
+            <button class="calculate-btn secondary" onclick="toggleCDSMode()">Switch to Annual Mode</button>
           </div>
           <!-- Modalità Annuale: -->
           <div id="cds-annual-mode" style="display:none;">
@@ -1074,17 +1076,18 @@
               </thead>
               <tbody>
                 <tr>
-                  <td><input type="number" class="cds-pd-T" step="0.01" placeholder="e.g., 0.5" value=""></td>
-                  <td><input type="number" class="cds-pd-value" step="0.01" placeholder="e.g., 1" value=""></td>
-                  <td><button class="remove-dividend" onclick="removeRow(this)">×</button></td>
+                  <td><input type="number" inputmode="decimal" aria-label="Years" class="cds-pd-T" step="0.01" placeholder="e.g., 0.5" value=""></td>
+                  <td><input type="number" inputmode="decimal" aria-label="Default probability (%)" class="cds-pd-value" step="0.01" placeholder="e.g., 1" value=""></td>
+                  <td><button class="remove-dividend" aria-label="Remove row" onclick="removeRow(this)">×</button></td>
                 </tr>
               </tbody>
             </table>
-            <button class="calculate-btn" onclick="addRow('cds-pd-table')">Add PD Row</button>
-            <button class="calculate-btn" onclick="toggleCDSMode()">Switch to Flat Mode</button>
+            <button class="calculate-btn secondary" onclick="addRow('cds-pd-table')">Add PD Row</button>
+            <button class="calculate-btn secondary" onclick="toggleCDSMode()">Switch to Flat Mode</button>
           </div>
         </div>
 
+        <button class="calculate-btn" onclick="calculateCDS()">Calculate CDS Spread</button>
         <!-- I risultati Binary sono mostrati di default -->
         <div class="results">
             <div class="result-card">
@@ -1097,7 +1100,6 @@
             </div>
         </div>
         
-        <button class="calculate-btn" onclick="calculateCDS()">Calculate CDS Spread</button>
         
         <div class="calculations">
             <h3>📝 Calculations:</h3>
@@ -1111,9 +1113,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1164,31 +1166,6 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
-    }
-
     function normalCDF(x) {
       const t = 1 / (1 + 0.2316419 * Math.abs(x));
       const d = 0.3989423 * Math.exp(-x * x / 2);

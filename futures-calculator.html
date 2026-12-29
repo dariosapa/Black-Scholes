@@ -965,6 +965,8 @@
     }
 
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -1006,7 +1008,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1042,35 +1044,35 @@
   
       <div class="input-grid">
         <div class="input-group">
-          <label>Spot Price</label>
-          <input type="number" id="future-spot" value="0" step="0.0001">
+          <label for="future-spot">Spot Price</label>
+          <input type="number" inputmode="decimal" id="future-spot" value="0" step="0.0001">
         </div>
         <div class="input-group">
-          <label>Risk-Free Rate (%)</label>
+          <label for="future-rate">Risk-Free Rate (%)</label>
           <input type="number" id="future-rate" value="0" step="0.0001">
         </div>
         <div class="input-group">
-          <label>Maturity (years)</label>
-          <input type="number" id="future-time" value="0" step="0.0001">
+          <label for="future-time">Maturity (years)</label>
+          <input type="number" inputmode="decimal" id="future-time" value="0" step="0.0001">
         </div>
         <div class="input-group">
-          <label>Dividend Yield (%)</label>
+          <label for="future-carry">Dividend Yield (%)</label>
           <input type="number" id="future-carry" value="0" step="0.0001">
         </div>
       </div>
   
       <button class="calculate-btn" onclick="calculateFuture()">Calculate Price</button>
   
-      <div class="toggle-buttons-2">
-        <button class="toggle-btn" onclick="toggleSection('futureCalculations', this)">Show Calculations</button>
-        <button class="toggle-btn" onclick="toggleSection('futureGraph', this)">Show Graph</button>
-      </div>
   
       <div class="results">
         <div class="result-card">
           <h3>Futures Price</h3>
           <div class="price" id="future-price">0.0000</div>
         </div>
+      </div>
+      <div class="toggle-buttons-2">
+        <button class="toggle-btn" aria-expanded="false" aria-controls="futureCalculations" onclick="toggleSection('futureCalculations', this)">Show Calculations</button>
+        <button class="toggle-btn" aria-expanded="false" aria-controls="futureGraph" onclick="toggleSection('futureGraph', this)">Show Graph</button>
       </div>
   
       <div id="futureCalculations" class="calculations" style="display: none;">
@@ -1083,13 +1085,13 @@
         <div class="charts-grid">
           <div class="result-card" style="margin: 0; padding: 1rem 0;">
             <h4 class="chart-title">Long Future Payoff</h4>
-            <div class="chart-wrapper" style="height: auto !important; min-height: 250px; max-height: none; overflow: hidden;">
+            <div class="chart-wrapper">
               <canvas id="futureLongChart"></canvas>
             </div>
           </div>
           <div class="result-card" style="margin: 0; padding: 1rem 0;">
             <h4 class="chart-title">Short Future Payoff</h4>
-            <div class="chart-wrapper" style="height: auto !important; min-height: 250px; max-height: none; overflow: hidden;">
+            <div class="chart-wrapper">
               <canvas id="futureShortChart"></canvas>
             </div>
           </div>
@@ -1104,9 +1106,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1157,29 +1159,8 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'futureGraph') renderFutureChart();
     }
     
     function initializeInputs() {
@@ -1249,16 +1230,9 @@
       const F0 = S0 * Math.exp((r - q) * T);
 
       // Creo l'asse dei prezzi a scadenza (S_T)
-      const numSteps = 20;
-      const minPrice = S0 * 0.5;
-      const maxPrice = S0 * 1.5;
-      // Generazione deterministica di numSteps+1 valori equispaziati
-      const STvalues = Array.from({ length: numSteps + 1 }, (_, i) =>
-        minPrice + ((maxPrice - minPrice) / numSteps) * i
-      );
-
-
-      const labels = STvalues.map(x => x.toFixed(2));
+      const grid = payoffGrid(S0, [F0]);
+      const STvalues = grid.values;
+      const labels = STvalues;
 
       // Payoff
       const longPayoff = STvalues.map(ST => ST - F0);
@@ -1271,15 +1245,16 @@
       const commonOptions = {
         plugins: {
           legend: { display: true },
-          tooltip: { enabled: false },
+          tooltip: { enabled: true },
           zeroLinePlugin: { lineWidth: 2, color: textColor }
         },
         responsive: true,
         maintainAspectRatio: false,
         scales: {
           x: {
+            ...grid.axis,
             title: { display: true, text: 'Spot Price at Maturity (S_T)', font: { weight: 'bold', size: 14 }, color: textColor },
-            ticks: { color: textColor, font: { weight: 'bold', size: 12 }, maxTicksLimit: 6 },
+            ticks: { color: textColor, font: { weight: 'bold', size: 12 }, maxTicksLimit: 8, maxRotation: 0, stepSize: grid.tickStep },
             grid: { color: gridColor }
           },
           y: {

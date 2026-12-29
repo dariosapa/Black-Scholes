@@ -943,6 +943,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -984,7 +986,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1019,15 +1021,15 @@
         <h2>Swap Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Notional Amount</label>
-            <input type="number" id="notional" value="" step="0.0001">
+            <label for="notional">Notional Amount</label>
+            <input type="number" inputmode="decimal" id="notional" value="" step="0.0001">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="maturity" value="" step="0.01">
+            <label for="maturity">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="maturity" value="" step="0.01">
           </div>
           <div class="input-group">
-            <label>Payment Frequency</label>
+            <label for="frequency">Payment Frequency</label>
             <select id="frequency">
               <option value="1">Annual</option>
               <option value="2">Semi-Annual</option>
@@ -1041,17 +1043,17 @@
           <div class="variable-rate-row">
             <div class="input-group">
               <label>Years</label>
-              <input type="number" class="variable-rate-time" value="" step="0.01">
+              <input aria-label="Years" type="number" inputmode="decimal" class="variable-rate-time" value="" step="0.01">
             </div>
             <div class="input-group">
               <label>Rate (%)</label>
-              <input type="number" class="variable-rate" value="" step="0.0001">
+              <input aria-label="Rate (%)" type="number" class="variable-rate" value="" step="0.0001">
             </div>
-            <button class="remove-variable-rate" onclick="removeVariableRateRow(this)">×</button>
+            <button class="remove-variable-rate" aria-label="Remove row" onclick="removeVariableRateRow(this)">×</button>
           </div>
         </div>
         
-        <button class="calculate-btn" onclick="addVariableRateRow()">Add Rate Period</button>
+        <button class="calculate-btn secondary" onclick="addVariableRateRow()">Add Rate Period</button>
         <button class="calculate-btn" onclick="calculateSwap()">Calculate Swap</button>
         
         <div class="results">
@@ -1074,9 +1076,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1127,31 +1129,6 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
-    }
-
     function normalCDF(x) {
       const t = 1 / (1 + 0.2316419 * Math.abs(x));
       const d = 0.3989423 * Math.exp(-x * x / 2);
@@ -1201,13 +1178,13 @@
       newRow.innerHTML = `
         <div class="input-group">
           <label>Time (years)</label>
-          <input type="number" class="variable-rate-time" step="0.01">
+          <input aria-label="Time (years)" type="number" inputmode="decimal" class="variable-rate-time" step="0.01">
         </div>
         <div class="input-group">
           <label>Rate (%)</label>
-          <input type="number" class="variable-rate" step="0.0001">
+          <input aria-label="Rate (%)" type="number" class="variable-rate" step="0.0001">
         </div>
-        <button class="remove-variable-rate" onclick="removeVariableRateRow(this)">×</button>
+        <button class="remove-variable-rate" aria-label="Remove row" onclick="removeVariableRateRow(this)">×</button>
       `;
       container.appendChild(newRow);
     }

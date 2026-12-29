@@ -944,6 +944,8 @@
       color: #01796F;
     }
   </style>
+  <link rel="stylesheet" href="common.css" />
+  <script src="common.js"></script>
   </head>
   <body>
   
@@ -985,7 +987,7 @@
       <!-- Center: Derivative Selector -->
       <div class="navbar-center">
         <div class="calculator-selector">
-          <select id="derivativeType">
+          <select id="derivativeType" aria-label="Choose a calculator">
             <option value="">Select a derivative...</option>
             <option value="theory">Vanilla Options</option>
             <option value="futures">Futures & Forwards</option>
@@ -1020,36 +1022,31 @@
         <h2>Index Options Calculator</h2>
         <div class="input-grid">
           <div class="input-group">
-            <label>Spot Price</label>
-            <input type="number" id="iSpot" step="0.0001" value="">
+            <label for="iSpot">Spot Price</label>
+            <input type="number" inputmode="decimal" id="iSpot" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Strike Price</label>
-            <input type="number" id="iStrike" step="0.0001" value="">
+            <label for="iStrike">Strike Price</label>
+            <input type="number" inputmode="decimal" id="iStrike" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label>Maturity (years)</label>
-            <input type="number" id="iTime" step="0.01" value="">
+            <label for="iTime">Maturity (years)</label>
+            <input type="number" inputmode="decimal" id="iTime" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Risk-Free Rate (%)</label>
+            <label for="iRate">Risk-Free Rate (%)</label>
             <input type="number" id="iRate" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Volatility (%)</label>
-            <input type="number" id="iVol" step="0.01" value="">
+            <label for="iVol">Volatility (%)</label>
+            <input type="number" inputmode="decimal" id="iVol" step="0.01" value="">
           </div>
           <div class="input-group">
-            <label>Dividend Yield (%)</label>
+            <label for="iDiv">Dividend Yield (%)</label>
             <input type="number" id="iDiv" step="0.01" value="">
           </div>
         </div>
         <button class="calculate-btn" onclick="calculateIndexOptions()">Calculate Price</button>
-        <div class="toggle-buttons-3">
-          <button class="toggle-btn" onclick="toggleSection('indexCalculations', this)">Show Calculations</button>
-          <button class="toggle-btn" onclick="toggleSection('indexGreeks', this)">Show Greeks</button>
-          <button class="toggle-btn" onclick="toggleSection('indexGraph', this)">Show Graph</button>
-        </div>
         <div class="results">
           <div class="result-card">
             <h3>Call Option</h3>
@@ -1059,6 +1056,11 @@
             <h3>Put Option</h3>
             <div class="price" id="iPutPrice">0.0000</div>
           </div>
+        </div>
+        <div class="toggle-buttons-3">
+          <button class="toggle-btn" aria-expanded="false" aria-controls="indexCalculations" onclick="toggleSection('indexCalculations', this)">Show Calculations</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="indexGreeks" onclick="toggleSection('indexGreeks', this)">Show Greeks</button>
+          <button class="toggle-btn" aria-expanded="false" aria-controls="indexGraph" onclick="toggleSection('indexGraph', this)">Show Graph</button>
         </div>
         <div id="indexCalculations" class="calculations" style="display:none;">
           <h3>📝 Calculations:</h3>
@@ -1109,9 +1111,9 @@
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
-    Chart.register({
+    if (window.Chart) Chart.register({
       id: 'zeroLinePlugin',
-      afterDraw: (chart, args, options) => {
+      beforeDatasetsDraw: (chart, args, options) => {
         const ctx = chart.ctx;
         const yScale = chart.scales.y;
         const yZero = yScale.getPixelForValue(0);
@@ -1162,29 +1164,8 @@
       }
     }
     
-    function toggleSection(sectionId, button) {
-      const section = document.getElementById(sectionId);
-      const wasVisible = section.style.display === 'block';
-      document.querySelectorAll('.graph-container').forEach(g => g.style.display = 'none');
-      section.style.display = wasVisible ? 'none' : 'block';
-      if (!wasVisible) {
-        if (sectionId === 'vanillaGraph') renderPayoffCharts();
-        if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
-        if (sectionId === 'futureGraph') renderFutureChart();
-        if (sectionId === 'indexGraph') renderIndexPayoffCharts();
-        if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
-        if (sectionId === 'foGraph') renderFOPayoffCharts();
-        if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
-        if (sectionId === 'gapGraph') renderGapOptionChart();
-        if (sectionId === 'gapGreeks') calculateGapOptionGreeks();
-        if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
-        if (sectionId === 'binaryGraph') renderBinaryOptionChart();
-        if (sectionId === 'chooserGreeks') calculateChooserGreeksCalculations();
-        if (sectionId === 'chooserGraph') renderChooserGraph();
-        if (sectionId === 'straddleGraph') renderStraddleChart();
-        if (sectionId === 'fsGraph') renderFSChart();
-      }
-      button.classList.toggle('active', !wasVisible);
+    function renderSection(sectionId) {
+      if (sectionId === 'indexGraph') renderIndexPayoffCharts();
     }
 
     function normalCDF(x) {
@@ -1318,13 +1299,13 @@
       newRow.innerHTML = `
         <div class="input-group">
           <label>Time (years)</label>
-          <input type="number" class="variable-rate-time" step="0.01">
+          <input aria-label="Time (years)" type="number" inputmode="decimal" class="variable-rate-time" step="0.01">
         </div>
         <div class="input-group">
           <label>Rate (%)</label>
-          <input type="number" class="variable-rate" step="0.0001">
+          <input aria-label="Rate (%)" type="number" class="variable-rate" step="0.0001">
         </div>
-        <button class="remove-variable-rate" onclick="removeVariableRateRow(this)">×</button>
+        <button class="remove-variable-rate" aria-label="Remove row" onclick="removeVariableRateRow(this)">×</button>
       `;
       container.appendChild(newRow);
     }
@@ -1343,14 +1324,9 @@
       const callCost = parseFloat(document.getElementById('iCallPrice').textContent) || 0;
       const putCost = parseFloat(document.getElementById('iPutPrice').textContent) || 0;
       
-      const numSteps = 10;
-      const min = S0 * 0.5;
-      const max = S0 * 1.5;
-      const step = (max - min) / numSteps;
-      let SNumbers = [];
-      for (let s = min; s <= max; s += step) { SNumbers.push(s); }
-      if (SNumbers[SNumbers.length - 1] < max) { SNumbers.push(max); }
-      const SLabels = SNumbers.map(s => s.toFixed(2));
+      const grid = payoffGrid(S0, [K], [K + callCost, K - putCost]);
+      const SNumbers = grid.values;
+      const SLabels = SNumbers;
       
       const payoffLongCall = SNumbers.map(s => s <= K ? -callCost : s - K - callCost);
       const payoffShortCall = SNumbers.map(s => s <= K ? callCost : callCost - (s - K));
@@ -1363,15 +1339,16 @@
       const commonOptions = {
         plugins: {
           legend: { display: true },
-          tooltip: { enabled: false },
+          tooltip: { enabled: true },
           zeroLinePlugin: { lineWidth: 2, color: textColor }
         },
         responsive: true,
         maintainAspectRatio: false,
         scales: {
           x: {
+            ...grid.axis,
             title: { text: 'Underlying Price', display: true, font: { weight: 'bold', size: 14 }, color: textColor },
-            ticks: { font: { weight: 'bold', size: 12 }, color: textColor, maxTicksLimit: 5 },
+            ticks: { font: { weight: 'bold', size: 12 }, color: textColor, maxTicksLimit: 8, maxRotation: 0, stepSize: grid.tickStep },
             grid: { color: gridColor, lineWidth: 1 },
             border: { color: textColor, width: 2 }
           },
