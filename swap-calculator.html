@@ -1204,6 +1204,10 @@
           throw new Error("Please enter a positive numeric Maturity (years) and Frequency (per year).");
         }
 
+        if (Math.abs(maturity * frequency - Math.round(maturity * frequency)) > 1e-9) {
+          throw new Error("Please enter a maturity that is a whole number of payment periods.");
+        }
+
         // Step 2: Build the yield curve from each row, skipping completely blank rows
         const yieldCurve = Array.from(document.querySelectorAll('.variable-rate-row'))
           .map(row => {
@@ -1245,7 +1249,7 @@
         };
 
         // Step 4: Loop periods to compute discount factors and forward rates
-        const periods = Math.ceil(maturity * frequency);
+        const periods = Math.round(maturity * frequency);
         const delta = 1 / frequency;   // accrual fraction per period
         let sumDF = 0, sumFWDF = 0;
         let html = `
@@ -1280,7 +1284,8 @@
           const r = interpolateRate(t);
           let fwd;
           if (k === 1) {
-            fwd = r;
+            // simple rate over the first period, from a zero rate compounded once a year
+            fwd = (Math.pow(1 + r, t) - 1) / delta;
           } else {
             const t0 = +(((k - 1) * delta).toFixed(8));
             const r0 = interpolateRate(t0);
@@ -1294,7 +1299,7 @@
             <div class="calculation-step">
               <strong>Forward at period ${k}:</strong><br>
               ${k === 1
-                ? `F<sub>1</sub> = r(Δ) = ${fwd.toFixed(6)}`
+                ? `F<sub>1</sub> = [ (1 + ${r.toFixed(4)})^${t.toFixed(4)} – 1 ] / Δ = ${fwd.toFixed(6)}`
                 : `F<sub>${k}</sub> = [ (1 + ${r.toFixed(4)})^${t.toFixed(4)} / (1 + ${interpolateRate(((k-1)*delta)).toFixed(4)})^${(((k-1)*delta).toFixed(4))} – 1 ] / Δ = ${fwd.toFixed(6)}`
               }<br>
               Weighted F·DF·Δ = ${(fwd * df * delta).toFixed(6)}

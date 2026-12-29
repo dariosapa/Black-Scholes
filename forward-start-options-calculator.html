@@ -4,13 +4,13 @@
   <title>Forward Start Options Calculator | Black-Scholes Pricing, Greeks & Graphs</title>
 
   <!-- SEO Meta Tags -->
-  <meta name="description" content="Use this free forward start option calculator to compute the fair value of forward-starting calls and puts using the Black-Scholes model. Includes Greeks and payoff chart." />
+  <meta name="description" content="Use this free forward start option calculator to compute the fair value of forward-starting calls and puts using the Black-Scholes model. Includes Greeks, dividend yield and a chart of the price by strike." />
   <meta name="keywords" content="Forward Start Option, Forward Start Options Calculator, Options Pricing, Black-Scholes, Greeks, Financial Derivatives, Risk-Neutral Valuation, Payoff Chart" />
   <link rel="canonical" href="https://www.calculatorblackscholes.com/forward-start-options-calculator.html" />
 
   <!-- Open Graph Tags -->
   <meta property="og:title" content="Forward Start Options Calculator – Black-Scholes Pricing Tool" />
-  <meta property="og:description" content="Free Black-Scholes calculator for forward start options. Compute value, Greeks and see profit/loss charts instantly." />
+  <meta property="og:description" content="Free Black-Scholes calculator for forward start options. Compute value and Greeks and see how the price changes with the strike." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.calculatorblackscholes.com/forward-start-options-calculator.html" />
   <meta property="og:image" content="https://www.calculatorblackscholes.com/images/forward-start-og.png" />
@@ -1025,11 +1025,15 @@
             <input type="number" inputmode="decimal" id="fsS" step="0.0001" value="">
           </div>
           <div class="input-group">
-            <label for="fsX">Strike Price</label>
-            <input type="number" inputmode="decimal" id="fsX" step="0.0001" value="">
+            <label for="fsX">Strike (% of Price at Start)</label>
+            <input type="number" inputmode="decimal" id="fsX" step="0.01" value="100">
           </div>
           <div class="input-group">
-            <label for="fsTime">Maturity (T2-T1)</label>
+            <label for="fsStart">Option Start T1 (years)</label>
+            <input type="number" inputmode="decimal" id="fsStart" step="0.01" value="">
+          </div>
+          <div class="input-group">
+            <label for="fsTime">Maturity T2 (years)</label>
             <input type="number" inputmode="decimal" id="fsTime" step="0.01" value="">
           </div>
           <div class="input-group">
@@ -1085,6 +1089,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. All of them refer to today, before the option starts.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="fsGreeksCalculationsContent"></div>
         </div>        
@@ -1156,11 +1161,24 @@
       if (sectionId === 'fsGraph') renderFSChart();
     }
 
+    // Standard normal CDF, double precision (Hart's algorithm as given by West, 2005)
     function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
+      const a = Math.abs(x);
+      let tail = 0;
+      if (a <= 37) {
+        const e = Math.exp(-a * a / 2);
+        if (a < 7.07106781186547) {
+          const num = ((((((3.52624965998911e-2 * a + 0.700383064443688) * a + 6.37396220353165) * a
+            + 33.912866078383) * a + 112.079291497871) * a + 221.213596169931) * a + 220.206867912376);
+          const den = (((((((8.83883476483184e-2 * a + 1.75566716318264) * a + 16.064177579207) * a
+            + 86.7807322029461) * a + 296.564248779674) * a + 637.333633378831) * a
+            + 793.826512519948) * a + 440.413735824752);
+          tail = e * num / den;
+        } else {
+          tail = e / (a + 1 / (a + 2 / (a + 3 / (a + 4 / (a + 0.65))))) / 2.506628274631;
+        }
+      }
+      return x > 0 ? 1 - tail : tail;
     }
     function normalPDF(x) {
       return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
@@ -1220,166 +1238,129 @@
       button.parentElement.remove();
     }
 
-    function calculateForwardStartOptions() {
-    try {
-      // 1. Read inputs and validate
-      const S     = parseFloat(document.getElementById('fsS'   ).value); // Spot at option start
-      const X     = parseFloat(document.getElementById('fsX'   ).value); // Strike set at start
-      const T     = parseFloat(document.getElementById('fsTime').value); // Time from start to maturity
-      const r     = (parseFloat(document.getElementById('fsRate').value) || 0) / 100;
-      const sigma = (parseFloat(document.getElementById('fsVol' ).value) || 0) / 100;
-      const q     = (parseFloat(document.getElementById('fsDiv' ).value) || 0) / 100;
-
-      if ([S, X, T, sigma].some(v => isNaN(v) || v <= 0)) {
-        throw new Error("Please enter positive values for S, X, T and σ.");
-      }
-
-      // 2. Compute d1 and d2 (Black–Scholes)
-      //    d1 = [ ln(S/X) + (r + ½σ²) T ] ÷ (σ √T)
-      //    d2 = d1 − σ √T
-      const sqrtT = Math.sqrt(T);
-      const d1    = (
-        Math.log(S / X)
-        + (r + 0.5 * sigma * sigma) * T
-      ) / (sigma * sqrtT);
-      const d2 = d1 - sigma * sqrtT;
-
-      // 3. Price formulas for forward‑start (vanilla BS form)
-      //    Call = S N(d1) − X e^(−rT) N(d2)
-      //    Put  = X e^(−rT) N(−d2) − S N(−d1)
-      const dfX  = X * Math.exp(-r * T);
-      const call  = S * normalCDF(d1) - dfX * normalCDF(d2);
-      const put   = dfX * normalCDF(-d2) - S * normalCDF(-d1);
-
-      // 4. Greeks (vanilla BS-style on original S)
-      const pdf1       = normalPDF(d1);
-      const callDelta  = normalCDF(d1);
-      const putDelta   = normalCDF(d1) - 1;
-      const gamma      = pdf1 / (S * sigma * sqrtT);
-      const vega       = S * sqrtT * pdf1 * 0.01;
-      const callTheta  = - (S * pdf1 * sigma) / (2 * sqrtT)
-                        - r * dfX * normalCDF(d2);
-      const putTheta   = - (S * pdf1 * sigma) / (2 * sqrtT)
-                        + r * dfX * normalCDF(-d2);
-      const callRho    = X * T * Math.exp(-r * T) * normalCDF(d2) * 0.01;
-      const putRho     = -X * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01;
-
-      // 5. Render numeric prices & Greeks
-      safeSetText('fsCallPrice', call.toFixed(4));
-      safeSetText('fsPutPrice',  put .toFixed(4));
-
-      safeSetText('fsCallDelta', callDelta.toFixed(4));
-      safeSetText('fsPutDelta',  putDelta .toFixed(4));
-      safeSetText('fsCallGamma', gamma.toFixed(4));
-      safeSetText('fsPutGamma',  gamma.toFixed(4));    // now shows put gamma
-      safeSetText('fsCallVega',  vega .toFixed(4));
-      safeSetText('fsPutVega',   vega .toFixed(4));     // now shows put vega
-      safeSetText('fsCallTheta', callTheta.toFixed(4));
-      safeSetText('fsPutTheta',  putTheta .toFixed(4));
-      safeSetText('fsCallRho',   callRho .toFixed(4));
-      safeSetText('fsPutRho',    putRho  .toFixed(4));
-
-      // 6. Build “Calculations” HTML
-      const calcHTML = `
-        <h4>Step 1: Compute d1 and d2</h4>
-        <p><strong>d1</strong> = [ ln(S/X) + (r + ½σ²)×T ] ÷ (σ√T)</p>
-        <p>= [ ln(${S.toFixed(4)}/${X.toFixed(4)}) 
-            + (${r.toFixed(4)} + ½×${sigma.toFixed(4)}²)×${T.toFixed(4)} ]
-          ÷ (${sigma.toFixed(4)}×√${T.toFixed(4)}) 
-          = ${d1.toFixed(4)}</p>
-        <p><strong>d2</strong> = ${d1.toFixed(4)} − ${sigma.toFixed(4)}×√${T.toFixed(4)}
-          = ${d2.toFixed(4)}</p>
-
-        <h4>Step 2: Call & Put Prices</h4>
-        <p><strong>Call</strong> = S N(d1) − X e<sup>−rT</sup> N(d2)</p>
-        <p>= ${S.toFixed(4)}×N(${d1.toFixed(4)}) 
-          − ${X.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
-          = ${call.toFixed(4)}</p>
-
-        <p><strong>Put</strong> = X e<sup>−rT</sup> N(−d2) − S N(−d1)</p>
-        <p>= ${X.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
-          − ${S.toFixed(4)}×N(−${d1.toFixed(4)})
-          = ${put.toFixed(4)}</p>
-      `;
-      safeSetHTML('fsCalculations', `<h3>📝 Calculations:</h3>` + calcHTML);
-
-      // 7. Build “Greeks” HTML
-      const greekHTML = `
-        <h4>Call Greeks</h4>
-        <p>Δ = N(d1) = ${callDelta.toFixed(4)}</p>
-        <p>Γ = pdf(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
-        <p>ν = S√T·pdf(d1)×0.01 = ${vega.toFixed(4)}</p>
-        <p>θ = −[Sσpdf(d1)/(2√T)] − rX e<sup>−rT</sup>N(d2) = ${callTheta.toFixed(4)}</p>
-        <p>ρ = X T e<sup>−rT</sup>N(d2)×0.01 = ${callRho.toFixed(4)}</p>
-        <hr>
-        <h4>Put Greeks</h4>
-        <p>Δ = N(d1) − 1 = ${putDelta.toFixed(4)}</p>
-        <p>Γ = pdf(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
-        <p>ν = S√T·pdf(d1)×0.01 = ${vega.toFixed(4)}</p>
-        <p>θ = −[Sσpdf(d1)/(2√T)] + rX e<sup>−rT</sup>N(−d2) = ${putTheta.toFixed(4)}</p>
-        <p>ρ = −X T e<sup>−rT</sup>N(−d2)×0.01 = ${putRho.toFixed(4)}</p>
-      `;
-      safeSetHTML('fsGreeksCalculationsContent', greekHTML);
-
-      // 8. Refresh chart if visible
-      if (document.getElementById('fsGraph').style.display === 'block') {
-        renderFSChart();
-      }
-
-    } catch (error) {
-      alert("Error: " + error.message);
+    // Reads the inputs. The strike is a percentage of the stock price on the start date T1.
+    function readForwardStart() {
+      const value = id => parseFloat(document.getElementById(id).value);
+      return {
+        S: value('fsS'), alpha: value('fsX') / 100, T1: value('fsStart'), T2: value('fsTime'),
+        r: (value('fsRate') || 0) / 100, sigma: value('fsVol') / 100, q: (value('fsDiv') || 0) / 100
+      };
     }
-  }
 
+    // On the start date the option is worth S(T1) times a number known today, because its
+    // strike is alpha x S(T1). The value today of receiving S(T1) is S e^(-q T1).
+    function forwardStartPrice({ S, alpha, T1, T2, r, sigma, q }) {
+      const life = T2 - T1;
+      const sd = sigma * Math.sqrt(life);
+      const d1 = (-Math.log(alpha) + (r - q) * life) / sd + sd / 2;
+      const d2 = d1 - sd;
+      const discQ = Math.exp(-q * life);
+      const strikeR = alpha * Math.exp(-r * life);
+      const spotStart = S * Math.exp(-q * T1);
+      return {
+        life, d1, d2, discQ, strikeR, spotStart,
+        call: spotStart * (discQ * normalCDF(d1) - strikeR * normalCDF(d2)),
+        put: spotStart * (strikeR * normalCDF(-d2) - discQ * normalCDF(-d1))
+      };
+    }
 
+    let forwardStartInputs = null; // inputs of the last calculation, used by the chart
 
+    function calculateForwardStartOptions() {
+      try {
+        const inputs = readForwardStart();
+        const { S, alpha, T1, T2, r, sigma, q } = inputs;
+        if (!(S > 0 && alpha > 0 && T1 > 0 && sigma > 0)) {
+          throw new Error("Please enter a spot price, strike, start and volatility greater than zero.");
+        }
+        if (!(T2 > T1)) throw new Error("Maturity (T2) must be later than the option start (T1).");
+        forwardStartInputs = inputs;
 
-  function renderFSChart() {
-    const ctx = document.getElementById('fsChart').getContext('2d');
-    const S_val = parseFloat(document.getElementById('fsS').value);
-    const X_val = parseFloat(document.getElementById('fsX').value);
-    const T = parseFloat(document.getElementById('fsTime').value);
-    const r = (parseFloat(document.getElementById('fsRate').value) || 0) / 100;
-    const sigma = (parseFloat(document.getElementById('fsVol').value) || 0) / 100;
-    const q = (parseFloat(document.getElementById('fsDiv').value) || 0) / 100;
-    if (!S_val || !X_val || !T || !sigma) return;
-    
-    const grid = payoffGrid(S_val, [X_val]);
-    const S_range = grid.values.filter(s => s > 0);
-    
-    const callData = S_range.map(S => {
-      const d1 = (Math.log(S / X_val) + (r + sigma * sigma / 2) * T) / (sigma * Math.sqrt(T));
-      const d2 = d1 - sigma * Math.sqrt(T);
-      return S * normalCDF(d1) - X_val * Math.exp(-r * T) * normalCDF(d2);
-    });
-    
-    const putData = S_range.map(S => {
-      const d1 = (Math.log(S / X_val) + (r + sigma * sigma / 2) * T) / (sigma * Math.sqrt(T));
-      const d2 = d1 - sigma * Math.sqrt(T);
-      return X_val * Math.exp(-r * T) * normalCDF(-d2) - S * normalCDF(-d1);
-    });
-    
-    if (window.fsChartObj) window.fsChartObj.destroy();
-    window.fsChartObj = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: S_range,
-        datasets: [
-          { label: "Forward Start Call", data: callData, borderColor: 'hsl(220, 100%, 64%)', borderWidth: 2, fill: false },
-          { label: "Forward Start Put", data: putData, borderColor: 'hsl(10, 100%, 60%)', borderWidth: 2, fill: false }
-        ]
-      },
-      options: {
-        plugins: { legend: { display: true } },
-        scales: {
-          x: { ...grid.axis, title: { display: true, text: 'Spot Price' }, ticks: { maxTicksLimit: 8, maxRotation: 0, stepSize: grid.tickStep } },
-          y: { title: { display: true, text: 'Option Price' } }
-        },
-        responsive: true,
-        maintainAspectRatio: false
+        const p = forwardStartPrice(inputs);
+        const { life, d1, d2, discQ, strikeR, spotStart, call, put } = p;
+
+        // The price is proportional to S, so gamma is zero until the strike is set.
+        // The life of the option does not shorten before T1: only e^(-q T1) changes with time.
+        const vega = spotStart * discQ * normalPDF(d1) * Math.sqrt(life) * 0.01;
+        const greeks = {
+          Call: { Delta: call / S, Gamma: 0, Vega: vega, Theta: q * call, Rho: spotStart * strikeR * life * normalCDF(d2) * 0.01 },
+          Put: { Delta: put / S, Gamma: 0, Vega: vega, Theta: q * put, Rho: -spotStart * strikeR * life * normalCDF(-d2) * 0.01 }
+        };
+
+        safeSetText('fsCallPrice', call.toFixed(4));
+        safeSetText('fsPutPrice', put.toFixed(4));
+        for (const type in greeks) {
+          for (const name in greeks[type]) safeSetText(`fs${type}${name}`, greeks[type][name].toFixed(4));
+        }
+
+        const n = x => x.toFixed(4);
+        safeSetHTML('fsCalculations', `
+          <h3>📝 Calculations:</h3>
+          <h4>Step 1: Life of the option</h4>
+          <p>The strike will be X = ${n(alpha)} × S(T1), set on the start date T1.</p>
+          <p><strong>τ</strong> = T2 − T1 = ${n(T2)} − ${n(T1)} = ${n(life)} years</p>
+
+          <h4>Step 2: Compute d1 and d2</h4>
+          <p><strong>d1</strong> = [ −ln(α) + (r − q + ½σ²)×τ ] ÷ (σ√τ), with α = ${n(alpha)}</p>
+          <p>= [ −ln(${n(alpha)}) + (${n(r)} − ${n(q)} + ½×${n(sigma)}²)×${n(life)} ] ÷ (${n(sigma)}×√${n(life)}) = ${n(d1)}</p>
+          <p><strong>d2</strong> = d1 − σ√τ = ${n(d2)}</p>
+
+          <h4>Step 3: Value today of the stock at T1</h4>
+          <p>S e<sup>−q T1</sup> = ${n(S)}×e<sup>−${n(q * T1)}</sup> = ${n(spotStart)}</p>
+
+          <h4>Step 4: Call & Put Prices</h4>
+          <p><strong>Call</strong> = S e<sup>−q T1</sup> [ e<sup>−qτ</sup> N(d1) − α e<sup>−rτ</sup> N(d2) ]</p>
+          <p>= ${n(spotStart)}×[ ${n(discQ)}×${n(normalCDF(d1))} − ${n(strikeR)}×${n(normalCDF(d2))} ] = ${n(call)}</p>
+          <p><strong>Put</strong> = S e<sup>−q T1</sup> [ α e<sup>−rτ</sup> N(−d2) − e<sup>−qτ</sup> N(−d1) ]</p>
+          <p>= ${n(spotStart)}×[ ${n(strikeR)}×${n(normalCDF(-d2))} − ${n(discQ)}×${n(normalCDF(-d1))} ] = ${n(put)}</p>
+        `);
+        safeSetHTML('fsGreeksCalculationsContent', `
+          <p>Until T1 the strike follows the stock price, so the option is worth a fixed fraction of S.</p>
+          <p><strong>Δ</strong> = Price / S: Call ${n(greeks.Call.Delta)}, Put ${n(greeks.Put.Delta)}</p>
+          <p><strong>Γ</strong> = 0, because delta does not change with S</p>
+          <p><strong>ν</strong> = S e<sup>−q T1</sup> e<sup>−qτ</sup> N′(d1) √τ × 0.01 = ${n(vega)}</p>
+          <p><strong>θ</strong> = q × Price: Call ${n(greeks.Call.Theta)}, Put ${n(greeks.Put.Theta)}. Before T1 the life of the option does not shorten, so there is no usual time decay.</p>
+          <p><strong>ρ Call</strong> = S e<sup>−q T1</sup> α τ e<sup>−rτ</sup> N(d2) × 0.01 = ${n(greeks.Call.Rho)}</p>
+          <p><strong>ρ Put</strong> = −S e<sup>−q T1</sup> α τ e<sup>−rτ</sup> N(−d2) × 0.01 = ${n(greeks.Put.Rho)}</p>
+        `);
+      } catch (error) {
+        alert("Error: " + error.message);
       }
-    });
-  }
+    }
+
+    // Price today for different strikes, in % of the stock price at the start
+    function renderFSChart() {
+      if (window.fsChartObj) window.fsChartObj.destroy();
+      window.fsChartObj = null;
+      if (!forwardStartInputs || !window.Chart) return;
+      const grid = payoffGrid(100, [forwardStartInputs.alpha * 100]);
+      const strikes = grid.values.filter(x => x > 0);
+      const prices = strikes.map(x => forwardStartPrice({ ...forwardStartInputs, alpha: x / 100 }));
+      const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, fill: false });
+      const axisTitle = text => ({ display: true, text, font: { weight: 'bold', size: 13 } });
+      window.fsChartObj = new Chart(document.getElementById('fsChart').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: strikes,
+          datasets: [
+            line('Forward Start Call', prices.map(p => p.call), 'hsl(220, 90%, 56%)'),
+            line('Forward Start Put', prices.map(p => p.put), 'hsl(10, 85%, 52%)')
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: { display: true, text: 'Price Today by Strike', font: { weight: 'bold', size: 16 } },
+            tooltip: { callbacks: { title: items => `Strike: ${items[0].parsed.x.toFixed(2)}% of the price at start` } }
+          },
+          scales: {
+            x: { ...grid.axis, title: axisTitle('Strike (% of Price at Start)'), ticks: { maxTicksLimit: 8, maxRotation: 0, stepSize: grid.tickStep } },
+            y: { title: axisTitle('Option Price') }
+          }
+        }
+      });
+    }
 
     // Rileva automaticamente la pagina corrente e seleziona il dropdown
     window.onload = function() {

@@ -72,6 +72,20 @@ export function chooserByIntegration({ S, K, T1, T2, r, vol, q }) {
   return Math.exp(-r * T1) * sum;
 }
 
+// The strike is set at T1 as alpha times the stock price of that day: average of the
+// option prices at T1 over all the possible stock prices.
+export function forwardStart(type, { S, alpha, T1, T2, r, vol, q }) {
+  const steps = 200;
+  const h = 16 / steps;
+  let sum = 0;
+  for (let i = 0; i <= steps; i++) {
+    const z = -8 + i * h;
+    const s = S * Math.exp((r - q - vol * vol / 2) * T1 + vol * Math.sqrt(T1) * z);
+    sum += vanilla(type, { S: s, K: alpha * s, T: T2 - T1, r, vol, q }) * density(z) * h;
+  }
+  return Math.exp(-r * T1) * sum;
+}
+
 // Greeks in the units used on the site: vega and rho per percentage point, theta per year.
 // "spot" and "times" name the inputs to move; all the times shrink together for theta.
 export function greeks(price, p, { spot = 'S', times = ['T'] } = {}) {
@@ -110,8 +124,9 @@ export function swapRate({ maturity, frequency, curve }) {
   return (1 - factor(maturity)) / annuity;
 }
 
-export function swaption(type, { notional, strike, vol, T, length, frequency, rate, continuous }) {
-  const factor = t => continuous ? Math.exp(-rate * t) : (1 + rate / frequency) ** (-frequency * t);
+export function swaption(type, { notional, strike, vol, T, length, frequency, rate, curve, continuous }) {
+  const factor = t => curve ? Math.exp(-interpolate(curve, t) * t)
+    : continuous ? Math.exp(-rate * t) : (1 + rate / frequency) ** (-frequency * t);
   let annuity = 0;
   for (let i = 1; i <= length * frequency; i++) annuity += factor(T + i / frequency) / frequency;
   const forward = (factor(T) - factor(T + length)) / annuity;

@@ -16,7 +16,7 @@ const SIZES = {
 
 // Example inputs, chosen from the label of each field
 const EXAMPLES = [
-  [/moneyness/i, 105], [/strike/i, 93], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
+  [/moneyness/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
   [/notional|principal/i, 1000000], [/volat/i, 20], [/length/i, 5], [/time to maturity|maturity/i, 1],
   [/dividend yield/i, 2], [/dividend amount/i, 2], [/years to dividend/i, 0.5], [/cash payoff/i, 10],
   [/rate|probability/i, 5], [/years|time/i, 1]

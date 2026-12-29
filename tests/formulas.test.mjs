@@ -111,8 +111,7 @@ for (const [S, K, T, r, vol, q] of [
   page.run('calculateDiscreteDividendOptions');
   const p = { S: 100, K: 95, T: 0.75, r: 0.05, vol: 0.25, dividends: [[2, 0.4]] };
   check('Discrete dividends S=100 K=95, dividend 2 at 0.4y',
-    pairs(page, callPut(ref.discreteDividends, p, (t, x) => `d${t}${x}`), { times: ['T', 'dividends'] }),
-    { known: mark('05', [...both('Theta', 'Rho'), 'Put Gamma', 'Put Vega']) });
+    pairs(page, callPut(ref.discreteDividends, p, (t, x) => `d${t}${x}`), { times: ['T', 'dividends'] }));
 }
 
 // ---------- American options ----------
@@ -195,14 +194,20 @@ for (const [S, K, T1, T2, r, vol, q] of [
   });
 }
 
-for (const q of [0, 0.03]) {
+for (const [S, alpha, T1, T2, r, vol, q] of [
+  [100, 1, 0.5, 1, 0.05, 0.2, 0], [60, 1.1, 0.25, 1, 0.08, 0.3, 0.04], [100, 0.8, 2, 3, 0.02, 0.35, 0.06]
+]) {
   const page = openCalculator('forward-start-options');
-  page.set({ fsS: 100, fsX: 95, fsTime: 0.75, fsRate: 5, fsVol: 25, fsDiv: q * 100 });
+  page.set({ fsS: S, fsX: alpha * 100, fsStart: T1, fsTime: T2, fsRate: r * 100, fsVol: vol * 100, fsDiv: q * 100 });
   page.run('calculateForwardStartOptions');
-  check(`Forward start S=100 K=95 q=${q * 100}%`,
-    pairs(page, callPut(ref.vanilla, { S: 100, K: 95, T: 0.75, r: 0.05, vol: 0.25, q }, (t, x) => `fs${t}${x}`)),
-    { known: q ? mark('05', both('Price', ...GREEKS)) : {} });
+  check(`Forward start S=${S} strike=${alpha * 100}% T1=${T1} T2=${T2} r=${r} vol=${vol} q=${q}`,
+    pairs(page, callPut(ref.forwardStart, { S, alpha, T1, T2, r, vol, q }, (t, x) => `fs${t}${x}`), { times: ['T1', 'T2'] }));
 }
+
+test('Forward start, textbook value 4.4064 (S=60, strike 110%, T1=0.25, T2=1, r=8%, vol=30%, q=4%)', () => {
+  const p = { S: 60, alpha: 1.1, T1: 0.25, T2: 1, r: 0.08, vol: 0.3, q: 0.04 };
+  assert.ok(Math.abs(ref.forwardStart('call', p) - 4.4064) < 1e-4);
+});
 
 // ---------- Futures, swaps and credit ----------
 
@@ -213,7 +218,7 @@ for (const q of [0, 0.03]) {
   check('Futures S=100 r=5% q=2% T=0.75', { Price: [page.read('future-price'), 100 * Math.exp(0.03 * 0.75)] });
 }
 
-for (const [frequency, known] of [[1, {}], [2, { Rate: '05' }], [4, { Rate: '05' }]]) {
+for (const frequency of [1, 2, 4]) {
   const page = openCalculator('swap');
   const curve = [[1, 0.03], [3, 0.04], [5, 0.045]];
   while (page.document.querySelectorAll('.variable-rate-row').length < curve.length) page.window.addVariableRateRow();
@@ -224,7 +229,7 @@ for (const [frequency, known] of [[1, {}], [2, { Rate: '05' }], [4, { Rate: '05'
   page.set({ notional: 1000000, maturity: 5, frequency });
   page.run('calculateSwap');
   check(`Swap 5 years, ${frequency} payments a year`,
-    { Rate: [page.read('fixed-rate'), 100 * ref.swapRate({ maturity: 5, frequency, curve })] }, { known });
+    { Rate: [page.read('fixed-rate'), 100 * ref.swapRate({ maturity: 5, frequency, curve })] });
 }
 
 for (const type of ['payer', 'receiver']) for (const compounding of ['continuous', 'discrete']) {
@@ -244,12 +249,11 @@ for (const type of ['payer', 'receiver']) for (const compounding of ['continuous
   }
 }
 
-for (const [compounding, frequency, survival, known] of [
-  ['continuous', 1, t => Math.exp(-0.02 * t), {}],
-  ['continuous', 4, t => Math.exp(-0.02 * t), {}],
-  ['discrete', 1, t => 0.98 ** t, {}],
-  // the page applies the yearly probability to every payment period
-  ['discrete', 4, t => 0.98 ** t, { Spread: '05' }]
+for (const [compounding, frequency, survival] of [
+  ['continuous', 1, t => Math.exp(-0.02 * t)],
+  ['continuous', 4, t => Math.exp(-0.02 * t)],
+  ['discrete', 1, t => 0.98 ** t],
+  ['discrete', 4, t => 0.98 ** t]
 ]) {
   const page = openCalculator('cds');
   page.set({
@@ -259,14 +263,19 @@ for (const [compounding, frequency, survival, known] of [
   page.run('calculateCDS');
   const spread = ref.cdsSpread({ r: 0.05, recovery: 0.4, maturity: 5, frequency, survival });
   check(`CDS flat 2% a year, ${compounding}, ${frequency} payments a year`,
-    { Spread: [page.read('cds-spread'), spread] }, { tolerance: 5.1e-5, known });
+    { Spread: [page.read('cds-spread'), spread] }, { tolerance: 5.1e-5 });
 }
 
-{
-  // Probabilities by year are conditional on no earlier default, as in the page's buyer table
+test('CDS, textbook spread 0.0124 (2% a year, r=5%, recovery 40%, 5 years)', () => {
+  const spread = ref.cdsSpread({ r: 0.05, recovery: 0.4, maturity: 5, frequency: 1, survival: t => 0.98 ** t });
+  assert.equal(spread.toFixed(4), '0.0124');
+});
+
+for (const frequency of [1, 4]) {
+  // Each yearly probability is conditional on no earlier default, whatever the payment frequency
   const yearly = [0.02, 0.05, 0.1];
   const page = openCalculator('cds');
-  page.set({ 'cds-notional': 1000000, 'cds-rfr': 5, 'cds-recovery': 40, 'cds-maturity': 3, 'cds-interval': 1, 'cds-compounding': 'discrete' });
+  page.set({ 'cds-notional': 1000000, 'cds-rfr': 5, 'cds-recovery': 40, 'cds-maturity': 4, 'cds-interval': frequency, 'cds-compounding': 'discrete' });
   page.window.toggleCDSMode();
   while (page.document.querySelectorAll('#cds-pd-table tbody tr').length < 3) page.window.addRow('cds-pd-table');
   page.document.querySelectorAll('#cds-pd-table tbody tr').forEach((row, i) => {
@@ -274,8 +283,42 @@ for (const [compounding, frequency, survival, known] of [
     row.querySelector('.cds-pd-value').value = String(yearly[i] * 100);
   });
   page.run('calculateCDS');
-  const survival = t => yearly.slice(0, Math.round(t)).reduce((s, p) => s * (1 - p), 1);
-  check('CDS with probabilities by year', {
-    Spread: [page.read('cds-spread'), ref.cdsSpread({ r: 0.05, recovery: 0.4, maturity: 3, frequency: 1, survival })]
-  }, { tolerance: 5.1e-5, known: { Spread: '05' } });
+  const survival = t => 0.98 ** Math.min(t, 1) * 0.95 ** Math.min(Math.max(t - 1, 0), 1) * 0.9 ** Math.max(t - 2, 0);
+  check(`CDS with probabilities by year, ${frequency} payments a year`, {
+    Spread: [page.read('cds-spread'), ref.cdsSpread({ r: 0.05, recovery: 0.4, maturity: 4, frequency, survival })]
+  }, { tolerance: 5.1e-5 });
+}
+
+{
+  const curve = [[1, 0.03], [5, 0.04], [10, 0.05]];
+  const page = openCalculator('swaption');
+  page.document.getElementById('flat-yield-curve').style.display = 'none';
+  while (page.document.querySelectorAll('#customRatesContainer .variable-rate-row').length < 3) page.window.addDiscountFactorRow();
+  page.document.querySelectorAll('#customRatesContainer .variable-rate-row').forEach((row, i) => {
+    row.querySelector('.custom-rate-time').value = String(curve[i][0]);
+    row.querySelector('.custom-rate').value = String(curve[i][1] * 100);
+  });
+  page.set({
+    'swaption-L': 100, 'swaption-Sk': 5, 'swaption-vol': 25, 'swaption-T': 2, 'swaption-n': 5, 'swaption-m': 2,
+    'swaption-compounding': 'continuous', 'swaption-type': 'payer'
+  });
+  page.run('calculateSwaption');
+  check('Swaption with a custom curve', { Price: [page.read('swaption-value'), ref.swaption('payer', {
+    notional: 100, strike: 0.05, vol: 0.25, T: 2, length: 5, frequency: 2, curve, continuous: true
+  })] });
+}
+
+// ---------- Inputs the calculators must refuse ----------
+
+for (const [name, values, run, message] of [
+  ['swap', { maturity: 1.3, frequency: 2 }, 'calculateSwap', /whole number of payment periods/],
+  ['swaption', { 'swaption-L': 100, 'swaption-Sk': 5, 'swaption-vol': 20, 'swaption-T': 1, 'swaption-n': 1.3, 'swaption-m': 2 }, 'calculateSwaption', /whole number of payment periods/],
+  ['cds', { 'cds-rfr': 5, 'cds-recovery': 100, 'cds-maturity': 5, 'cds-interval': 1, 'cds-flat-dp': 2 }, 'calculateCDS', /recovery rate/],
+  ['forward-start-options', { fsS: 100, fsX: 100, fsStart: 1, fsTime: 1, fsRate: 5, fsVol: 20 }, 'calculateForwardStartOptions', /later than the option start/]
+]) {
+  test(`${name} refuses ${JSON.stringify(values)}`, () => {
+    const page = openCalculator(name);
+    page.set(values);
+    assert.throws(() => page.run(run), message);
+  });
 }
