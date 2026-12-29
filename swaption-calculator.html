@@ -1237,6 +1237,13 @@
         const compounding = document.getElementById('swaption-compounding').value; // "continuous" oppure "discrete"
         const swaptionType = document.getElementById('swaption-type').value; // "payer" oppure "receiver"
 
+        if (![L, Sk, vol, T, n].every(v => v > 0)) {
+          throw new Error("Please enter a principal, fixed rate, volatility, time to maturity and swap length greater than zero.");
+        }
+        if (Math.abs(n * m - Math.round(n * m)) > 1e-9) {
+          throw new Error("Please enter a swap length that is a whole number of payment periods.");
+        }
+
         let A, S0;
         let calcSteps = "";
         // Determina se si sta utilizzando la flat yield curve
@@ -1245,7 +1252,7 @@
         if (isFlatYield) {
           // Flat yield curve: l'utente inserisce un tasso unico
           const rYield = parseFloat(document.getElementById('swaption-rate').value) / 100;
-          const totalPayments = n * m;
+          const totalPayments = Math.round(n * m);
           let sumDF = 0;
           calcSteps += `<h4>Flat Yield Curve:</h4>`;
           calcSteps += `<p>Using yield rate r = ${rYield.toFixed(4)}</p>`;
@@ -1300,7 +1307,7 @@
             }
           });
           if (customRates.length === 0) {
-            throw new Error("Inserisci almeno un tasso per la curva custom.");
+            throw new Error("Please enter at least one rate for the custom curve.");
           }
           customRates.sort((a, b) => a.time - b.time);
           
@@ -1336,7 +1343,7 @@
           }
           
           // Calcola A come somma dei DF per ogni pagamento (T + i/m)
-          const totalPayments = n * m;
+          const totalPayments = Math.round(n * m);
           let sumDF = 0;
           calcSteps += `<h4>Custom curve:</h4>`;
           calcSteps += `<p>Rate interpolation for the time required:</p><ul>`;

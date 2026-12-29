@@ -1098,6 +1098,7 @@
               </div>
             </div>
           </div>
+          <p class="greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. For theta, expiry and dividend dates get closer together.</p>
           <h3>📝 Greeks Calculations:</h3>
           <div id="discreteGreeksContent"></div>
         </div>
@@ -1280,11 +1281,15 @@
         const gamma     = pdf1 / (Sstar * sigma * sqrtT);
         const vega      = Sstar * sqrtT * pdf1 * 0.01;
         const callTheta = - (Sstar * pdf1 * sigma) / (2 * sqrtT)
-                          - r * dfK * normalCDF(d2);
+                          - r * dfK * normalCDF(d2)
+                          - r * PVdiv * callDelta;
         const putTheta  = - (Sstar * pdf1 * sigma) / (2 * sqrtT)
-                          + r * dfK * normalCDF(-d2);
-        const callRho   = K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01;
-        const putRho    = -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01;
+                          + r * dfK * normalCDF(-d2)
+                          - r * PVdiv * putDelta;
+        // S* also depends on time and on the rate, through the present value of the dividends
+        const PVtime    = divs.reduce((sum, d) => sum + d.t * d.pv, 0);
+        const callRho   = (T * dfK * normalCDF(d2) + PVtime * callDelta) * 0.01;
+        const putRho    = (-T * dfK * normalCDF(-d2) + PVtime * putDelta) * 0.01;
 
         // 7. Display numeric prices & Greeks
         safeSetText('dCallPrice', call.toFixed(4));
@@ -1293,6 +1298,8 @@
         safeSetText('dPutDelta',  putDelta .toFixed(4));
         safeSetText('dCallGamma', gamma.toFixed(4));
         safeSetText('dCallVega',  vega .toFixed(4));
+        safeSetText('dPutGamma',  gamma.toFixed(4));
+        safeSetText('dPutVega',   vega .toFixed(4));
         safeSetText('dCallTheta', callTheta.toFixed(4));
         safeSetText('dPutTheta',  putTheta .toFixed(4));
         safeSetText('dCallRho',   callRho .toFixed(4));
@@ -1304,7 +1311,7 @@
         ).join('');
         const calcHTML = `
           <h4>Step 1: PV of Dividends</h4>
-          <ul>${divLines}</ul>
+          ${divs.length ? `<ul>${divLines}</ul>` : '<p>No dividends before expiry.</p>'}
           <p><strong>S*</strong> = ${S.toFixed(4)} − ${PVdiv.toFixed(4)} = ${Sstar.toFixed(4)}</p>
 
           <h4>Step 2: d1 and d2</h4>
@@ -1328,14 +1335,15 @@
         // 9. Build “Greeks” HTML
         const greekHTML = `
           <h4>Greeks (on S*)</h4>
+          <p>PV of the dividends = ${PVdiv.toFixed(4)}, Σ(t×PV) = ${PVtime.toFixed(4)}</p>
           <p><strong>Δ Call</strong> = N(d1) = ${callDelta.toFixed(4)}</p>
           <p><strong>Δ Put</strong>  = N(d1)−1 = ${putDelta.toFixed(4)}</p>
           <p><strong>Γ</strong>      = pdf(d1)/(S*σ√T) = ${gamma.toFixed(4)}</p>
           <p><strong>ν</strong>      = S*√T·pdf(d1)×0.01 = ${vega.toFixed(4)}</p>
-          <p><strong>θ Call</strong> = −[S*σ pdf(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) = ${callTheta.toFixed(4)}</p>
-          <p><strong>θ Put</strong>  = −[S*σ pdf(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) = ${putTheta.toFixed(4)}</p>
-          <p><strong>ρ Call</strong> = K T e<sup>−rT</sup> N(d2)×0.01 = ${callRho.toFixed(4)}</p>
-          <p><strong>ρ Put</strong>  = −K T e<sup>−rT</sup> N(−d2)×0.01 = ${putRho.toFixed(4)}</p>
+          <p><strong>θ Call</strong> = −[S*σ pdf(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) − r×PV×Δ Call = ${callTheta.toFixed(4)}</p>
+          <p><strong>θ Put</strong>  = −[S*σ pdf(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) − r×PV×Δ Put = ${putTheta.toFixed(4)}</p>
+          <p><strong>ρ Call</strong> = [K T e<sup>−rT</sup> N(d2) + Σ(t×PV)×Δ Call]×0.01 = ${callRho.toFixed(4)}</p>
+          <p><strong>ρ Put</strong>  = [−K T e<sup>−rT</sup> N(−d2) + Σ(t×PV)×Δ Put]×0.01 = ${putRho.toFixed(4)}</p>
         `;
         safeSetHTML('discreteGreeksContent', greekHTML);
 
