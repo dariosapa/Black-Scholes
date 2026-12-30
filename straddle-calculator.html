@@ -937,6 +937,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1157,48 +1158,8 @@
     function renderSection(sectionId) {
       if (sectionId === 'straddleGraph') renderStraddleChart();
     }
-
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
-    // Funzione per il calcolo dei greci nelle opzioni Currency
-    function calculateCurrencyGreeks(S, K, T, r, sigma, rf, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (rf * S * Math.exp(-rf * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (rf * S * Math.exp(-rf * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     function addVariableRateRow() {
       const container = document.getElementById('variableRatesContainer');
@@ -1235,26 +1196,11 @@
         throw new Error("Please enter all values greater than zero for the straddle.");
       }
 
-      // 2. Compute d1 and d2 (Black‑Scholes)
-      //    d1 = [ ln(S/X) + (r + ½σ²) T ] ÷ (σ √T)
-      //    d2 = d1 − σ √T
-      const sqrtT = Math.sqrt(T);
-      const d1 = (
-        Math.log(S / X)
-        + (r + 0.5 * sigma * sigma) * T
-      ) / (sigma * sqrtT);
-      const d2 = d1 - sigma * sqrtT;
-
-      // 3. European call & put prices
-      //    Call = S N(d1) − X e^(−rT) N(d2)
-      //    Put  = X e^(−rT) N(−d2) − S N(−d1)
-      const callPrice = S * normalCDF(d1)
-                      - X * Math.exp(-r * T) * normalCDF(d2);
-      const putPrice  = X * Math.exp(-r * T) * normalCDF(-d2)
-                      - S * normalCDF(-d1);
-
-      // 4. Straddle positions
-      const longStraddle  = callPrice + putPrice;
+      // 2. Prices and Greeks: a straddle is a call plus a put
+      const { d1, d2, call, put, long } = Formulas.straddle({ S, K: X, T, r, vol: sigma });
+      const callPrice = call.price;
+      const putPrice  = put.price;
+      const longStraddle  = long.price;
       const shortStraddle = -longStraddle;
 
       // 5. Display numeric prices
@@ -1290,24 +1236,11 @@
       safeSetHTML('straddleCalculationsContent', calcSteps);
 
       // 7. Greeks for the long straddle
-      //    Δ = N(d1) − N(−d1)
-      //    Γ = [N′(d1) + N′(−d1)] ÷ (Sσ√T)
-      //    ν = S√T [N′(d1) + N′(−d1)] ×0.01
-      //    θ = −[SσN′(d1)/√T] − r X e^(−rT)[N(d2) − N(−d2)]
-      //    ρ = X T e^(−rT)[N(d2) − N(−d2)]×0.01
-      const pdf1   = normalPDF(d1);
-      const pdfm1  = normalPDF(-d1);
-      const cdf1   = normalCDF(d1);
-      const cdfm1  = normalCDF(-d1);
-      const cdf2   = normalCDF(d2);
-      const cdfm2  = normalCDF(-d2);
-
-      const longDelta = cdf1 - cdfm1;
-      const longGamma = (pdf1 + pdfm1) / (S * sigma * sqrtT);
-      const longVega  = S * sqrtT * (pdf1 + pdfm1) * 0.01;
-      const longTheta = - (S * pdf1 * sigma) / sqrtT
-                      - r * X * Math.exp(-r * T) * (cdf2 - cdfm2);
-      const longRho   = X * T * Math.exp(-r * T) * (cdf2 - cdfm2) * 0.01;
+      const { delta: longDelta, gamma: longGamma, vega: longVega, theta: longTheta, rho: longRho } = long;
+      const pdf1   = Formulas.normalPDF(d1);
+      const pdfm1  = pdf1;
+      const cdf1   = Formulas.normalCDF(d1);
+      const cdfm1  = Formulas.normalCDF(-d1);
 
       // Short‑straddle Greeks are just the negatives
       const shortDelta = -longDelta;
@@ -1358,8 +1291,6 @@
       alert("Error: " + e.message);
     }
   }
-
-
 
 
   // Funzione per disegnare il grafico del payoff dello straddle

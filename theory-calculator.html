@@ -963,6 +963,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1302,15 +1303,6 @@
     }
 
     
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
 
     function calculatePrices() {
       try {
@@ -1326,20 +1318,10 @@
           throw new Error("Please enter all values (S, K, T, σ) greater than zero.");
         }
 
-        // 2. Compute d1 and d2
-        const sqrtT = Math.sqrt(T);
-        const drift = r - q;
-        const d1    = (
-          Math.log(S / K)
-          + (drift + 0.5 * sigma * sigma) * T
-        ) / (sigma * sqrtT);
-        const d2    = d1 - sigma * sqrtT;
-
-        // 3. Price formulas
-        const dfS        = S * Math.exp(-q * T);
-        const dfK        = K * Math.exp(-r * T);
-        const callPrice  = dfS * normalCDF(d1) - dfK * normalCDF(d2);
-        const putPrice   = dfK * normalCDF(-d2) - dfS * normalCDF(-d1);
+        // 2. Prices and Greeks
+        const { d1, d2, call, put } = Formulas.blackScholes({ S, K, T, r, vol: sigma, q });
+        const callPrice = call.price;
+        const putPrice  = put.price;
 
         // 4. Display numeric prices
         safeSetText('callPrice', callPrice.toFixed(4));
@@ -1369,46 +1351,28 @@
         `;
         safeSetHTML('calculationsContent', steps);
 
-        // 6. Compute all Greeks
-        const pdf1      = normalPDF(d1);
-        const discQ     = Math.exp(-q * T);
-        const callDelta = discQ * normalCDF(d1);
-        const putDelta  = discQ * (normalCDF(d1) - 1);
-        const gamma     = discQ * pdf1 / (S * sigma * sqrtT);
-        const vega      = dfS * sqrtT * pdf1 * 0.01;
-        const callTheta = 
-            - (dfS * pdf1 * sigma) / (2 * sqrtT)
-            - r * dfK * normalCDF(d2)
-            + q * dfS * normalCDF(d1);
-        const putTheta  = 
-            - (dfS * pdf1 * sigma) / (2 * sqrtT)
-            + r * dfK * normalCDF(-d2)
-            - q * dfS * normalCDF(-d1);
-        const callRho   = K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01;
-        const putRho    = -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01;
-
         // 7. Display numeric Greeks
-        safeSetText('callDelta', callDelta.toFixed(4));
-        safeSetText('putDelta',  putDelta .toFixed(4));
-        safeSetText('callGamma', gamma    .toFixed(4));
-        safeSetText('putGamma',  gamma    .toFixed(4));
-        safeSetText('callVega',  vega     .toFixed(4));
-        safeSetText('putVega',   vega     .toFixed(4));
-        safeSetText('callTheta', callTheta.toFixed(4));
-        safeSetText('putTheta',  putTheta .toFixed(4));
-        safeSetText('callRho',   callRho  .toFixed(4));
-        safeSetText('putRho',    putRho   .toFixed(4));
+        safeSetText('callDelta', call.delta.toFixed(4));
+        safeSetText('putDelta',  put.delta .toFixed(4));
+        safeSetText('callGamma', call.gamma    .toFixed(4));
+        safeSetText('putGamma',  call.gamma    .toFixed(4));
+        safeSetText('callVega',  call.vega     .toFixed(4));
+        safeSetText('putVega',   call.vega     .toFixed(4));
+        safeSetText('callTheta', call.theta.toFixed(4));
+        safeSetText('putTheta',  put.theta .toFixed(4));
+        safeSetText('callRho',   call.rho  .toFixed(4));
+        safeSetText('putRho',    put.rho   .toFixed(4));
 
         // 8. Build “Greeks” HTML with explicit formulas
         const greekSteps = `
-          <p><strong>Delta Call</strong> = e<sup>-qT</sup>×N(d1) = ${callDelta.toFixed(4)}</p>
-          <p><strong>Delta Put</strong>  = e<sup>-qT</sup>×[N(d1) - 1] = ${putDelta.toFixed(4)}</p>
-          <p><strong>Gamma</strong>     = e<sup>-qT</sup>×N'(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
-          <p><strong>Vega</strong>      = S×e<sup>-qT</sup>×√T×N'(d1)×0.01 = ${vega.toFixed(4)}</p>
-          <p><strong>Theta Call</strong> = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) - rK×e<sup>-rT</sup>×N(d2) + qS×e<sup>-qT</sup>×N(d1)] = ${callTheta.toFixed(4)}</p>
-          <p><strong>Theta Put</strong>  = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) + rK×e<sup>-rT</sup>×N(-d2) - qS×e<sup>-qT</sup>×N(-d1)] = ${putTheta.toFixed(4)}</p>
-          <p><strong>Rho Call</strong>   = K×T×e<sup>-rT</sup>×N(d2)×0.01 = ${callRho.toFixed(4)}</p>
-          <p><strong>Rho Put</strong>    = -K×T×e<sup>-rT</sup>×N(-d2)×0.01 = ${putRho.toFixed(4)}</p>
+          <p><strong>Delta Call</strong> = e<sup>-qT</sup>×N(d1) = ${call.delta.toFixed(4)}</p>
+          <p><strong>Delta Put</strong>  = e<sup>-qT</sup>×[N(d1) - 1] = ${put.delta.toFixed(4)}</p>
+          <p><strong>Gamma</strong>     = e<sup>-qT</sup>×N'(d1)/(Sσ√T) = ${call.gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong>      = S×e<sup>-qT</sup>×√T×N'(d1)×0.01 = ${call.vega.toFixed(4)}</p>
+          <p><strong>Theta Call</strong> = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) - rK×e<sup>-rT</sup>×N(d2) + qS×e<sup>-qT</sup>×N(d1)] = ${call.theta.toFixed(4)}</p>
+          <p><strong>Theta Put</strong>  = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) + rK×e<sup>-rT</sup>×N(-d2) - qS×e<sup>-qT</sup>×N(-d1)] = ${put.theta.toFixed(4)}</p>
+          <p><strong>Rho Call</strong>   = K×T×e<sup>-rT</sup>×N(d2)×0.01 = ${call.rho.toFixed(4)}</p>
+          <p><strong>Rho Put</strong>    = -K×T×e<sup>-rT</sup>×N(-d2)×0.01 = ${put.rho.toFixed(4)}</p>
         `;
         safeSetHTML('greeksCalculationsContent', greekSteps);
 

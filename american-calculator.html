@@ -949,6 +949,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1193,183 +1194,6 @@
       if (sectionId === 'americanGraph') renderAmericanPayoffCharts();
     }
 
-    // Standard normal CDF, double precision (Hart's algorithm as given by West, 2005)
-    function normalCDF(x) {
-      const a = Math.abs(x);
-      let tail = 0;
-      if (a <= 37) {
-        const e = Math.exp(-a * a / 2);
-        if (a < 7.07106781186547) {
-          const num = ((((((3.52624965998911e-2 * a + 0.700383064443688) * a + 6.37396220353165) * a
-            + 33.912866078383) * a + 112.079291497871) * a + 221.213596169931) * a + 220.206867912376);
-          const den = (((((((8.83883476483184e-2 * a + 1.75566716318264) * a + 16.064177579207) * a
-            + 86.7807322029461) * a + 296.564248779674) * a + 637.333633378831) * a
-            + 793.826512519948) * a + 440.413735824752);
-          tail = e * num / den;
-        } else {
-          tail = e / (a + 1 / (a + 2 / (a + 3 / (a + 4 / (a + 0.65))))) / 2.506628274631;
-        }
-      }
-      return x > 0 ? 1 - tail : tail;
-    }
-
-    // Black-Scholes price without dividends. Also handles a strike <= 0, which can
-    // appear when a dividend paid at expiry is larger than the strike.
-    function europeanPrice(type, S, K, T, r, sigma) {
-      const pvK = K * Math.exp(-r * T);
-      if (K <= 0) return type === 'call' ? S - pvK : 0;
-      const sd = sigma * Math.sqrt(T);
-      const d1 = (Math.log(S / K) + r * T) / sd + sd / 2;
-      const d2 = d1 - sd;
-      return type === 'call'
-        ? S * normalCDF(d1) - pvK * normalCDF(d2)
-        : pvK * normalCDF(-d2) - S * normalCDF(-d1);
-    }
-
-    // Present value at time t of the dividends paid at or after "from"
-    function pvDividends(dividends, r, t, from) {
-      return dividends.reduce((sum, d) =>
-        d.time >= from - 1e-12 ? sum + d.amount * Math.exp(-r * (d.time - t)) : sum, 0);
-    }
-
-    // American option on a recombining binomial tree with N steps.
-    // The tree is built on S* = spot minus the present value of the dividends; the
-    // stock price at a node is S* plus the present value of the dividends still to be paid.
-    // Every node compares holding the option with exercising it, either immediately or
-    // right before (call) / right after (put) the dividend closest to that step.
-    // The value of holding over the last step is the Black-Scholes price.
-    function americanTree(type, S, K, T, r, sigma, dividends, N) {
-      const isCall = type === 'call';
-      const dt = T / N;
-      const u = Math.exp(sigma * Math.sqrt(dt));
-      const d = 1 / u;
-      const p = (1 - d) / (u - d);
-      const disc = Math.exp(-r * dt);
-      const sStar = S - pvDividends(dividends, r, 0, 0);
-
-      // u^k for k = -N..N
-      const powers = new Float64Array(2 * N + 1);
-      for (let k = -N; k <= N; k++) powers[k + N] = Math.exp(k * sigma * Math.sqrt(dt));
-
-      // A dividend paid exactly at expiry can still be captured by exercising a call just before it
-      const paidAtExpiry = dividends.reduce((s, x) => x.time >= T - 1e-12 ? s + x.amount : s, 0);
-      const finalStrike = isCall ? K - paidAtExpiry : K;
-
-      const V = new Float64Array(N + 1);
-      const gaps = new Float64Array(N + 1);
-      const boundaries = [];
-      let root = null;
-
-      for (let i = N - 1; i >= 0; i--) {
-        const t = i * dt;
-        const level = sStar * Math.exp(r * t);
-        // Exercise value at this step = level*u^j*d^(i-j) + cash (call) or cash - level*u^j*d^(i-j) (put)
-        let cash = isCall ? pvDividends(dividends, r, t, t) - K : K - pvDividends(dividends, r, t, t);
-        const inStep = dividends.filter(x =>
-          x.time < T - 1e-12 && Math.min(Math.round(x.time / dt), N - 1) === i);
-        inStep.forEach(x => {
-          const pvStrike = K * Math.exp(-r * (x.time - t));
-          cash = Math.max(cash, isCall
-            ? pvDividends(dividends, r, t, x.time) - pvStrike
-            : pvStrike - pvDividends(dividends, r, t, x.time + 1e-9));
-        });
-
-        const exDividendCall = isCall && inStep.length > 0;
-        for (let j = 0; j <= i; j++) {
-          const s = level * powers[2 * j - i + N];
-          const hold = i === N - 1
-            ? europeanPrice(type, s, finalStrike, dt, r, sigma)
-            : disc * (p * V[j + 1] + (1 - p) * V[j]);
-          const exercise = isCall ? s + cash : cash - s;
-          if (i === 0) root = { hold, exercise, up: V[1], down: V[0] };
-          if (exDividendCall) gaps[j] = exercise - hold;
-          V[j] = Math.max(hold, exercise);
-        }
-
-        let critical = null;
-        if (exDividendCall) {
-          for (let j = 0; j <= i; j++) {
-            if (critical === null && gaps[j] > 0) {
-              const s = level * powers[2 * j - i + N];
-              critical = j === 0 ? s : s - (s - level * powers[2 * j - 2 - i + N]) * gaps[j] / (gaps[j] - gaps[j - 1]);
-            }
-            // The switch from holding to exercising falls between two nodes: use the average
-            // gain from exercising around the node instead of its value at the node only.
-            if (j > 0 && j < i) {
-              const slope = Math.abs(gaps[j + 1] - gaps[j - 1]) / 2;
-              if (Math.abs(gaps[j]) < slope / 2) {
-                V[j] += (gaps[j] + slope / 2) ** 2 / (2 * slope) - Math.max(gaps[j], 0);
-              }
-            }
-          }
-        }
-        if (isCall) inStep.forEach(x => boundaries.push({
-          time: x.time,
-          // stock price just before the ex-dividend date above which exercising beats holding
-          price: critical === null ? null
-            : critical * Math.exp(r * (x.time - t)) + pvDividends(dividends, r, x.time, x.time)
-        }));
-      }
-      return { price: V[0], root, boundaries, dt, u, d, p, disc };
-    }
-
-    // Between 500 and 700 steps: the number that puts the ex-dividend dates closest to a
-    // time step, so that prices do not jump when a date moves slightly.
-    function treeSteps(T, dividends) {
-      let best = 500;
-      let bestGap = Infinity;
-      for (let n = 500; n <= 700; n++) {
-        const gap = dividends.reduce((worst, x) => {
-          const position = x.time / T * n;
-          return Math.max(worst, Math.abs(position - Math.round(position)));
-        }, 0);
-        if (gap < bestGap - 1e-9) { best = n; bestGap = gap; }
-      }
-      return best;
-    }
-
-    // Richardson extrapolation on two trees: 2 x Tree(2N) - Tree(N).
-    // The result cannot be lower than the exercise value or the European price.
-    function americanPrice(type, S, K, T, r, sigma, dividends) {
-      const steps = treeSteps(T, dividends);
-      const coarse = americanTree(type, S, K, T, r, sigma, dividends, steps);
-      const fine = americanTree(type, S, K, T, r, sigma, dividends, 2 * steps);
-      const intrinsic = Math.max(type === 'call' ? S - K : K - S, 0);
-      const european = europeanPrice(type, S - pvDividends(dividends, r, 0, 0), K, T, r, sigma);
-      const extrapolated = 2 * fine.price - coarse.price;
-      return { price: Math.max(extrapolated, intrinsic, european), extrapolated, intrinsic, european, steps, coarse, fine };
-    }
-
-    // Greeks: central differences on the tree price; theta moves expiry
-    // and ex-dividend dates together, because both get closer as time passes.
-    function americanGreeks(type, S, K, T, r, sigma, dividends) {
-      const price = (s, t, rate, vol, divs) => americanPrice(type, s, K, t, rate, vol, divs).price;
-      const h = (S - pvDividends(dividends, r, 0, 0)) * Math.min(0.01, 0.1 * sigma * Math.sqrt(T));
-      const dSigma = Math.min(0.01, sigma * 0.05);
-      const dr = 0.001;
-      const firstDividend = dividends.length ? dividends[0].time : Infinity;
-      const dt = Math.min(T / 100, firstDividend / 4);
-      const shifted = move => dividends.map(x => ({ amount: x.amount, time: x.time + move }));
-      const v = {
-        base: price(S, T, r, sigma, dividends),
-        upS: price(S + h, T, r, sigma, dividends),
-        downS: price(S - h, T, r, sigma, dividends),
-        upVol: price(S, T, r, sigma + dSigma, dividends),
-        downVol: price(S, T, r, sigma - dSigma, dividends),
-        upRate: price(S, T, r + dr, sigma, dividends),
-        downRate: price(S, T, r - dr, sigma, dividends),
-        later: price(S, T - dt, r, sigma, shifted(-dt)),
-        earlier: price(S, T + dt, r, sigma, shifted(dt))
-      };
-      return {
-        h, dSigma, dr, dt, v,
-        delta: (v.upS - v.downS) / (2 * h),
-        gamma: (v.upS - 2 * v.base + v.downS) / (h * h),
-        vega: (v.upVol - v.downVol) / (2 * dSigma) * 0.01,
-        theta: (v.later - v.earlier) / (2 * dt),
-        rho: (v.upRate - v.downRate) / (2 * dr) * 0.01
-      };
-    }
 
     // Funzioni per gestire i dividendi
     function addDividendRow(containerId = 'dividendContainer') {
@@ -1512,16 +1336,17 @@
           throw new Error('Please enter a spot price, strike, maturity and volatility greater than zero.');
         }
         const { dividends, ignored } = readDividends('aDividendContainer', T);
-        const pvAll = pvDividends(dividends, r, 0, 0);
+        const pvAll = Formulas.pvDividends(dividends, r, 0, 0);
         const sStar = S - pvAll;
         if (sStar <= 0) {
           throw new Error('The present value of the dividends must be lower than the spot price.');
         }
 
-        const call = americanPrice('call', S, K, T, r, sigma, dividends);
-        const put = americanPrice('put', S, K, T, r, sigma, dividends);
-        const callGreeks = americanGreeks('call', S, K, T, r, sigma, dividends);
-        const putGreeks = americanGreeks('put', S, K, T, r, sigma, dividends);
+        const inputs = { S, K, T, r, vol: sigma, dividends };
+        const call = Formulas.americanPrice('call', inputs);
+        const put = Formulas.americanPrice('put', inputs);
+        const callGreeks = Formulas.americanGreeks('call', inputs);
+        const putGreeks = Formulas.americanGreeks('put', inputs);
         const shown = [call.price, put.price].concat(...Object.values(names).map(n => [callGreeks[n], putGreeks[n]]));
         if (!shown.every(Number.isFinite)) {
           throw new Error('These inputs are outside the range the model can handle. Please check them.');
@@ -1529,9 +1354,8 @@
         americanResult = { S, K, call: call.price, put: put.price };
 
         // European prices, used as a reference for the early exercise premium
-        const sd = sigma * Math.sqrt(T);
-        const d1 = (Math.log(sStar / K) + r * T) / sd + sd / 2;
-        const d2 = d1 - sd;
+        const { d1, d2 } = Formulas.blackScholes({ S: sStar, K, T, r, vol: sigma });
+        const { normalCDF } = Formulas;
         const tree = call.fine;
         const minusRT = (-r * T).toFixed(4);
         let steps = '';

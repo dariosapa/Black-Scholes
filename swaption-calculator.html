@@ -937,6 +937,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1164,31 +1165,7 @@
       }
     }
     
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     // Funzioni per gestire la curva dei tassi Swaption
     function toggleYieldCurve(type) {
@@ -1241,156 +1218,51 @@
           throw new Error("Please enter a swap length that is a whole number of payment periods.");
         }
 
-        let A, S0;
-        let calcSteps = "";
-        // Determina se si sta utilizzando la flat yield curve
+        // Yield curve: one flat rate, or the rates entered by the user
         const isFlatYield = document.getElementById('flat-yield-curve').style.display !== 'none';
-
+        const curve = [];
         if (isFlatYield) {
-          // Flat yield curve: l'utente inserisce un tasso unico
-          const rYield = parseFloat(document.getElementById('swaption-rate').value) / 100;
-          const totalPayments = Math.round(n * m);
-          let sumDF = 0;
-          calcSteps += `<h4>Flat Yield Curve:</h4>`;
-          calcSteps += `<p>Using yield rate r = ${rYield.toFixed(4)}</p>`;
-          calcSteps += `<p>Calculating discount factors for each payment at time t = T + i/m, for i = 1,...,${totalPayments}:</p>`;
-          calcSteps += `<ul>`;
-          for (let i = 1; i <= totalPayments; i++) {
-            const ti = T + i / m;
-            let DF;
-            if (compounding === 'continuous') {
-              DF = Math.exp(-rYield * ti);
-              calcSteps += `<li>DF(${ti.toFixed(2)}) = exp(-${rYield.toFixed(4)} * ${ti.toFixed(2)}) = ${DF.toFixed(6)}</li>`;
-            } else {
-              DF = 1 / Math.pow(1 + rYield / m, m * ti);
-              calcSteps += `<li>DF(${ti.toFixed(2)}) = 1/(1 + ${rYield.toFixed(4)}/${m})^( ${m} * ${ti.toFixed(2)}) = ${DF.toFixed(6)}</li>`;
-            }
-            sumDF += DF;
-          }
-          calcSteps += `</ul>`;
-          A = sumDF / m;
-          calcSteps += `<p>Annuity Factor A = (1/${m}) * Sum(DF) = ${A.toFixed(6)}</p>`;
-          
-          // Calcola DF(T) e DF(T+n) usando T e T+n
-          let DF_T, DF_Tn;
-          if (compounding === 'continuous') {
-            DF_T = Math.exp(-rYield * T);
-            DF_Tn = Math.exp(-rYield * (T + n));
-            calcSteps += `<p>DF(T) = exp(-${rYield.toFixed(4)} * ${T.toFixed(2)}) = ${DF_T.toFixed(6)}</p>`;
-            calcSteps += `<p>DF(T+n) = exp(-${rYield.toFixed(4)} * ${(T+n).toFixed(2)}) = ${DF_Tn.toFixed(6)}</p>`;
-          } else {
-            DF_T = 1 / Math.pow(1 + rYield / m, m * T);
-            DF_Tn = 1 / Math.pow(1 + rYield / m, m * (T + n));
-            calcSteps += `<p>DF(T) = 1/(1 + ${rYield.toFixed(4)}/${m})^( ${m} * ${T.toFixed(2)}) = ${DF_T.toFixed(6)}</p>`;
-            calcSteps += `<p>DF(T+n) = 1/(1 + ${rYield.toFixed(4)}/${m})^( ${m} * ${(T+n).toFixed(2)}) = ${DF_Tn.toFixed(6)}</p>`;
-          }
-          // Formula corretta: S0 = (DF(T) - DF(T+n)) / A
-          S0 = (DF_T - DF_Tn) / A;
-          calcSteps += `<p>Forward Swap Rate S0 = (DF(T) - DF(T+n)) / A = (${DF_T.toFixed(6)} - ${DF_Tn.toFixed(6)}) / ${A.toFixed(6)} = ${(S0 * 100).toFixed(4)}%</p>`;
-          
+          curve.push({ time: T, rate: parseFloat(document.getElementById('swaption-rate').value) / 100 });
         } else {
-          // Custom yield curve: l'utente inserisce i tassi d'interesse (non i discount factor)
-          // I campi devono essere inseriti nel container con id "customRatesContainer"
-          let customRates = [];
           document.querySelectorAll('#customRatesContainer .variable-rate-row').forEach(row => {
-            const timeEl = row.querySelector('.custom-rate-time');
-            const rateEl = row.querySelector('.custom-rate');
-            if (timeEl && rateEl) {
-              const time = parseFloat(timeEl.value);
-              const rate = parseFloat(rateEl.value) / 100;
-              if (!isNaN(time) && !isNaN(rate)) {
-                customRates.push({ time: time, rate: rate });
-              }
-            }
+            const time = parseFloat(row.querySelector('.custom-rate-time').value);
+            const rate = parseFloat(row.querySelector('.custom-rate').value) / 100;
+            if (!isNaN(time) && !isNaN(rate)) curve.push({ time, rate });
           });
-          if (customRates.length === 0) {
+          if (curve.length === 0) {
             throw new Error("Please enter at least one rate for the custom curve.");
           }
-          customRates.sort((a, b) => a.time - b.time);
-          
-          // Funzione helper per interpolare il tasso per un dato targetTime
-          function getRateForTime(targetTime, rates) {
-            let exact = rates.find(r => Math.abs(r.time - targetTime) < 0.01);
-            if (exact) return exact.rate;
-            if (targetTime <= rates[0].time) return rates[0].rate;
-            if (targetTime >= rates[rates.length - 1].time) return rates[rates.length - 1].rate;
-            for (let i = 0; i < rates.length - 1; i++) {
-              if (rates[i].time < targetTime && targetTime < rates[i + 1].time) {
-                const t1 = rates[i].time;
-                const t2 = rates[i + 1].time;
-                const r1 = rates[i].rate;
-                const r2 = rates[i + 1].rate;
-                const w = (targetTime - t1) / (t2 - t1);
-                return r1 + w * (r2 - r1);
-              }
-            }
-            return 0;
-          }
-          
-          // Calcola DF(T) e DF(T+n) usando i tassi interpolati
-          const rateAtT = getRateForTime(T, customRates);
-          const rateAtTn = getRateForTime(T + n, customRates);
-          let DF_T, DF_Tn;
-          if (compounding === 'continuous') {
-            DF_T = Math.exp(-rateAtT * T);
-            DF_Tn = Math.exp(-rateAtTn * (T + n));
-          } else {
-            DF_T = 1 / Math.pow(1 + rateAtT / m, m * T);
-            DF_Tn = 1 / Math.pow(1 + rateAtTn / m, m * (T + n));
-          }
-          
-          // Calcola A come somma dei DF per ogni pagamento (T + i/m)
-          const totalPayments = Math.round(n * m);
-          let sumDF = 0;
-          calcSteps += `<h4>Custom curve:</h4>`;
-          calcSteps += `<p>Rate interpolation for the time required:</p><ul>`;
-          for (let i = 1; i <= totalPayments; i++) {
-            const ti = T + i / m;
-            const rateAtTi = getRateForTime(ti, customRates);
-            let DF;
-            if (compounding === 'continuous') {
-              DF = Math.exp(-rateAtTi * ti);
-              calcSteps += `<li>DF(${ti.toFixed(2)}) = exp(-${rateAtTi.toFixed(4)} * ${ti.toFixed(2)}) = ${DF.toFixed(6)}</li>`;
-            } else {
-              DF = 1 / Math.pow(1 + rateAtTi / m, m * ti);
-              calcSteps += `<li>DF(${ti.toFixed(2)}) = 1/(1 + ${rateAtTi.toFixed(4)}/${m})^( ${m} * ${ti.toFixed(2)}) = ${DF.toFixed(6)}</li>`;
-            }
-            sumDF += DF;
-          }
-          calcSteps += `</ul>`;
-          A = sumDF / m;
-          calcSteps += `<p>Yield Factor A = (1/${m}) * Σ(DF) = ${A.toFixed(6)}</p>`;
-          
-          // Mostra DF(T) e DF(T+n) calcolati correttamente
-          calcSteps += `<p>DF(T) = ${DF_T.toFixed(6)} (interpolated rate at time T = ${T}: ${(rateAtT * 100).toFixed(4)}%)</p>`;
-          calcSteps += `<p>DF(T+n) = ${DF_Tn.toFixed(6)} (interpolated rate at time T+n = ${T + n}: ${(rateAtTn * 100).toFixed(4)}%)</p>`;
-          
-          S0 = (DF_T - DF_Tn) / A;
-          calcSteps += `<p>Forward Swap Rate S0 = (DF(T) - DF(T+n)) / A = (${DF_T.toFixed(6)} - ${DF_Tn.toFixed(6)}) / ${A.toFixed(6)} = ${(S0 * 100).toFixed(4)}%</p>`;
+          curve.sort((a, b) => a.time - b.time);
         }
-        
-        // Calcola d1 e d2 (dove T è il tempo alla scadenza della swaption)
-        const d1 = (Math.log(S0 / Sk) + (vol ** 2 / 2) * T) / (vol * Math.sqrt(T));
-        const d2 = d1 - vol * Math.sqrt(T);
-        calcSteps += `<h4>Swaption Pricing using Black's Formula:</h4>`;
-        calcSteps += `<p>d1 = [ln(S0/Sk) + 0.5 * σ² * T] / (σ * √T) = ${d1.toFixed(4)}</p>`;
-        calcSteps += `<p>d2 = d1 - σ * √T = ${d2.toFixed(4)}</p>`;
-        if (swaptionType === 'payer') {
-          calcSteps += `<p>Value = L * A * [S0 * N(d1) - Sk * N(d2)]</p>`;
-        } else {
-          calcSteps += `<p>Value = L * A * [Sk * N(-d2) - S0 * N(-d1)]</p>`;
-        }
-        
-        const value = (swaptionType === 'payer')
-          ? L * A * (S0 * normalCDF(d1) - Sk * normalCDF(d2))
-          : L * A * (Sk * normalCDF(-d2) - S0 * normalCDF(-d1));
-        
+
+        const result = Formulas.swaption({
+          notional: L, strike: Sk, vol, T, length: n, frequency: m, curve, continuous: compounding === 'continuous'
+        });
+        const { annuity: A, forward: S0, start, end, payments, d1, d2 } = result;
+        const value = swaptionType === 'payer' ? result.payer : result.receiver;
+
+        const discountText = ({ t, rate, df }) => compounding === 'continuous'
+          ? `DF(${t.toFixed(2)}) = exp(-${rate.toFixed(4)} * ${t.toFixed(2)}) = ${df.toFixed(6)}`
+          : `DF(${t.toFixed(2)}) = 1/(1 + ${rate.toFixed(4)}/${m})^( ${m} * ${t.toFixed(2)}) = ${df.toFixed(6)}`;
         const calcStepsFinal = `
           <p><strong>Annuity Factor (A):</strong> ${A.toFixed(6)}</p>
           <p><strong>Forward Swap Rate (S0):</strong> ${(S0 * 100).toFixed(4)}%</p>
-          ${calcSteps}
+          <h4>${isFlatYield ? 'Flat Yield Curve:' : 'Custom Yield Curve:'}</h4>
+          ${isFlatYield
+            ? `<p>Using yield rate r = ${curve[0].rate.toFixed(4)}</p>`
+            : '<p>The rate of each date is interpolated on the curve.</p>'}
+          <p>Calculating discount factors for each payment at time t = T + i/m, for i = 1,...,${payments.length}:</p>
+          <ul>${payments.map(p => `<li>${discountText(p)}</li>`).join('')}</ul>
+          <p>Annuity Factor A = (1/${m}) * Sum(DF) = ${A.toFixed(6)}</p>
+          <p>At T: ${discountText(start)}</p>
+          <p>At T+n: ${discountText(end)}</p>
+          <p>Forward Swap Rate S0 = (DF(T) - DF(T+n)) / A = (${start.df.toFixed(6)} - ${end.df.toFixed(6)}) / ${A.toFixed(6)} = ${(S0 * 100).toFixed(4)}%</p>
+          <h4>Swaption Pricing using Black's Formula:</h4>
+          <p>d1 = [ln(S0/Sk) + 0.5 * σ² * T] / (σ * √T) = ${d1.toFixed(4)}</p>
+          <p>d2 = d1 - σ * √T = ${d2.toFixed(4)}</p>
+          <p>Value = L * A * ${swaptionType === 'payer' ? '[S0 * N(d1) - Sk * N(d2)]' : '[Sk * N(-d2) - S0 * N(-d1)]'}</p>
         `;
-        
+
         document.getElementById('swaption-value').textContent = Math.abs(value).toFixed(4);
         document.getElementById('swaptionCalculationsContent').innerHTML = calcStepsFinal;
         document.getElementById('swaptionCalculations').style.display = 'block';

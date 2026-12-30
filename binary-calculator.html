@@ -906,6 +906,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   <!-- Plugin per disegnare in grassetto la linea orizzontale a y=0 -->
   <script>
@@ -1216,32 +1217,7 @@
       if (sectionId === 'binaryGreeks') calculateBinaryOptionGreeks();
       if (sectionId === 'binaryGraph') renderBinaryOptionChart();
     }
-
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     // Calcola il prezzo delle Binary Options (cash-or-nothing)
     function calculateBinaryOption() {
@@ -1258,17 +1234,13 @@
           throw new Error("Please enter all values greater than zero");
         }
         
-        const d1 = (Math.log(S / K) + (r + 0.5 * vol * vol) * T) / (vol * Math.sqrt(T));
-        const d2 = d1 - vol * Math.sqrt(T);
-        
-        // Cash-or-Nothing Prices
-        const cashCallPrice = Q * Math.exp(-r * T) * normalCDF(d2);
-        const cashPutPrice = Q * Math.exp(-r * T) * normalCDF(-d2);
-        
-        // Asset-or-Nothing Prices
-        const assetCallPrice = S * normalCDF(d1);
-        const assetPutPrice = S * normalCDF(-d1);
-        
+        const { d1, d2, cashCall, cashPut, assetCall, assetPut } = Formulas.binary({ S, K, T, r, vol, Q });
+        const cashCallPrice = cashCall.price;
+        const cashPutPrice = cashPut.price;
+        const assetCallPrice = assetCall.price;
+        const assetPutPrice = assetPut.price;
+        const { normalCDF } = Formulas;
+
         safeSetText('cash-call-price', cashCallPrice.toFixed(4));
         safeSetText('cash-put-price', cashPutPrice.toFixed(4));
         safeSetText('asset-call-price', assetCallPrice.toFixed(4));
@@ -1284,10 +1256,6 @@
           <p><strong>Asset Call</strong> = S × N(d1) = ${S.toFixed(4)} × ${normalCDF(d1).toFixed(4)} = ${assetCallPrice.toFixed(4)}</p>
           <p><strong>Asset Put</strong> = S × N(-d1) = ${S.toFixed(4)} × ${normalCDF(-d1).toFixed(4)} = ${assetPutPrice.toFixed(4)}</p>
         `;
-
-        if (document.getElementById('binaryGraph').style.display === 'block') {
-            renderBinaryOptionChart();
-        }
 
         calculateBinaryOptionGreeks();
         safeSetHTML('binaryCalculationsContent', calcDetails);
@@ -1310,96 +1278,53 @@
           throw new Error("Please enter all values greater than zero");
         }
 
-        // 2. Compute d1, d2
-        const sqrtT = Math.sqrt(T);
-        const d1     = (Math.log(S/K) + (r + 0.5*vol*vol)*T) / (vol*sqrtT);
-        const d2     = d1 - vol*sqrtT;
+        const { d1Time, d2Time, cashCall, cashPut, assetCall, assetPut } = Formulas.binary({ S, K, T, r, vol, Q });
 
-        // 3. Helpers
-        const N       = x => normalCDF(x);
-        const pdf     = x => normalPDF(x);
-        const df      = Math.exp(-r*T);
-        const pdf2    = pdf(d2);
-        const pdf1    = pdf(d1);
-        const cashF   = Q * df;
-        const sd      = vol * sqrtT;
-        // Derivatives of d1 and d2 with respect to T
-        const d1Time  = -Math.log(S / K) / (2 * vol * T * sqrtT) + (r + 0.5 * vol * vol) / (2 * vol * sqrtT);
-        const d2Time  = d1Time - vol / (2 * sqrtT);
+        // 2. Display
+        safeSetText('cashCallDelta', cashCall.delta.toFixed(4));
+        safeSetText('cashCallGamma', cashCall.gamma.toFixed(4));
+        safeSetText('cashCallVega',  cashCall.vega .toFixed(4));
+        safeSetText('cashCallTheta', cashCall.theta.toFixed(4));
+        safeSetText('cashCallRho',   cashCall.rho   .toFixed(4));
 
-        // 4. Cash-or-Nothing Greeks: Call = Q e^(-rT) N(d2)
-        const cashCallDelta = cashF * pdf2 / (S * sd);
-        const cashCallGamma = -cashF * pdf2 * d1 / (S * S * sd * sd);
-        const cashCallVega  = -cashF * pdf2 * d1 / vol * 0.01;
-        const cashCallTheta = r * cashF * N(d2) - cashF * pdf2 * d2Time;
-        const cashCallRho   = (-T * cashF * N(d2) + cashF * pdf2 * sqrtT / vol) * 0.01;
+        safeSetText('cashPutDelta',  cashPut.delta .toFixed(4));
+        safeSetText('cashPutGamma',  cashPut.gamma .toFixed(4));
+        safeSetText('cashPutVega',   cashPut.vega  .toFixed(4));
+        safeSetText('cashPutTheta',  cashPut.theta .toFixed(4));
+        safeSetText('cashPutRho',    cashPut.rho   .toFixed(4));
 
-        // Put = Q e^(-rT) - Call
-        const cashPutDelta = -cashCallDelta;
-        const cashPutGamma = -cashCallGamma;
-        const cashPutVega  = -cashCallVega;
-        const cashPutTheta = r * cashF - cashCallTheta;
-        const cashPutRho   = -T * cashF * 0.01 - cashCallRho;
+        safeSetText('assetCallDelta', assetCall.delta.toFixed(4));
+        safeSetText('assetCallGamma', assetCall.gamma.toFixed(4));
+        safeSetText('assetCallVega',  assetCall.vega .toFixed(4));
+        safeSetText('assetCallTheta', assetCall.theta.toFixed(4));
+        safeSetText('assetCallRho',   assetCall.rho   .toFixed(4));
 
-        // 5. Asset-or-Nothing Greeks: Call = S N(d1)
-        const assetCallDelta = N(d1) + pdf1 / sd;
-        const assetCallGamma = -pdf1 * d2 / (S * sd * sd);
-        const assetCallVega  = -S * pdf1 * d2 / vol * 0.01;
-        const assetCallTheta = -S * pdf1 * d1Time;
-        const assetCallRho   = S * pdf1 * sqrtT / vol * 0.01;
+        safeSetText('assetPutDelta',  assetPut.delta .toFixed(4));
+        safeSetText('assetPutGamma',  assetPut.gamma .toFixed(4));
+        safeSetText('assetPutVega',   assetPut.vega  .toFixed(4));
+        safeSetText('assetPutTheta',  assetPut.theta .toFixed(4));
+        safeSetText('assetPutRho',    assetPut.rho   .toFixed(4));
 
-        // Put = S - Call
-        const assetPutDelta = 1 - assetCallDelta;
-        const assetPutGamma = -assetCallGamma;
-        const assetPutVega  = -assetCallVega;
-        const assetPutTheta = -assetCallTheta;
-        const assetPutRho   = -assetCallRho;
-
-        // 6. Display
-        safeSetText('cashCallDelta', cashCallDelta.toFixed(4));
-        safeSetText('cashCallGamma', cashCallGamma.toFixed(4));
-        safeSetText('cashCallVega',  cashCallVega .toFixed(4));
-        safeSetText('cashCallTheta', cashCallTheta.toFixed(4));
-        safeSetText('cashCallRho',   cashCallRho   .toFixed(4));
-
-        safeSetText('cashPutDelta',  cashPutDelta .toFixed(4));
-        safeSetText('cashPutGamma',  cashPutGamma .toFixed(4));
-        safeSetText('cashPutVega',   cashPutVega  .toFixed(4));
-        safeSetText('cashPutTheta',  cashPutTheta .toFixed(4));
-        safeSetText('cashPutRho',    cashPutRho   .toFixed(4));
-
-        safeSetText('assetCallDelta', assetCallDelta.toFixed(4));
-        safeSetText('assetCallGamma', assetCallGamma.toFixed(4));
-        safeSetText('assetCallVega',  assetCallVega .toFixed(4));
-        safeSetText('assetCallTheta', assetCallTheta.toFixed(4));
-        safeSetText('assetCallRho',   assetCallRho   .toFixed(4));
-
-        safeSetText('assetPutDelta',  assetPutDelta .toFixed(4));
-        safeSetText('assetPutGamma',  assetPutGamma .toFixed(4));
-        safeSetText('assetPutVega',   assetPutVega  .toFixed(4));
-        safeSetText('assetPutTheta',  assetPutTheta .toFixed(4));
-        safeSetText('assetPutRho',    assetPutRho   .toFixed(4));
-
-        // 7. Formulas
+        // 3. Formulas
         safeSetHTML('binaryGreeksContent', `
           <p>∂d1/∂T = -ln(S/K) / (2σT√T) + (r + ½σ²) / (2σ√T) = ${d1Time.toFixed(4)}</p>
           <p>∂d2/∂T = ∂d1/∂T - σ / (2√T) = ${d2Time.toFixed(4)}</p>
           <h4>Cash Call</h4>
-          <p><strong>Delta</strong> = Q × e<sup>-rT</sup> × N'(d2) / (Sσ√T) = ${cashCallDelta.toFixed(4)}</p>
-          <p><strong>Gamma</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / (S²σ²T) = ${cashCallGamma.toFixed(4)}</p>
-          <p><strong>Vega</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / σ × 0.01 = ${cashCallVega.toFixed(4)}</p>
-          <p><strong>Theta</strong> = Q × e<sup>-rT</sup> × [r × N(d2) - N'(d2) × ∂d2/∂T] = ${cashCallTheta.toFixed(4)}</p>
-          <p><strong>Rho</strong> = Q × e<sup>-rT</sup> × [N'(d2) × √T / σ - T × N(d2)] × 0.01 = ${cashCallRho.toFixed(4)}</p>
+          <p><strong>Delta</strong> = Q × e<sup>-rT</sup> × N'(d2) / (Sσ√T) = ${cashCall.delta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / (S²σ²T) = ${cashCall.gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / σ × 0.01 = ${cashCall.vega.toFixed(4)}</p>
+          <p><strong>Theta</strong> = Q × e<sup>-rT</sup> × [r × N(d2) - N'(d2) × ∂d2/∂T] = ${cashCall.theta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = Q × e<sup>-rT</sup> × [N'(d2) × √T / σ - T × N(d2)] × 0.01 = ${cashCall.rho.toFixed(4)}</p>
           <h4>Cash Put</h4>
           <p>Cash Put = Q × e<sup>-rT</sup> - Cash Call, so delta, gamma and vega change sign.</p>
-          <p><strong>Theta</strong> = r × Q × e<sup>-rT</sup> - Theta Call = ${cashPutTheta.toFixed(4)}</p>
-          <p><strong>Rho</strong> = -T × Q × e<sup>-rT</sup> × 0.01 - Rho Call = ${cashPutRho.toFixed(4)}</p>
+          <p><strong>Theta</strong> = r × Q × e<sup>-rT</sup> - Theta Call = ${cashPut.theta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = -T × Q × e<sup>-rT</sup> × 0.01 - Rho Call = ${cashPut.rho.toFixed(4)}</p>
           <h4>Asset Call</h4>
-          <p><strong>Delta</strong> = N(d1) + N'(d1) / (σ√T) = ${assetCallDelta.toFixed(4)}</p>
-          <p><strong>Gamma</strong> = -N'(d1) × d2 / (Sσ²T) = ${assetCallGamma.toFixed(4)}</p>
-          <p><strong>Vega</strong> = -S × N'(d1) × d2 / σ × 0.01 = ${assetCallVega.toFixed(4)}</p>
-          <p><strong>Theta</strong> = -S × N'(d1) × ∂d1/∂T = ${assetCallTheta.toFixed(4)}</p>
-          <p><strong>Rho</strong> = S × N'(d1) × √T / σ × 0.01 = ${assetCallRho.toFixed(4)}</p>
+          <p><strong>Delta</strong> = N(d1) + N'(d1) / (σ√T) = ${assetCall.delta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = -N'(d1) × d2 / (Sσ²T) = ${assetCall.gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = -S × N'(d1) × d2 / σ × 0.01 = ${assetCall.vega.toFixed(4)}</p>
+          <p><strong>Theta</strong> = -S × N'(d1) × ∂d1/∂T = ${assetCall.theta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = S × N'(d1) × √T / σ × 0.01 = ${assetCall.rho.toFixed(4)}</p>
           <h4>Asset Put</h4>
           <p>Asset Put = S - Asset Call: delta is 1 - Delta Call, and the other Greeks change sign.</p>
         `);

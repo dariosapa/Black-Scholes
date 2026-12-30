@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const root = new URL('../', import.meta.url);
+const formulas = readFileSync(new URL('formulas.js', root), 'utf8');
 
 export function openCalculator(name) {
   const file = `${name}-calculator.html`;
@@ -14,7 +15,12 @@ export function openCalculator(name) {
     url: `https://calculatorblackscholes.com/${file}`,
     runScripts: 'dangerously', // our own pages; external scripts are not downloaded
     virtualConsole: console,
-    beforeParse(w) { w.alert = message => problems.push(`alert: ${message}`); }
+    beforeParse(w) {
+      w.alert = message => problems.push(`alert: ${message}`);
+      // jsdom does not run external files: load the formulas the way the page does.
+      // "const" stays local to eval, so expose it on the window.
+      w.eval(`${formulas}\nwindow.Formulas = Formulas;`);
+    }
   });
   const { document } = window;
   return {

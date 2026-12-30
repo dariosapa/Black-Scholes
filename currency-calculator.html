@@ -937,6 +937,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1164,48 +1165,8 @@
     function renderSection(sectionId) {
       if (sectionId === 'currencyGraph') renderCurrencyPayoffCharts();
     }
-
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
-    // Funzione per il calcolo dei greci nelle opzioni Currency
-    function calculateCurrencyGreeks(S, K, T, r, sigma, rf, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (rf * S * Math.exp(-rf * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (rf * S * Math.exp(-rf * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     // Grafici combinati per le Currency Options
     let cCallChartCombined, cPutChartCombined;
@@ -1310,17 +1271,6 @@
       });
     }
 
-    // Funzione Black-Scholes corretta
-    function blackScholes(S, K, T, r, sigma, q, type) {
-        const d1 = (Math.log(S / K) + (r - q + (sigma**2)/2) * T) / (sigma * Math.sqrt(T));
-        const d2 = d1 - sigma * Math.sqrt(T);
-        
-        if(type === 'call') {
-            return S * Math.exp(-q * T) * normalCDF(d1) - K * Math.exp(-r * T) * normalCDF(d2);
-        } else {
-            return K * Math.exp(-r * T) * normalCDF(-d2) - S * Math.exp(-q * T) * normalCDF(-d1);
-        }
-    }
 
     // Funzione per il calcolo delle Currency Options (aggiornata)
     function calculateCurrencyPrices() {
@@ -1338,37 +1288,12 @@
         }
 
         // 2. Compute d1 and d2
-        const sqrtT = Math.sqrt(T);
-        const drift = r - rf;
-        const d1 = (
-          Math.log(S / K)
-          + (drift + 0.5 * sigma * sigma) * T
-        ) / (sigma * sqrtT);
-        const d2 = d1 - sigma * sqrtT;
-
-        // 3. Price formulas
-        const dfS  = S * Math.exp(-rf * T);
-        const dfK  = K * Math.exp(-r  * T);
-        const call = dfS * normalCDF(d1) - dfK * normalCDF(d2);
-        const put  = dfK * normalCDF(-d2) - dfS * normalCDF(-d1);
-
-        // 4. Greeks (Garman–Kohlhagen) inline
-        const pdf1      = (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * d1 * d1);
-        const discF     = Math.exp(-rf * T);
-        const callDelta = discF * normalCDF(d1);
-        const putDelta  = discF * (normalCDF(d1) - 1);
-        const gamma     = discF * pdf1 / (S * sigma * sqrtT);
-        const vega      = dfS * sqrtT * pdf1 * 0.01;
-        const callTheta =
-            - (dfS * pdf1 * sigma) / (2 * sqrtT)
-            - r * dfK * normalCDF(d2)
-            + rf * dfS * normalCDF(d1);
-        const putTheta  =
-            - (dfS * pdf1 * sigma) / (2 * sqrtT)
-            + r * dfK * normalCDF(-d2)
-            - rf * dfS * normalCDF(-d1);
-        const callRho   =  T * dfK * normalCDF(d2)  * 0.01;
-        const putRho    = -T * dfK * normalCDF(-d2) * 0.01;
+        // The foreign rate plays the role of the dividend yield (Garman-Kohlhagen)
+        const { d1, d2, call: callOption, put: putOption } = Formulas.blackScholes({ S, K, T, r, vol: sigma, q: rf });
+        const call = callOption.price;
+        const put  = putOption.price;
+        const { delta: callDelta, theta: callTheta, rho: callRho, gamma, vega } = callOption;
+        const { delta: putDelta, theta: putTheta, rho: putRho } = putOption;
 
         // 5. Render numeric prices
         safeSetText('cCallPrice', call.toFixed(4));

@@ -936,6 +936,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1161,32 +1162,7 @@
     function renderSection(sectionId) {
       if (sectionId === 'foGraph') renderFOPayoffCharts();
     }
-
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     // Futures Options Calculations
     function calculateFuturesOptions() {
@@ -1202,25 +1178,10 @@
           throw new Error("Please enter valid values (all > 0)");
         }
 
-        const sqrtT = Math.sqrt(T);
-        const F     = S * Math.exp((r - q) * T);
-        const d1    = (Math.log(F / K) + 0.5 * sigma * sigma * T) / (sigma * sqrtT);
-        const d2    = d1 - sigma * sqrtT;
-        const df    = Math.exp(-r * T);
-
-        const callPrice = df * (F * normalCDF(d1) - K * normalCDF(d2));
-        const putPrice  = df * (K * normalCDF(-d2) - F * normalCDF(-d1));
-
-        const pdfd1      = normalPDF(d1);
-        const gamma      = df * pdfd1 / (F * sigma * sqrtT);
-        const vega       = df * F * sqrtT * pdfd1 * 0.01;
-        const callDelta  = df * normalCDF(d1);
-        const putDelta   = df * (normalCDF(d1) - 1);
-        const callTheta  = -(F * pdfd1 * sigma * df) / (2 * sqrtT) + r * callPrice;
-        const putTheta   = -(F * pdfd1 * sigma * df) / (2 * sqrtT) + r * putPrice;
-        // the futures price is held fixed: the rate only changes the discount factor
-        const callRho    = -T * callPrice * 0.01;
-        const putRho     = -T * putPrice * 0.01;
+        const F = Formulas.futuresPrice({ S, T, r, q });
+        const { d1, d2, call, put } = Formulas.black76({ F, K, T, r, vol: sigma });
+        const { price: callPrice, delta: callDelta, theta: callTheta, rho: callRho, gamma, vega } = call;
+        const { price: putPrice, delta: putDelta, theta: putTheta, rho: putRho } = put;
 
         // Output prices
         safeSetText('foCallPrice', callPrice.toFixed(4));
@@ -1270,7 +1231,6 @@
     }
 
 
-
     let foCallChart, foPutChart;
     function renderFOPayoffCharts() {
         try {
@@ -1284,7 +1244,7 @@
             const putPrice = parseFloat(document.getElementById('foPutPrice').textContent) || 0;
 
             // Calcola il prezzo futures correnti
-            const F = S * Math.exp((r - q) * T);
+            const F = Formulas.futuresPrice({ S, T, r, q });
             if(F <= 0 || K <= 0) return;
 
             // Genera i dati per il payoff
