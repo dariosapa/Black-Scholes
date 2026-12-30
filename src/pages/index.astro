@@ -1,210 +1,280 @@
 ---
 import '../styles/reset.css';
+import '../styles/calculator.css';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import greeks from '../assets/greeks.png';
+import Fields from '../components/Fields.astro';
+import Results from '../components/Results.astro';
+import greeksImage from '../assets/greeks.png';
 import payoffGraphs from '../assets/payoff-graphs.png';
-import poster from '../assets/calculator-demo.webp';
 import stepByStep from '../assets/step-by-step.png';
 import teamWhiteboard from '../assets/team-whiteboard.png';
 import theoryGuide from '../assets/theory-guide.png';
-import theoryTopics from '../assets/theory-topics.png';
-import video from '../assets/calculator-demo.mp4';
+import { productGroups } from '../data/products';
 import '../styles/home.css';
 
 const title = 'Black-Scholes Calculator (Free) — Option Pricing & Greeks';
 const description =
-  'Free Black-Scholes calculator to price European options and compute Greeks in seconds, with every step shown. No registration.';
+  'Free Black-Scholes calculator: enter six inputs and get call and put prices with all the Greeks. With the formula, a worked example and the limits.';
+
+// The calculator opens with the numbers of the worked example. The tests check these results.
+const fields = [
+  { id: 'spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'strike', label: 'Strike Price', step: '0.0001', value: '100' },
+  { id: 'time', label: 'Maturity (years)', value: '1' },
+  { id: 'rate', label: 'Risk-Free Rate (%)', signed: true, value: '5' },
+  { id: 'vol', label: 'Volatility (%)', value: '20' },
+  { id: 'div', label: 'Dividend Yield (%)', signed: true, value: '0' }
+];
+const greeks = [
+  ['Delta', 'Δ', '0.6368', '-0.3632'],
+  ['Gamma', 'Γ', '0.0188', '0.0188'],
+  ['Vega', 'ν', '0.3752', '0.3752'],
+  ['Theta', 'θ', '-6.4140', '-1.6579'],
+  ['Rho', 'ρ', '0.5323', '-0.4189']
+];
+
+const questions = [
+  {
+    question: 'How do I enter a maturity in days?',
+    answer: 'Divide the days by 365. An option that expires in 30 days has a maturity of 30 / 365 = 0.0822 years.'
+  },
+  {
+    question: 'Which volatility should I use?',
+    answer: 'Use an annual figure that covers the life of the option. The implied volatility of similar options gives a price in line with the market. The historical volatility of the stock gives a price based on its past moves.'
+  },
+  {
+    question: 'Does it work for American options?',
+    answer: 'It prices European options. An American call on a stock without dividends has the same price when interest rates are not negative. For American puts, and for calls on stocks that pay dividends, early exercise has a value: use the American options calculator.'
+  },
+  {
+    question: 'How are dividends treated?',
+    answer: 'The dividend yield is a continuous annual rate, a good fit for indices and for stocks that pay often. If you know the amount and the date of each dividend, use the calculator for discrete dividends.'
+  },
+  {
+    question: 'Why is the market price different from the result?',
+    answer: 'Usually because the market implies another volatility. Early exercise, dividends, the gap between bid and ask prices and the interest rate used can also explain the difference.'
+  },
+  {
+    question: 'Is theta per day or per year?',
+    answer: 'Per year. Divide it by 365 to see how much value the option loses in one day, if nothing else changes.'
+  },
+  {
+    question: 'Is the calculator free?',
+    answer: 'Yes. It needs no registration, and the calculations run in your browser.'
+  }
+];
+
+const url = 'https://calculatorblackscholes.com/';
+const organization = { '@type': 'Organization', name: 'CalculatorBlackScholes.com' };
+const data = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'Black & Scholes Calculator', url },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Black-Scholes Calculator',
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web',
+      description: 'Prices European call and put options with the Black-Scholes model and computes delta, gamma, vega, theta and rho.',
+      url,
+      image: `${url}og-image.png`,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      author: organization
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: questions.map(({ question, answer }) => ({
+        '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer }
+      }))
+    }
+  ]
+};
 ---
 <Base title={title} description={description}>
-  <link slot="head" rel="alternate" href="https://calculatorblackscholes.com/" hreflang="en" />
-  <link slot="head" rel="alternate" href="https://calculatorblackscholes.com/" hreflang="x-default" />
-  <script is:inline slot="head" type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [{
-      "@type": "ListItem",
-      "position": 1,
-      "name": "Home",
-      "item": "https://calculatorblackscholes.com/"
-    }]
-  }
-  </script>
-  <script is:inline slot="head" type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Black & Scholes Calculator",
-    "applicationCategory": "FinanceApplication",
-    "operatingSystem": "Web",
-    "description": "Web-based Black-Scholes calculator to price European options and compute Greeks with a clear, step-by-step workflow.",
-    "url": "https://calculatorblackscholes.com/",
-    "screenshot": "https://calculatorblackscholes.com/og-image.png",
-    "image": "https://calculatorblackscholes.com/og-image.png",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD",
-      "url": "https://calculatorblackscholes.com/"
-    },
-    "author": {
-      "@type": "Organization",
-      "name": "CalculatorBlackScholes.com"
-    }
-  }
-  </script>
-  <script is:inline slot="head" type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "HowTo",
-    "name": "How to use the Black-Scholes Calculator",
-    "description": "Follow these steps to calculate option prices using our free online Black-Scholes calculator.",
-    "step": [
-      {"@type": "HowToStep","position": 1,"name": "Insert current stock price (Spot)","text": "Type the current underlying price in the 'Spot Price' field."},
-      {"@type": "HowToStep","position": 2,"name": "Enter strike price","text": "Enter the desired strike price."},
-      {"@type": "HowToStep","position": 3,"name": "Select expiration or time to maturity","text": "Pick the expiration date or input time to maturity in years."},
-      {"@type": "HowToStep","position": 4,"name": "Enter volatility, interest rate, dividend yield","text": "Specify volatility, risk-free rate and any dividend yield."},
-      {"@type": "HowToStep","position": 5,"name": "Calculate price and Greeks","text": "Click 'Calculate' to get the option price and Greeks in real time."}
-    ]
-  }
-  </script>
-  <script is:inline slot="head" type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {"@type": "Question","name": "What is the Black-Scholes model?","acceptedAnswer": {"@type": "Answer","text": "The Black-Scholes model prices European call and put options using inputs such as underlying price, strike, volatility, risk-free rate and time to maturity."}},
-      {"@type": "Question","name": "How do I use the Black-Scholes Calculator?","acceptedAnswer": {"@type": "Answer","text": "Enter underlying price, strike, volatility, interest rate and expiry, then click 'Calculate' to get option price and Greeks."}},
-      {"@type": "Question","name": "Do I need to register?","acceptedAnswer": {"@type": "Answer","text": "No, the tool is completely free and requires no registration or login."}},
-      {"@type": "Question","name": "Which options can I evaluate?","acceptedAnswer": {"@type": "Answer","text": "You can calculate European options and obtain Delta, Gamma, Vega, Theta and Rho."}}
-    ]
-  }
-  </script>
-    <!-- HERO SECTION -->
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />
+    <script is:inline defer src="/formulas.js"></script>
+    <script is:inline defer src="/common.js"></script>
+  </Fragment>
+
+  <div role="main">
     <section class="hero">
       <div class="hero-text">
-        <div class="hero-subheading">Free Interactive Option Pricing Tool</div>
-        <h1 class="hero-title">Black-Scholes Calculator – Interactive Option Pricing Tool</h1>
-        <p class="hero-subtitle">
-          Calculate option prices interactively in seconds with our free, web-based Black-Scholes pricing calculator, tailored for finance students and professors. Price European and exotic options, futures, swaptions and CDS. Try it free now:
-        </p>
-        <div class="button-group">
-          <a href="/theory-calculator.html" class="cta-button">Try the Calculator</a>
-          <a href="/theory.html" class="outline-button">Explore the Theory</a>
-        </div>
+        <p class="hero-subheading">Free option pricing tool</p>
+        <h1 class="hero-title">Black-Scholes Calculator</h1>
+        <p class="hero-subtitle">Price European call and put options and see their Greeks. Change the example and calculate.</p>
       </div>
+
+      <div class="calculator" id="calculator">
+        <Fields fields={fields} />
+        <button class="calculate-btn" onclick="calculateHome()">Calculate Price</button>
+        <p id="message" class="calculator-message error" role="alert" hidden></p>
+        <Results cards={[{ id: 'callPrice', title: 'Call Option', value: '10.4506' }, { id: 'putPrice', title: 'Put Option', value: '5.5735' }]} />
+        <table class="greeks-table">
+          <thead>
+            <tr><th scope="col">Greek</th><th scope="col">Call</th><th scope="col">Put</th></tr>
+          </thead>
+          <tbody>
+            {greeks.map(([name, symbol, call, put]) => (
+              <tr>
+                <th scope="row">{name} {symbol}</th>
+                <td id={`call${name}`}>{call}</td>
+                <td id={`put${name}`}>{put}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="calculator-link"><a href="/theory-calculator.html">See every step and the payoff charts</a></p>
+      </div>
+
       <div class="hero-image">
-        <Image src={teamWhiteboard} alt="Calculator UI" class="foto-resize" quality={70} loading="eager" fetchpriority="high" />
+        <Image src={teamWhiteboard} alt="Three people discuss a chart on a whiteboard" quality={70} loading="eager" />
       </div>
     </section>
 
-    <!-- WHAT WE OFFER SECTION -->
-  <section class="offer-section">
-    <!-- Optimized section title -->
-    <h2 class="offer-title">Key Features of Our Black-Scholes Option Pricing Calculator</h2>
+    <section class="band">
+      <div class="text">
+        <h2>How the calculator works</h2>
+        <p>The Black-Scholes model gives the fair price of a European option, which can be exercised only at maturity. It needs six inputs:</p>
+        <ul>
+          <li><strong>Spot price (S):</strong> the price of the stock today.</li>
+          <li><strong>Strike price (K):</strong> the price at which the option lets you buy or sell the stock.</li>
+          <li><strong>Maturity (T):</strong> the time left, in years. Six months are 0.5.</li>
+          <li><strong>Risk-free rate (r):</strong> the annual interest rate for the same period, continuously compounded.</li>
+          <li><strong>Volatility (σ):</strong> how much the stock price tends to move in a year. It is the only input you have to estimate, and a small change moves the result noticeably.</li>
+          <li><strong>Dividend yield (q):</strong> the annual dividends as a percentage of the price. Use 0 if there are none.</li>
+        </ul>
 
-    <div class="offer-container">
-      <!-- Card 1 -->
-      <div class="offer-item">
-        <div class="offer-icon">
-          <Image src={stepByStep} alt="Black-Scholes step-by-step breakdown" class="foto12" width={160} />
+        <h3>The Black-Scholes formula</h3>
+        <div class="formula">
+          <p>Call = S e<sup>−qT</sup> N(d<sub>1</sub>) − K e<sup>−rT</sup> N(d<sub>2</sub>)</p>
+          <p>Put = K e<sup>−rT</sup> N(−d<sub>2</sub>) − S e<sup>−qT</sup> N(−d<sub>1</sub>)</p>
+          <p>d<sub>1</sub> = [ln(S / K) + (r − q + σ² / 2) T] / (σ√T)</p>
+          <p>d<sub>2</sub> = d<sub>1</sub> − σ√T</p>
         </div>
-        <h3 class="offer-item-title">Step-by-Step Option Pricing</h3>
-        <p class="offer-item-text">
-          Get a clear, stage-by-stage breakdown of the Black-Scholes model—from volatility inputs to Greeks—in your browser.
-        </p>
-      </div>
+        <p>N(x) is the probability that a standard normal variable is below x. In the model, N(d<sub>2</sub>) is the probability that the call ends in the money, in a world where every asset earns the risk-free rate.</p>
 
-      <!-- Card 2 -->
-      <div class="offer-item">
-        <div class="offer-icon">
-          <Image src={greeks} alt="Instant Greeks calculation" class="foto13" width={218} />
-        </div>
-        <h3 class="offer-item-title">Instant Greeks Calculation</h3>
-        <p class="offer-item-text">
-          Compute Delta, Gamma, Vega, Theta and Rho in just a few clicks, with concise mathematical explanations for each Greek.
-        </p>
-      </div>
-
-      <!-- Card 3 -->
-      <div class="offer-item">
-        <div class="offer-icon">
-          <Image src={payoffGraphs} alt="Interactive payoff graphs" class="foto14" width={170} />
-        </div>
-        <h3 class="offer-item-title">Interactive Payoff Graphs</h3>
-        <p class="offer-item-text">
-          Visualize option payoffs and breakeven points by adjusting strike, underlying price, volatility and time parameters.
-        </p>
-      </div>
-
-      <!-- Card 4 -->
-      <div class="offer-item">
-        <div class="offer-icon">
-          <Image src={theoryGuide} alt="Derivative theory guide" class="foto15" width={220} />
-        </div>
-        <h3 class="offer-item-title">Derivative Theory Guide</h3>
-        <p class="offer-item-text">
-          Access clear Black-Scholes theory—assumptions, derivations and real-world applications—to reinforce your learning.
-        </p>
-      </div>
-    </div>
-  </section>
-
-
-    <!-- CALCULATORS SECTION -->
-    <section class="calculators-section">
-      <div class="calculators-container">
-        <div class="calculators-text">
-          <div class="calculators-subheading">Free Black-Scholes Derivative Pricing Calculators</div>
-          <h2 class="calculators-title">Interactive Option &amp; Derivative Pricing Tools</h2>
-          <p class="calculators-description">
-            Use our Black-Scholes calculators to accurately price futures, European &amp; American options, index &amp; currency options, interest rate swaps and exotic derivatives. Each tool offers step-by-step walkthroughs, formula breakdowns and contextual explanations—ideal for finance students and professors.
-          </p>
-          <a href="/calculators.html" class="cta-button calculators-btn">Explore the Calculators</a>
-        </div>
-        <video
-          class="registrazione1"
-          src={video}
-          poster={poster.src}
-          width={poster.width}
-          height={poster.height}
-          preload="none"
-          loop
-          muted
-          playsinline
-          aria-label="Example of a calculation: the inputs, the prices, the steps and the Greeks"
-        ></video>
+        <h3>What the Greeks tell you</h3>
+        <ul>
+          <li><strong>Delta:</strong> change in the option price when the stock moves by 1.</li>
+          <li><strong>Gamma:</strong> change in delta when the stock moves by 1.</li>
+          <li><strong>Vega:</strong> change in the price when volatility rises by 1 percentage point.</li>
+          <li><strong>Theta:</strong> change in the price as time passes, per year.</li>
+          <li><strong>Rho:</strong> change in the price when the interest rate rises by 1 percentage point.</li>
+        </ul>
       </div>
     </section>
 
-    <!-- THEORY SECTION -->
-    <section class="theory-section">
-      <div class="theory-container">
-        <div class="theory-image">
-          {/* Already small, and a new compression would change its background colour */}
-          <img src={theoryTopics.src} alt="Screenshot or illustration of derivative theory resources" width={theoryTopics.width} height={theoryTopics.height} loading="lazy" decoding="async" />
+    <section class="band plain">
+      <div class="text">
+        <h2>Worked example</h2>
+        <p>A stock trades at 100 and pays no dividends. We price a call and a put with strike 100 and one year to maturity, with an interest rate of 5% and a volatility of 20%. These are the numbers already in the calculator.</p>
+        <ol>
+          <li><strong>Find d<sub>1</sub> and d<sub>2</sub>.</strong> d<sub>1</sub> = [ln(100 / 100) + (0.05 + 0.2² / 2) × 1] / (0.2 × √1) = 0.35, and d<sub>2</sub> = 0.35 − 0.2 = 0.15.</li>
+          <li><strong>Read the normal probabilities.</strong> N(0.35) = 0.6368 and N(0.15) = 0.5596.</li>
+          <li><strong>Discount the strike.</strong> 100 × e<sup>−0.05</sup> = 95.1229.</li>
+          <li><strong>Price the call.</strong> 100 × 0.6368 − 95.1229 × 0.5596 = 10.45.</li>
+          <li><strong>Price the put.</strong> 95.1229 × 0.4404 − 100 × 0.3632 = 5.57.</li>
+        </ol>
+        <p>Put-call parity confirms the result: call − put = 10.4506 − 5.5735 = 4.8771, the same as the stock price minus the discounted strike, 100 − 95.1229.</p>
+      </div>
+    </section>
+
+    <section class="band offer-section">
+      <h2 class="offer-title">What you can do on this site</h2>
+      <div class="offer-container">
+        <div class="offer-item">
+          <Image src={stepByStep} alt="" class="foto12" width={160} />
+          <h3 class="offer-item-title">Follow every step</h3>
+          <p class="offer-item-text">Each calculator writes out the formula with your numbers, so you can check homework or a model of your own.</p>
         </div>
-        <div class="theory-text">
-          <div class="theory-subheading">Comprehensive Derivative Pricing Theory</div>
-          <h2 class="theory-title">Master Black-Scholes &amp; Advanced Derivative Concepts</h2>
-          <p class="theory-description">
-            Dive into detailed tutorials on futures, European &amp; American options and exotic products. Learn payoff structures, derive and apply the Black-Scholes equation, and explore real-world model assumptions and limitations. Perfect for both beginners and advanced finance students.
-          </p>
-          <a href="/theory.html" class="theory-btn">Discover the Theory</a>
+        <div class="offer-item">
+          <Image src={greeksImage} alt="" class="foto13" width={218} />
+          <h3 class="offer-item-title">Read the Greeks</h3>
+          <p class="offer-item-text">See how each option reacts to price, time, volatility and interest rates, with the formula behind every number.</p>
+        </div>
+        <div class="offer-item">
+          <Image src={payoffGraphs} alt="" class="foto14" width={170} />
+          <h3 class="offer-item-title">Draw the payoff</h3>
+          <p class="offer-item-text">Charts show profit and loss at expiry for the long and the short position, with strike and breakeven.</p>
+        </div>
+        <div class="offer-item">
+          <Image src={theoryGuide} alt="" class="foto15" width={220} />
+          <h3 class="offer-item-title">Learn the theory</h3>
+          <p class="offer-item-text">Every calculator has a guide that explains the product, how it is priced and how it is used.</p>
         </div>
       </div>
     </section>
-  <script>
-    // The video is downloaded and played only while it is on the screen, and it stays on its first
-    // image for visitors who ask for less motion or less data
-    const video = document.querySelector<HTMLVideoElement>('.registrazione1')!;
-    const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !connection?.saveData) {
-      new IntersectionObserver(([entry]) => {
-        if (entry.isIntersecting) video.play().catch(() => {}); // the browser may refuse to play it
-        else video.pause();
-      }, { threshold: 0.25 }).observe(video);
+
+    <section class="band plain">
+      <div class="text">
+        <h2>Limits of the model</h2>
+        <p>Black-Scholes rests on assumptions that real markets meet only in part:</p>
+        <ul>
+          <li><strong>Exercise only at maturity.</strong> For options that can be exercised earlier, use the <a href="/american-calculator.html">American options calculator</a>.</li>
+          <li><strong>A continuous dividend yield.</strong> For dividends of known amount and date, use the <a href="/discrete-div-calculator.html">discrete dividend calculator</a>.</li>
+          <li><strong>Constant volatility and interest rate.</strong> In the market, volatility changes over time, and options with different strikes imply different values.</li>
+          <li><strong>Prices that move without jumps.</strong> Sudden moves, as after an earnings report, are more frequent than the model expects.</li>
+          <li><strong>No trading costs.</strong> The model assumes that you can trade at any moment without fees.</li>
+        </ul>
+        <p>The result is a reference for study and comparison, not financial advice.</p>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="calculators">
+        <h2>All the calculators</h2>
+        <div class="calculator-groups">
+          {productGroups.map(group => (
+            <div>
+              <h3>{group.title}</h3>
+              <ul>
+                {group.products.map(({ slug, name }) => (
+                  <li>
+                    <a href={`/${slug}-calculator.html`}>{name}</a>
+                    <a href={`/${slug}.html`} class="guide" aria-label={`${name} guide`}>Guide</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="band plain">
+      <div class="text questions">
+        <h2>Frequently asked questions</h2>
+        {questions.map(({ question, answer }) => (
+          <Fragment>
+            <h3>{question}</h3>
+            <p>{answer}</p>
+          </Fragment>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    function calculateHome() {
+      const [S, K, T, rate, vol, div] = ['spot', 'strike', 'time', 'rate', 'vol', 'div'].map(number);
+      const valid = [S, K, T, vol].every(x => x > 0);
+      const { call, put } = Formulas.blackScholes({ S, K, T, r: (rate || 0) / 100, vol: vol / 100, q: (div || 0) / 100 });
+      const usable = valid && [call, put].every(option => Object.values(option).every(Number.isFinite));
+      const message = document.getElementById('message');
+      message.hidden = usable;
+      if (!usable) {
+        message.textContent = valid
+          ? 'These numbers are outside the range the model can handle. Please check them.'
+          : 'Please enter a spot price, strike, maturity and volatility greater than zero.';
+        document.querySelectorAll('#calculator .price, #calculator td').forEach(el => { el.textContent = '–'; });
+        return;
+      }
+      setText('callPrice', call.price.toFixed(4));
+      setText('putPrice', put.price.toFixed(4));
+      setGreeks('call', call);
+      setGreeks('put', put);
     }
   </script>
 </Base>

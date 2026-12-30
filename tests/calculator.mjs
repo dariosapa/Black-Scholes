@@ -7,7 +7,7 @@ const root = new URL('../dist/', import.meta.url);
 const shared = name => readFileSync(new URL(name, root), 'utf8');
 
 export function openCalculator(name) {
-  const file = `${name}-calculator.html`;
+  const file = name.endsWith('.html') ? name : `${name}-calculator.html`;
   const problems = [];
   const console = new VirtualConsole();
   console.on('jsdomError', error => problems.push(error.message));
