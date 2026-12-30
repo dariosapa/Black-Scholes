@@ -1,6 +1,6 @@
 # Tests
 
-Run by GitHub Actions on every pull request and on every change to `main`.
+The tests read the built site in `dist/`, so build it first. GitHub Actions runs them on every pull request and on every change to `main`.
 
 - `formulas.test.mjs` runs the real code of the calculators and compares prices and Greeks with
   independent values from `reference.mjs`. Errors already planned for a later step are marked as
@@ -12,6 +12,7 @@ Run by GitHub Actions on every pull request and on every change to `main`.
   charts and JavaScript errors.
 
 ```
+npm ci && npm run build
 cd tests
 npm ci
 npx playwright install

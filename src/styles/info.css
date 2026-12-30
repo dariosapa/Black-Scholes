@@ -1,0 +1,16 @@
+/* White card with the text of the information pages */
+main {
+  max-width: 720px;
+  background: var(--card-bg);
+  margin: 2rem auto 3rem;
+  padding: 1.5rem 2rem;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+main h1 { font-size: 1.75rem; color: var(--primary); margin-bottom: 1rem; text-align: center; }
+main h2 { font-size: 1.25rem; margin-top: 1.5rem; margin-bottom: 0.75rem; color: var(--primary); }
+main p, main li { font-size: 1rem; margin-bottom: 0.75rem; }
+main ul { padding-left: 1.5rem; margin-bottom: 1rem; }
+@media (max-width: 600px) {
+  main { padding: 1rem; margin: 1rem; width: auto; }
+}

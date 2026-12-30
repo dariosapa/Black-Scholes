@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const site = 'https://calculatorblackscholes.com/';
 const files = readdirSync(root).filter(f => f.endsWith('.html')).sort();
 const address = file => site + (file === 'index.html' ? '' : file);

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
-const pages = readdirSync(fileURLToPath(new URL('../', import.meta.url))).filter(f => f.endsWith('.html')).sort();
+const pages = readdirSync(fileURLToPath(new URL('../dist/', import.meta.url))).filter(f => f.endsWith('.html')).sort();
 
 const SIZES = {
   touch: [[320, 568], [360, 800], [390, 844], [430, 932], [844, 390], [768, 1024]],

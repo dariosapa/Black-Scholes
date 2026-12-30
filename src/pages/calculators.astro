@@ -1,0 +1,27 @@
+---
+import InfoPage from '../layouts/InfoPage.astro';
+import '../styles/calculator-list.css';
+import { productGroups } from '../data/products';
+
+const title = 'Option and Derivative Calculators – Full List';
+const description =
+  'All the calculators in one place: vanilla, American, index, currency, binary, gap, chooser and forward start options, futures, swaps, swaptions, CDS.';
+---
+<InfoPage title={title} description={description}>
+  <h1>Option and Derivative Calculators</h1>
+  <p>Choose a calculator. Each one shows the result, the calculation steps and, where they apply, the Greeks and a chart. Every calculator has a guide that explains the product.</p>
+  {productGroups.map(group => (
+    <Fragment>
+      <h2>{group.title}</h2>
+      <ul class="calculator-list">
+        {group.products.map(product => (
+          <li>
+            <a class="calculator-link" href={`/${product.slug}-calculator.html`}>{product.name}</a>
+            <p>{product.summary}</p>
+            <a class="guide-link" href={`/${product.slug}.html`} aria-label={`${product.name} guide`}>Read the guide</a>
+          </li>
+        ))}
+      </ul>
+    </Fragment>
+  ))}
+</InfoPage>

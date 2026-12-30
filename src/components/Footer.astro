@@ -1,0 +1,22 @@
+---
+const links = [
+  { href: '/about.html', text: 'About Us' },
+  { href: '/privacy.html', text: 'Privacy' },
+  { href: '/terms.html', text: 'Terms of Service' },
+  { href: '/cookie-policy.html', text: 'Cookie Policy' }
+];
+---
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-left">
+      <h3 class="footer-brand"><a href="/">Black &amp; Scholes Calculator</a></h3>
+      <p class="footer-text">© 2025 Black &amp; Scholes Calculator. All rights reserved.</p>
+      <p><a href="#" class="cookie-settings-link">Cookie Settings</a></p>
+    </div>
+    <div class="footer-right">
+      <ul>
+        {links.map(link => <li><a href={link.href}>{link.text}</a></li>)}
+      </ul>
+    </div>
+  </div>
+</footer>

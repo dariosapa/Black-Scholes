@@ -1,0 +1,15 @@
+---
+// A page of text: the shared shell with one white card.
+import Base from './Base.astro';
+import '../styles/info.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+---
+<Base {...Astro.props}>
+  <main>
+    <slot />
+  </main>
+</Base>

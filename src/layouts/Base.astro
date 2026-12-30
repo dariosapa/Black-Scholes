@@ -1,0 +1,31 @@
+---
+// Shell of every page: head, cookie banner, top bar and footer.
+// The order of the styles matters: common.css completes and overrides base.css.
+import '../styles/base.css';
+import '../styles/common.css';
+import CookieConsent from '../components/CookieConsent.astro';
+import Footer from '../components/Footer.astro';
+import Head from '../components/Head.astro';
+import Navbar from '../components/Navbar.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  fontWeights?: string;
+}
+const { title, description, fontWeights } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <Head title={title} description={description} fontWeights={fontWeights} />
+    <slot name="head" />
+  </head>
+  <body>
+    <CookieConsent />
+    <Navbar />
+    <slot />
+    <Footer />
+    <script is:inline src="/cookie-consent.js"></script>
+  </body>
+</html>

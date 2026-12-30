@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
-const root = new URL('../', import.meta.url);
+const root = new URL('../dist/', import.meta.url);
 const formulas = readFileSync(new URL('formulas.js', root), 'utf8');
 
 export function openCalculator(name) {
