@@ -2,7 +2,7 @@
 // main headings, sharing image, sitemap and links between pages.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
@@ -60,6 +60,13 @@ test('The text of the guides is in the page, without JavaScript', () => {
   }
 });
 
+test('No file is heavy enough to slow down a page', () => {
+  for (const file of readdirSync(root, { recursive: true, withFileTypes: true }).filter(f => f.isFile())) {
+    const size = statSync(`${file.parentPath}/${file.name}`).size;
+    assert.ok(size <= 500_000, `${file.name} weighs ${Math.round(size / 1000)} KB`);
+  }
+});
+
 test('The sitemap lists every page once', () => {
   const listed = [...readFileSync(root + 'sitemap.xml', 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
   assert.deepEqual(listed.sort(), files.map(address).sort());
@@ -68,7 +75,7 @@ test('The sitemap lists every page once', () => {
 test('Calculators take every formula from formulas.js', () => {
   for (const file of files.filter(f => f.endsWith('-calculator.html'))) {
     const html = readFileSync(root + file, 'utf8');
-    assert.ok(/<script src="\/?formulas\.js"><\/script>/.test(html), `${file} does not load formulas.js`);
+    assert.ok(/<script defer src="\/formulas\.js"><\/script>/.test(html), `${file} does not load formulas.js`);
     assert.ok(/\bFormulas\.\w+\(/.test(html), `${file} does not use the shared formulas`);
     assert.doesNotMatch(html, /function (normalCDF|normalPDF|blackScholes|\w*Greeks)\((?!\))[^)]*\bT\b|0\.2316419/, `${file} has its own formula`);
   }

@@ -6,10 +6,10 @@ The tests read the built site in `dist/`, so build it first. GitHub Actions runs
   independent values from `reference.mjs`. Errors already planned for a later step are marked as
   known: they are reported as TODO, and the test fails as soon as one is fixed, so that its mark is removed.
 - `site.test.mjs` checks titles, descriptions, addresses, headings, sharing image, sitemap and links, and
-  that calculators take every formula from `formulas.js`.
+  that calculators take every formula from `formulas.js` and that no file is too heavy.
 - `pages.spec.mjs` opens every page at every screen size in Chromium, Firefox and WebKit (the engine
   of Safari) and checks sideways scrolling, top bar, touch targets, field text, cookie banner, payoff
-  charts and JavaScript errors.
+  charts, JavaScript errors and requests to other servers.
 
 ```
 npm ci && npm run build
