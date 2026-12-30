@@ -1,0 +1,77 @@
+---
+import InfoPage from '../layouts/InfoPage.astro';
+import '../styles/cookie-table.css';
+
+const title = 'Cookie Policy – Black-Scholes Calculator';
+const description =
+  'Which cookies the Black-Scholes Calculator site uses, what they are for, and how to change your choices.';
+---
+<InfoPage title={title} description={description}>
+  <h1>Cookie Policy</h1>
+  <p>This Cookie Policy is separate from our <a href="/privacy.html">Privacy Policy</a>. For full details, please refer to the Privacy Policy or contact our DPO at <a href="mailto:postmaster@calculatorblackscholes.com">
+    postmaster@calculatorblackscholes.com</a>.</p>
+  <p><strong>Last updated:</strong> April 17, 2025</p>
+  <p><strong>Data Controller:</strong> Black & Scholes Calculator</p>
+  <p><strong>Contact:</strong> <a href="mailto:postmaster@calculatorblackscholes.com">
+    postmaster@calculatorblackscholes.com</a></p>
+  <h2>1. Transparency and user information</h2>
+  <ul>
+    <li><strong>Necessary cookies:</strong> Art. 6(1)(f) GDPR</li>
+    <li><strong>All other cookies:</strong> Art. 6(1)(a) GDPR</li>
+  </ul>
+  <h2>2. Types of cookies we use</h2>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th><th>Purpose</th><th>Provider</th><th>Name &amp; Lifetime</th><th>Legal Basis</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="Type">Necessary</td>
+          <td data-label="Purpose">Core functionality (banner, security)</td>
+          <td data-label="Provider">Black & Scholes Calculator</td>
+          <td data-label="Name &amp; Lifetime"><strong>cookie_consent</strong>: 1 year</td>
+          <td data-label="Legal Basis">Art. 6(1)(f) GDPR</td>
+        </tr>
+        <tr>
+          <td data-label="Type">Preferences</td>
+          <td data-label="Purpose">Remember user settings</td>
+          <td data-label="Provider">Black & Scholes Calculator</td>
+          <td data-label="Name &amp; Lifetime"><strong>lang</strong>: 1 year;<br><strong>theme</strong>: 1 year</td>
+          <td data-label="Legal Basis">Art. 6(1)(a) GDPR</td>
+        </tr>
+        <tr>
+          <td data-label="Type">Statistics</td>
+          <td data-label="Purpose">Traffic & usage data</td>
+          <td data-label="Provider"><a href="https://policies.google.com/privacy" target="_blank">Google Analytics</a></td>
+          <td data-label="Name &amp; Lifetime"><strong>_ga</strong>: 2 years;<br><strong>_gid</strong>: 24h;<br><strong>_gat</strong>: 1m</td>
+          <td data-label="Legal Basis">Art. 6(1)(a) GDPR</td>
+        </tr>
+        <tr>
+          <td data-label="Type">Marketing</td>
+          <td data-label="Purpose">Ad tracking & personalization</td>
+          <td data-label="Provider"><a href="https://www.facebook.com/policies/cookies/" target="_blank">Facebook</a>, <a href="https://policies.google.com/privacy#ads" target="_blank">Google Ads</a></td>
+          <td data-label="Name &amp; Lifetime"><strong>_gcl_au</strong>: 3m;<br><strong>IDE</strong>: 13m;<br><strong>fr</strong>: 3m</td>
+          <td data-label="Legal Basis">Art. 6(1)(a) GDPR</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2>3. Google Analytics</h2>
+  <p>We load GA4 <em>only</em> if you have given consent for statistics cookies. IP anonymization is enabled. See <a href="https://policies.google.com/privacy" target="_blank">Google Privacy Policy</a> and <a href="https://commission.europa.eu/system/files/2021-06/standard_contractual_clauses_annex_ii.pdf" target="_blank">Standard Contractual Clauses</a> for data transfers.</p>
+  <h2>4. Obtaining free, specific and informed consent</h2>
+  <p>We block all non-essential cookies until you make a choice. Use the banner or open <a href="#" class="cookie-settings-link">Cookie Settings</a> anytime.</p>
+  <h2>5. Managing and revoking consent</h2>
+  <p>Click <a href="#" class="cookie-settings-link">Cookie Settings</a> in the footer or via your browser to change your preferences.</p>
+  <h2>6. Consent logging (client & server)</h2>
+  <p>We store your choices in a cookie <code>cookie_consent</code> for 1 year with <code>Secure</code> and <code>SameSite=Lax</code> and <code>domain=yourdomain.com</code>. We also POST to <code>/api/log-consent</code> recording timestamp, IP, and selections.</p>
+  <h2>7. Accessibility</h2>
+  <p>The modal uses <code>role="dialog"</code>, <code>aria-live="polite"</code>, <code>aria-modal="true"</code>, and <code>aria-labelledby="cookie-modal-title"</code>. Focus trapping keeps keyboard navigation inside.</p>
+  <h2>8. Changes to this Policy</h2>
+  <p>We update the “Last updated” date when we make changes.</p>
+  <h2>9. Further information</h2>
+  <p>See our <a href="/privacy.html">Privacy Policy</a> or contact our DPO at <a href="mailto:postmaster@calculatorblackscholes.com">
+    postmaster@calculatorblackscholes.com</a>.</p>
+</InfoPage>

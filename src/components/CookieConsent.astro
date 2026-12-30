@@ -1,0 +1,28 @@
+---
+// Banner of the first visit and settings window. Their behaviour is in public/cookie-consent.js.
+---
+<div id="cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookie consent banner">
+  <p>
+    We use cookies to remember your settings, analyze traffic, and provide personalized ads.
+    Please select your preferences or read our
+    <a href="/cookie-policy.html" class="cookie-policy-link" target="_blank" rel="noopener">Cookie Policy</a>.
+  </p>
+  <div>
+    <button id="accept-all">Accept All</button>
+    <button id="decline-all">Decline All</button>
+    <button id="cookie-settings">Settings</button>
+  </div>
+</div>
+
+<div id="cookie-modal" class="cookie-modal" role="dialog" aria-modal="true" aria-labelledby="cookie-modal-title">
+  <div class="cookie-modal-content">
+    <h2 id="cookie-modal-title">Cookie Preferences</h2>
+    <form id="cookie-form">
+      <label><input type="checkbox" id="toggle-preferences"> Preferences Cookies</label>
+      <label><input type="checkbox" id="toggle-statistics"> Statistics Cookies</label>
+      <label><input type="checkbox" id="toggle-marketing"> Marketing Cookies</label>
+      <button type="button" id="save-settings">Save Settings</button>
+    </form>
+    <button id="close-modal">Close</button>
+  </div>
+</div>

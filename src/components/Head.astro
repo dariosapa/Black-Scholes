@@ -1,0 +1,38 @@
+---
+// Everything search engines, social networks and browsers read about a page.
+interface Props {
+  title: string;
+  description: string;
+  fontWeights?: string;
+}
+const { title, description, fontWeights = '400;600;700' } = Astro.props;
+// The home page is "/", the other pages keep .html in their address
+const path = Astro.url.pathname.replace(/^\/(index(\.html)?)?$/, '/');
+const url = new URL(path === '/' || path.endsWith('.html') ? path : `${path}.html`, Astro.site).href;
+const image = new URL('/og-image.png', Astro.site).href;
+---
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={url} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="CalculatorBlackScholes.com" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={url} />
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Black-Scholes Calculator: option prices, Greeks and payoff charts" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+<link rel="icon" href="/favicon.png" />
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content="#004d00" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href={`https://fonts.googleapis.com/css2?family=Inter:wght@${fontWeights}&display=swap`} rel="stylesheet" />
