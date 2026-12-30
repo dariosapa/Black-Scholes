@@ -1,0 +1,42 @@
+---
+// Menu that opens another calculator.
+interface Props {
+  current: string;
+}
+const { current } = Astro.props;
+const options = [
+  ['theory', 'Vanilla Options'],
+  ['futures', 'Futures & Forwards'],
+  ['futures-options', 'Options on Futures/Forwards'],
+  ['discrete-div', 'Options with Discrete Dividends'],
+  ['american', 'American Options'],
+  ['index-options', 'Index Options'],
+  ['currency', 'Currency Options'],
+  ['swap', 'Interest Rate Swaps'],
+  ['swaption', 'Swaptions'],
+  ['cds', 'Credit Default Swaps'],
+  ['gap-options', 'Gap Options'],
+  ['binary', 'Binary Options'],
+  ['chooser-options', 'Chooser Options'],
+  ['straddle', 'Straddle Strategy'],
+  ['forward-start-options', 'Forward Start Options']
+];
+---
+<div class="calculator-selector">
+  <select id="derivativeType" aria-label="Choose a calculator">
+    <option value="">Select a derivative...</option>
+    {options.map(([slug, name]) => <option value={slug} selected={slug === current}>{name}</option>)}
+  </select>
+</div>
+<script is:inline>
+  (function () {
+    const menu = document.getElementById('derivativeType');
+    menu.addEventListener('change', () => {
+      if (menu.value) window.location.href = `/${menu.value}-calculator.html`;
+    });
+    // Coming back with the browser's Back button, show the calculator of this page again
+    window.addEventListener('pageshow', () => {
+      menu.value = menu.querySelector('option[selected]').value;
+    });
+  })();
+</script>

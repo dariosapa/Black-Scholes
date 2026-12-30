@@ -1,0 +1,120 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'futures-options',
+  title: 'Futures Options Calculator – Black-76 Price & Greeks',
+  description:
+    'Price options on futures and forwards with the Black-76 model. See call and put prices, Greeks, calculation steps and payoff charts. Free.',
+  heading: 'Futures Options Calculator',
+  guide: 'options on futures and forwards',
+  about:
+    'Calculate call and put option prices on futures and forwards using the Black-Scholes formula. Includes Greeks and payoff charts.'
+};
+const fields = [
+  { id: 'foSpot', label: 'Spot Price', step: '0.0001' },
+  { id: 'foStrike', label: 'Strike Price', step: '0.0001' },
+  { id: 'foTime', label: 'Maturity (years)' },
+  { id: 'foRate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'foVol', label: 'Volatility (%)' },
+  { id: 'foDiv', label: 'Dividend Yield (%)', signed: true }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateFuturesOptions()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'foCallPrice', title: 'Call Option' }, { id: 'foPutPrice', title: 'Put Option' }]}
+    sections={[{ id: 'foCalculations', name: 'Calculations' }, { id: 'foGreeks', name: 'Greeks' }, { id: 'foGraph', name: 'Graph' }]}
+  />
+  <Calculations id="foCalculations" content="foCalculationsContent" />
+  <Greeks
+    id="foGreeks"
+    content="foGreeksContent"
+    columns={[{ title: 'Call Greeks', prefix: 'foCall' }, { title: 'Put Greeks', prefix: 'foPut' }]}
+    units="Delta per 1 of the futures price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. Theta and rho keep the futures price fixed."
+  />
+  <PayoffCharts id="foGraph" />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'foGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateFuturesOptions() {
+      try {
+        const S     = number('foSpot');
+        const K     = number('foStrike');
+        const T     = number('foTime');
+        const r     = (number('foRate') || 0) / 100;
+        const sigma = (number('foVol') || 0) / 100;
+        const q     = (number('foDiv') || 0) / 100;
+
+        if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
+          throw new Error("Please enter valid values (all > 0)");
+        }
+
+        const F = Formulas.futuresPrice({ S, T, r, q });
+        const { d1, d2, call, put } = Formulas.black76({ F, K, T, r, vol: sigma });
+        const { price: callPrice, delta: callDelta, theta: callTheta, rho: callRho, gamma, vega } = call;
+        const { price: putPrice, delta: putDelta, theta: putTheta, rho: putRho } = put;
+
+        // Output prices
+        setText('foCallPrice', callPrice.toFixed(4));
+        setText('foPutPrice',  putPrice.toFixed(4));
+
+        // Output Greeks
+        setText('foCallDelta', callDelta.toFixed(4));
+        setText('foPutDelta',  putDelta.toFixed(4));
+        setText('foCallGamma', gamma.toFixed(4));
+        setText('foPutGamma',  gamma.toFixed(4));
+        setText('foCallVega',  vega.toFixed(4));
+        setText('foPutVega',   vega.toFixed(4));
+        setText('foCallTheta', callTheta.toFixed(4));
+        setText('foPutTheta',  putTheta.toFixed(4));
+        setText('foCallRho',   callRho.toFixed(4));
+        setText('foPutRho',    putRho.toFixed(4));
+
+        const calcSteps = `
+          <h4>Step 1: Forward Price</h4>
+          <p><strong>F</strong> = S × e<sup>(r − q)T</sup> = ${F.toFixed(4)}</p>
+
+          <h4>Step 2: d1 and d2</h4>
+          <p><strong>d1</strong> = [ln(F/K) + ½σ²T] / (σ√T) = ${d1.toFixed(4)}</p>
+          <p><strong>d2</strong> = d1 − σ√T = ${d2.toFixed(4)}</p>
+
+          <h4>Step 3: Option Prices</h4>
+          <p><strong>Call</strong> = e<sup>−rT</sup>[ F·N(d1) − K·N(d2) ] = ${callPrice.toFixed(4)}</p>
+          <p><strong>Put</strong> = e<sup>−rT</sup>[ K·N(−d2) − F·N(−d1) ] = ${putPrice.toFixed(4)}</p>
+        `;
+        setHTML('foCalculationsContent', calcSteps);
+
+        const greekSteps = `
+          <p><strong>Δ Call</strong> = e<sup>−rT</sup>·N(d1) = ${callDelta.toFixed(4)}</p>
+          <p><strong>Δ Put</strong> = e<sup>−rT</sup>·[N(d1) − 1] = ${putDelta.toFixed(4)}</p>
+          <p><strong>Γ</strong> = e<sup>−rT</sup>·N′(d1)/(F·σ·√T) = ${gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = e<sup>−rT</sup>·F·√T·N′(d1)·0.01 = ${vega.toFixed(4)}</p>
+          <p><strong>θ Call</strong> = −[F·σ·N′(d1)·e<sup>−rT</sup> / (2√T)] + r·Call = ${callTheta.toFixed(4)}</p>
+          <p><strong>θ Put</strong> = −[F·σ·N′(d1)·e<sup>−rT</sup> / (2√T)] + r·Put = ${putTheta.toFixed(4)}</p>
+          <p><strong>ρ Call</strong> = −T·Call·0.01 = ${callRho.toFixed(4)}</p>
+          <p><strong>ρ Put</strong> = −T·Put·0.01 = ${putRho.toFixed(4)}</p>
+        `;
+        setHTML('foGreeksContent', greekSteps);
+
+        payoffs = callAndPutPayoffs({
+          center: F, strike: K, call: callPrice, put: putPrice, prefix: 'Futures', xTitle: 'Futures Price at Expiry'
+        });
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+  </script>
+</CalculatorPage>

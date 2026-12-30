@@ -1,0 +1,27 @@
+---
+// The one component for the charts of the calculators. The page's script fills it with
+// showPayoffCharts(id, charts), from public/charts.js.
+interface Props {
+  id: string;
+  count?: number;
+  note?: string;
+}
+const {
+  id, count = 2,
+  note = 'Profit or loss if the option is held to expiry, after the premium. The dashed line marks the strike.'
+} = Astro.props;
+---
+<div id={id} class="graph-container" style="display:none;">
+  <p class="empty-note charts-empty"></p>
+  <div class="charts-content" hidden>
+    <div class:list={['charts-grid', { single: count === 1 }]}>
+      {Array.from({ length: count }, (_, i) => (
+        <div class="chart-card">
+          <div class="chart-wrapper"><canvas id={`${id}${i + 1}`} role="img"></canvas></div>
+          <p class="chart-summary"></p>
+        </div>
+      ))}
+    </div>
+    <p class="chart-note">{note} Tap or hover over a chart to read the values.</p>
+  </div>
+</div>

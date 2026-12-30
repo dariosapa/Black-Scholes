@@ -308,6 +308,39 @@ for (const frequency of [1, 4]) {
   })] });
 }
 
+// ---------- Payoff charts ----------
+// Profit of the long position at expiry, from the definition of each contract and the price shown on the page.
+
+const callProfit = (x, K, premium) => (x > K ? x - K : 0) - premium;
+const putProfit = (x, K, premium) => (x < K ? K - x : 0) - premium;
+
+for (const [name, run, fields, prices, profits] of [
+  ['theory', 'calculatePrices', ['spot', 'strike', 'time', 'rate', 'vol', 'div'], ['callPrice', 'putPrice'], [callProfit, putProfit]],
+  ['index-options', 'calculateIndexOptions', ['iSpot', 'iStrike', 'iTime', 'iRate', 'iVol', 'iDiv'], ['iCallPrice', 'iPutPrice'], [callProfit, putProfit]],
+  ['currency', 'calculateCurrencyPrices', ['cSpot', 'cStrike', 'cTime', 'cRate', 'cVol', 'fcRate'], ['cCallPrice', 'cPutPrice'], [callProfit, putProfit]],
+  ['futures-options', 'calculateFuturesOptions', ['foSpot', 'foStrike', 'foTime', 'foRate', 'foVol', 'foDiv'], ['foCallPrice', 'foPutPrice'], [callProfit, putProfit]],
+  ['discrete-div', 'calculateDiscreteDividendOptions', ['dSpot', 'dStrike', 'dTime', 'dRate', 'dVol'], ['dCallPrice', 'dPutPrice'], [callProfit, putProfit]],
+  ['american', 'calculateAmericanOptions', ['aSpot', 'aStrike', 'aTime', 'aRate', 'aVol'], ['aCallPrice', 'aPutPrice'], [callProfit, putProfit]],
+  ['straddle', 'calculateStraddle', ['straddle-spot', 'straddle-strike', 'straddle-time', 'straddle-rate', 'straddle-vol'], ['straddle-long-price'],
+    [(x, K, premium) => Math.abs(x - K) - premium]],
+  // both charts store the profit of the buyer: the second one is drawn with the opposite sign
+  ['futures', 'calculateFuture', ['future-spot', null, 'future-time', 'future-rate', null, 'future-carry'], ['future-price', 'future-price'],
+    [(x, K, price) => x - price, (x, K, price) => x - price]]
+]) {
+  test(`${name}: payoff charts`, () => {
+    const page = openCalculator(name);
+    page.set(Object.fromEntries(fields.map((id, i) => [id, [100, 93, 0.75, 5, 25, 2][i]]).filter(([id]) => id)));
+    page.run(run);
+    const charts = page.window.eval('payoffs');
+    assert.equal(charts.length, profits.length);
+    charts.forEach((chart, i) => {
+      const price = page.read(prices[i]);
+      assert.ok(chart.grid.values.includes(chart.mark), 'the dashed line is a point of the chart');
+      for (const x of chart.grid.values) assert.ok(Math.abs(chart.payoff(x) - profits[i](x, 93, price)) < 1e-4, `payoff at ${x}`);
+    });
+  });
+}
+
 // ---------- Inputs the calculators must refuse ----------
 
 for (const [name, values, run, message] of [

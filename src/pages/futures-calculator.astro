@@ -1,0 +1,84 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'futures',
+  title: 'Futures Calculator – Fair Price & Payoff Charts',
+  description:
+    'Find the fair price of a futures or forward contract from spot price, interest rate and dividend yield. See the steps and long and short payoffs.',
+  heading: 'Futures and Forwards Calculator',
+  guide: 'futures and forwards',
+  about:
+    'Compute futures prices and visualize profit/loss using the cost of carry model. Includes payoff graphs for long and short futures contracts.'
+};
+const fields = [
+  { id: 'future-spot', label: 'Spot Price', step: '0.0001' },
+  { id: 'future-rate', label: 'Risk-Free Rate (%)', step: '0.0001', signed: true },
+  { id: 'future-time', label: 'Maturity (years)', step: '0.0001' },
+  { id: 'future-carry', label: 'Dividend Yield (%)', step: '0.0001', signed: true }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateFuture()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'future-price', title: 'Futures Price' }]}
+    sections={[{ id: 'futureCalculations', name: 'Calculations' }, { id: 'futureGraph', name: 'Graph' }]}
+  />
+  <Calculations id="futureCalculations" content="futureCalculationsContent" />
+  <PayoffCharts
+    id="futureGraph"
+    note="Profit or loss if the contract is held to maturity. The dashed line marks the futures price agreed today."
+  />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'futureGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateFuture() {
+      try {
+        const S = number('future-spot') || 0;
+        const r = (number('future-rate') || 0) / 100;
+        const T = number('future-time') || 0;
+        const q = (number('future-carry') || 0) / 100;
+        if (S <= 0 || T <= 0) {
+          throw new Error("Please enter a spot price and a maturity greater than zero.");
+        }
+        const exponent = (r - q) * T;
+        const futurePrice = Formulas.futuresPrice({ S, T, r, q });
+        const steps = `
+          <p><strong>Formula</strong>: F = S × e<sup>(r - q) × T</sup></p>
+          <p><strong>S</strong> = ${S.toFixed(4)}</p>
+          <p><strong>r</strong> = ${r.toFixed(4)}</p>
+          <p><strong>q</strong> = ${q.toFixed(4)}</p>
+          <p><strong>T</strong> = ${T.toFixed(4)}</p>
+          <p><strong>Exponent</strong>: (${r.toFixed(4)} - ${q.toFixed(4)}) × ${T.toFixed(4)} = ${exponent.toFixed(4)}</p>
+          <p><strong>Final Step</strong>: ${S.toFixed(4)} × e<sup>${exponent.toFixed(4)}</sup> = ${futurePrice.toFixed(4)}</p>
+        `;
+        setText('future-price', futurePrice.toFixed(4));
+        setHTML('futureCalculationsContent', steps);
+        const grid = payoffGrid(S, [futurePrice]);
+        payoffs = ['Long', 'Short'].map(side => ({
+          title: `${side} Future Payoff`,
+          name: 'Future',
+          sides: [side],
+          summary: `Futures price ${futurePrice.toFixed(2)}`,
+          xTitle: 'Spot Price at Maturity',
+          grid,
+          mark: futurePrice,
+          payoff: x => x - futurePrice
+        }));
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+  </script>
+</CalculatorPage>

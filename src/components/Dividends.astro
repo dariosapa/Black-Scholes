@@ -1,0 +1,28 @@
+---
+// Rows for dividends of known amount and date.
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+---
+<div id={id} class="dividends"></div>
+<template id="dividendRow">
+  <div class="dividend-row">
+    <div class="input-group">
+      <label>Dividend Amount</label>
+      <input type="number" inputmode="decimal" aria-label="Dividend Amount" class="dividend-amount" step="0.01" />
+    </div>
+    <div class="input-group">
+      <label>Years to Dividend</label>
+      <input type="number" inputmode="decimal" aria-label="Years to Dividend" class="dividend-time" step="0.01" />
+    </div>
+    <button class="remove-dividend" aria-label="Remove dividend" onclick="this.parentElement.remove()">×</button>
+  </div>
+</template>
+<button class="calculate-btn secondary" onclick="addDividendRow()">Add Dividend</button>
+<script is:inline define:vars={{ id }}>
+  window.addDividendRow = () => {
+    document.getElementById(id).append(document.getElementById('dividendRow').content.cloneNode(true));
+  };
+  addDividendRow();
+</script>

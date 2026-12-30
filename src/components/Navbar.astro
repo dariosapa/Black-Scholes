@@ -1,9 +1,21 @@
+---
+import CalculatorMenu from './CalculatorMenu.astro';
+
+// The calculator pages have a menu in the middle and a link to the home page
+interface Props {
+  calculator?: string;
+}
+const { calculator } = Astro.props;
+---
 <nav class="navbar">
   <div class="navbar-left">
     <a href="/" class="brand">Black &amp; Scholes Calculator</a>
   </div>
+  {calculator && <div class="navbar-center"><CalculatorMenu current={calculator} /></div>}
   <div class="navbar-right">
-    <a href="/calculators.html" class="nav-link">Calculators</a>
+    {calculator
+      ? <a href="/" class="nav-link">Home</a>
+      : <a href="/calculators.html" class="nav-link">Calculators</a>}
     <a href="/theory.html" class="nav-link">Theory</a>
   </div>
 </nav>

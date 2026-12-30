@@ -1,0 +1,133 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'index-options',
+  title: 'Index Options Calculator – Black-Scholes with Dividend Yield',
+  description:
+    'Price index calls and puts with Black-Scholes and a dividend yield. See the Greeks, the calculation steps and the payoff charts. Free.',
+  heading: 'Index Options Calculator',
+  guide: 'index options',
+  about:
+    'An online calculator for pricing index options with dividend yield using the Black-Scholes formula. Includes Greeks and graphical payoff visualization.'
+};
+const fields = [
+  { id: 'iSpot', label: 'Spot Price', step: '0.0001' },
+  { id: 'iStrike', label: 'Strike Price', step: '0.0001' },
+  { id: 'iTime', label: 'Maturity (years)' },
+  { id: 'iRate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'iVol', label: 'Volatility (%)' },
+  { id: 'iDiv', label: 'Dividend Yield (%)', signed: true }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateIndexOptions()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'iCallPrice', title: 'Call Option' }, { id: 'iPutPrice', title: 'Put Option' }]}
+    sections={[{ id: 'indexCalculations', name: 'Calculations' }, { id: 'indexGreeks', name: 'Greeks' }, { id: 'indexGraph', name: 'Graph' }]}
+  />
+  <Calculations id="indexCalculations" content="indexCalculationsContent" />
+  <Greeks
+    id="indexGreeks"
+    content="indexGreeksCalculationsContent"
+    columns={[{ title: 'Call Greeks', prefix: 'iCall' }, { title: 'Put Greeks', prefix: 'iPut' }]}
+  />
+  <PayoffCharts id="indexGraph" />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'indexGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateIndexOptions() {
+      try {
+        // 1. Read inputs and validate
+        const S     = number('iSpot');
+        const K     = number('iStrike');
+        const T     = number('iTime');
+        const r     = (number('iRate') || 0) / 100;
+        const sigma = (number('iVol') || 0) / 100;
+        const q     = (number('iDiv') || 0) / 100;
+
+        if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
+          throw new Error("Please enter all values > 0 for S, K, T and σ.");
+        }
+
+        // 2. Compute d1 and d2
+        //    d1 = [ ln(S/K) + (r − q + ½σ²) T ] ÷ (σ √T)
+        //    d2 = d1 − σ √T
+        const { d1, d2, call: callOption, put: putOption } = Formulas.blackScholes({ S, K, T, r, vol: sigma, q });
+        const call = callOption.price;
+        const put  = putOption.price;
+
+        // 4. Display numeric prices
+        setText('iCallPrice', call.toFixed(4));
+        setText('iPutPrice',  put.toFixed(4));
+
+        // 5. Build “Calculations” HTML
+        const steps = `
+          <h4>Step 1: Compute d1 and d2</h4>
+          <p><strong>d1</strong> = [ ln(S/K) + (r − q + ½σ²)×T ] ÷ (σ√T)</p>
+          <p>= [ ln(${S.toFixed(4)}/${K.toFixed(4)}) 
+              + (${r.toFixed(4)} − ${q.toFixed(4)} + ½×${sigma.toFixed(4)}²)×${T.toFixed(4)} ]
+            ÷ (${sigma.toFixed(4)}×√${T.toFixed(4)})
+            = ${d1.toFixed(4)}</p>
+          <p><strong>d2</strong> = d1 − σ√T
+            = ${d1.toFixed(4)} − ${sigma.toFixed(4)}×√${T.toFixed(4)}
+            = ${d2.toFixed(4)}</p>
+
+          <h4>Step 2: Call & Put Prices</h4>
+          <p><strong>Call</strong> = S e<sup>−qT</sup> N(d1) − K e<sup>−rT</sup> N(d2)</p>
+          <p>= ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(${d1.toFixed(4)}) 
+            − ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
+            = ${call.toFixed(4)}</p>
+          <p><strong>Put</strong> = K e<sup>−rT</sup> N(−d2) − S e<sup>−qT</sup> N(−d1)</p>
+          <p>= ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
+            − ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(−${d1.toFixed(4)})
+            = ${put.toFixed(4)}</p>
+        `;
+        setHTML('indexCalculationsContent', steps);
+
+        // 7. Display numeric Greeks
+        setText('iCallDelta', callOption.delta.toFixed(4));
+        setText('iCallGamma', callOption.gamma.toFixed(4));
+        setText('iCallVega',  callOption.vega.toFixed(4));
+        setText('iCallTheta', callOption.theta.toFixed(4));
+        setText('iCallRho',   callOption.rho.toFixed(4));
+
+        setText('iPutDelta', putOption.delta.toFixed(4));
+        setText('iPutGamma', callOption.gamma.toFixed(4));
+        setText('iPutVega',  callOption.vega.toFixed(4));
+        setText('iPutTheta', putOption.theta.toFixed(4));
+        setText('iPutRho',   putOption.rho.toFixed(4));
+
+        // 8. Build “Greeks” HTML
+        const greekSteps = `
+          <h4>Greeks for Call & Put</h4>
+          <p><strong>Δ Call</strong> = e<sup>−qT</sup> N(d1) = ${callOption.delta.toFixed(4)}</p>
+          <p><strong>Δ Put</strong>  = e<sup>−qT</sup>[N(d1)−1] = ${putOption.delta.toFixed(4)}</p>
+          <p><strong>Γ</strong>     = e<sup>−qT</sup> N′(d1)/(Sσ√T) = ${callOption.gamma.toFixed(4)}</p>
+          <p><strong>ν</strong>     = S e<sup>−qT</sup> √T N′(d1)×0.01 = ${callOption.vega.toFixed(4)}</p>
+          <p><strong>θ Call</strong> = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) + qS e<sup>−qT</sup> N(d1) = ${callOption.theta.toFixed(4)}</p>
+          <p><strong>θ Put</strong>  = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) − qS e<sup>−qT</sup> N(−d1) = ${putOption.theta.toFixed(4)}</p>
+          <p><strong>ρ Call</strong> = K T e<sup>−rT</sup> N(d2)×0.01 = ${callOption.rho.toFixed(4)}</p>
+          <p><strong>ρ Put</strong>  = −K T e<sup>−rT</sup> N(−d2)×0.01 = ${putOption.rho.toFixed(4)}</p>
+        `;
+        setHTML('indexGreeksCalculationsContent', greekSteps);
+
+        payoffs = callAndPutPayoffs({ center: S, strike: K, call, put, prefix: 'Index' });
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+  </script>
+</CalculatorPage>

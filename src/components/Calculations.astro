@@ -1,0 +1,12 @@
+---
+// Section with the calculation steps, written by the script of the page.
+interface Props {
+  id: string;
+  content: string;
+}
+const { id, content } = Astro.props;
+---
+<div id={id} class="calculations" style="display:none;">
+  <h3>📝 Calculations:</h3>
+  <div id={content}><p class="empty-note">Calculate a price to see the steps.</p></div>
+</div>

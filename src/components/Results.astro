@@ -1,0 +1,21 @@
+---
+// Main results and buttons that open the sections with the details.
+interface Props {
+  cards: { id: string; title: string }[];
+  sections: { id: string; name: string }[];
+}
+const { cards, sections } = Astro.props;
+---
+<div class="results">
+  {cards.map(({ id, title }) => (
+    <div class="result-card">
+      <h3>{title}</h3>
+      <div class="price" id={id}>0.0000</div>
+    </div>
+  ))}
+</div>
+<div class={`toggle-buttons-${sections.length}`}>
+  {sections.map(({ id, name }) => (
+    <button class="toggle-btn" aria-expanded="false" aria-controls={id} onclick="toggleSection(this.getAttribute('aria-controls'), this)">Show {name}</button>
+  ))}
+</div>

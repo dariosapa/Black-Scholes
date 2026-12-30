@@ -1,0 +1,4 @@
+/* Pages of text and home page: no default margins, links in the colour of the site */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }

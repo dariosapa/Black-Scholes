@@ -1,0 +1,136 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'currency',
+  title: 'Currency Options Calculator – FX Price & Greeks',
+  description:
+    'Price FX calls and puts with the Garman-Kohlhagen model, using domestic and foreign interest rates. See Greeks, steps and payoff charts.',
+  heading: 'Currency Options Calculator',
+  guide: 'currency options',
+  about:
+    'FX options calculator using the Black-Scholes-Garman-Kohlhagen model. Calculates currency call and put prices, Greeks, and payoff charts with foreign/domestic interest rates.'
+};
+const fields = [
+  { id: 'cSpot', label: 'Spot Price', step: '0.0001' },
+  { id: 'cStrike', label: 'Strike Price', step: '0.0001' },
+  { id: 'cTime', label: 'Maturity (years)' },
+  { id: 'cRate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'cVol', label: 'Volatility (%)' },
+  { id: 'fcRate', label: 'Foreign Currency Rate (%)', signed: true }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateCurrencyPrices()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'cCallPrice', title: 'Call Option' }, { id: 'cPutPrice', title: 'Put Option' }]}
+    sections={[{ id: 'currencyCalculations', name: 'Calculations' }, { id: 'currencyGreeks', name: 'Greeks' }, { id: 'currencyGraph', name: 'Graph' }]}
+  />
+  <Calculations id="currencyCalculations" content="currencyCalculationsContent" />
+  <Greeks
+    id="currencyGreeks"
+    content="currencyGreeksCalculationsContent"
+    columns={[{ title: 'Call Greeks', prefix: 'cCall' }, { title: 'Put Greeks', prefix: 'cPut' }]}
+    units="Delta per 1 of the exchange rate, gamma per 1 squared, vega and rho (domestic rate) per 1 percentage point, theta per year."
+  />
+  <PayoffCharts id="currencyGraph" />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'currencyGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateCurrencyPrices() {
+      try {
+        // 1. Read inputs and validate
+        const S     = number('cSpot');
+        const K     = number('cStrike');
+        const T     = number('cTime');
+        const r     = (number('cRate') || 0) / 100;  // domestic rate
+        const rf    = (number('fcRate') || 0) / 100;  // foreign rate
+        const sigma = (number('cVol') || 0) / 100;  // volatility
+
+        if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
+          throw new Error("Please enter all values (S, K, T, σ) greater than zero");
+        }
+
+        // 2. Compute d1 and d2
+        // The foreign rate plays the role of the dividend yield (Garman-Kohlhagen)
+        const { d1, d2, call: callOption, put: putOption } = Formulas.blackScholes({ S, K, T, r, vol: sigma, q: rf });
+        const call = callOption.price;
+        const put  = putOption.price;
+        const { delta: callDelta, theta: callTheta, rho: callRho, gamma, vega } = callOption;
+        const { delta: putDelta, theta: putTheta, rho: putRho } = putOption;
+
+        // 5. Render numeric prices
+        setText('cCallPrice', call.toFixed(4));
+        setText('cPutPrice',  put.toFixed(4));
+
+        // 6. Build “Calculations” HTML
+        const steps = `
+          <h4>Step 1: Compute d1 and d2</h4>
+          <p><strong>d1</strong> = [ ln(S/K) + (r − r<sub>f</sub> + ½σ²)×T ] ÷ (σ√T)</p>
+          <p>= [ ln(${S.toFixed(4)}/${K.toFixed(4)}) 
+              + (${r.toFixed(4)} − ${rf.toFixed(4)} + ½×${sigma.toFixed(4)}²)×${T.toFixed(4)} ]
+            ÷ (${sigma.toFixed(4)}×√${T.toFixed(4)})
+            = ${d1.toFixed(4)}</p>
+          <p><strong>d2</strong> = d1 − σ√T
+            = ${d1.toFixed(4)} − ${sigma.toFixed(4)}×√${T.toFixed(4)}
+            = ${d2.toFixed(4)}</p>
+
+          <h4>Step 2: Call & Put Prices</h4>
+          <p><strong>Call</strong> = S e<sup>−r<sub>f</sub>T</sup>N(d1) − K e<sup>−rT</sup>N(d2)</p>
+          <p>= ${S.toFixed(4)}×e<sup>−${(rf*T).toFixed(4)}</sup>×N(${d1.toFixed(4)}) 
+            − ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
+            = ${call.toFixed(4)}</p>
+          <p><strong>Put</strong> = K e<sup>−rT</sup>N(−d2) − S e<sup>−r<sub>f</sub>T</sup>N(−d1)</p>
+          <p>= ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
+            − ${S.toFixed(4)}×e<sup>−${(rf*T).toFixed(4)}</sup>×N(−${d1.toFixed(4)})
+            = ${put.toFixed(4)}</p>
+        `;
+        setHTML('currencyCalculationsContent', steps);
+
+        // 7. Render numeric Greeks
+        setText('cCallDelta', callDelta.toFixed(4));
+        setText('cCallGamma', gamma.toFixed(4));
+        setText('cCallVega',  vega.toFixed(4));
+        setText('cCallTheta', callTheta.toFixed(4));
+        setText('cCallRho',   callRho.toFixed(4));
+
+        setText('cPutDelta', putDelta.toFixed(4));
+        setText('cPutGamma', gamma.toFixed(4));
+        setText('cPutVega',  vega.toFixed(4));
+        setText('cPutTheta', putTheta.toFixed(4));
+        setText('cPutRho',   putRho.toFixed(4));
+
+        // 8. Build “Greeks” HTML
+        const greekSteps = `
+          <h4>Greeks</h4>
+          <p><strong>Δ<sub>Call</sub></strong> = e<sup>−r<sub>f</sub>T</sup>N(d1) = ${callDelta.toFixed(4)}</p>
+          <p><strong>Δ<sub>Put</sub></strong>  = e<sup>−r<sub>f</sub>T</sup>[N(d1)−1] = ${putDelta.toFixed(4)}</p>
+          <p><strong>Γ</strong>        = e<sup>−r<sub>f</sub>T</sup>φ(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
+          <p><strong>ν</strong>        = e<sup>−r<sub>f</sub>T</sup>S√Tφ(d1)×0.01 = ${vega.toFixed(4)}</p>
+          <p><strong>θ<sub>Call</sub></strong> = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) − rK e<sup>−rT</sup>N(d2) + r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(d1)] = ${callTheta.toFixed(4)}</p>
+          <p><strong>θ<sub>Put</sub></strong>  = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) + rK e<sup>−rT</sup>N(−d2) − r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(−d1)] = ${putTheta.toFixed(4)}</p>
+          <p><strong>ρ<sub>Call</sub></strong> = K T e<sup>−rT</sup>N(d2)×0.01 = ${callRho.toFixed(4)}</p>
+          <p><strong>ρ<sub>Put</sub></strong>  = −K T e<sup>−rT</sup>N(−d2)×0.01 = ${putRho.toFixed(4)}</p>
+        `;
+        setHTML('currencyGreeksCalculationsContent', greekSteps);
+        payoffs = callAndPutPayoffs({ center: S, strike: K, call, put, prefix: 'Currency' });
+      } catch (error) {
+        alert("Error: " + error.message);
+        payoffs = null;
+        document.querySelectorAll('.price').forEach(el => { el.textContent = '0.0000'; });
+      }
+    }
+  </script>
+</CalculatorPage>

@@ -12,8 +12,10 @@ interface Props {
   title: string;
   description: string;
   fontWeights?: string;
+  // On a calculator page: its name in the address, selected in the menu of the top bar
+  calculator?: string;
 }
-const { title, description, fontWeights } = Astro.props;
+const { title, description, fontWeights, calculator } = Astro.props;
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -23,7 +25,7 @@ const { title, description, fontWeights } = Astro.props;
   </head>
   <body>
     <CookieConsent />
-    <Navbar />
+    <Navbar calculator={calculator} />
     <slot />
     <Footer />
     <script is:inline src="/cookie-consent.js"></script>

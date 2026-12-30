@@ -12,6 +12,17 @@ function toggleSection(sectionId, button) {
   if (show && typeof renderSection === 'function') renderSection(sectionId);
 }
 
+// Shortcuts for the calculators: value of a field, text or steps of a result
+function number(id) {
+  return parseFloat(document.getElementById(id).value);
+}
+function setText(id, text) {
+  document.getElementById(id).textContent = text;
+}
+function setHTML(id, html) {
+  document.getElementById(id).innerHTML = html;
+}
+
 // When a new calculation changes the results, refresh the sections that are already open.
 (function () {
   const results = () => [...document.querySelectorAll('.results .price')].map(el => el.textContent).join('|');

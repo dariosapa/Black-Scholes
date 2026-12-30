@@ -1,0 +1,31 @@
+---
+// Section with two columns of Greeks. The id of each value is the prefix plus the name, e.g. callDelta.
+interface Props {
+  id: string;
+  content: string;
+  columns: { title: string; prefix: string }[];
+  units?: string;
+}
+const {
+  id, content, columns,
+  units = 'Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.'
+} = Astro.props;
+const greeks = [['Delta', 'Δ'], ['Gamma', 'Γ'], ['Vega', 'ν'], ['Theta', 'θ'], ['Rho', 'ρ']];
+---
+<div id={id} class="calculations" style="display:none;">
+  <div class="greeks-columns">
+    {columns.map(({ title, prefix }) => (
+      <div class="greeks-column">
+        <div class="result-card">
+          <h3>{title}</h3>
+          {greeks.map(([name, symbol]) => (
+            <p><strong>{name} {symbol}:</strong>{' '}<span class="price" id={prefix + name}>0.0000</span></p>
+          ))}
+        </div>
+      </div>
+    ))}
+  </div>
+  <p class="greeks-units">{units}</p>
+  <h3>📝 Greeks Calculations:</h3>
+  <div id={content}><p class="empty-note">Calculate a price to see the steps.</p></div>
+</div>

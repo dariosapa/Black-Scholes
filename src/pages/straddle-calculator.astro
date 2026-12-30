@@ -1,0 +1,173 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'straddle',
+  title: 'Straddle Calculator – Price, Greeks & Profit/Loss Chart',
+  description:
+    'Price a long or short straddle with Black-Scholes. See the cost of the call and the put, the Greeks and the profit/loss chart. Free.',
+  heading: 'Straddle Calculator',
+  guide: 'straddle',
+  about:
+    'Calculate and visualize the pricing, payoff, and Greeks of long and short straddle option strategies using the Black-Scholes model.'
+};
+const fields = [
+  { id: 'straddle-spot', label: 'Spot Price', step: '0.0001' },
+  { id: 'straddle-strike', label: 'Strike Price', step: '0.0001' },
+  { id: 'straddle-time', label: 'Maturity (years)' },
+  { id: 'straddle-rate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'straddle-vol', label: 'Volatility (%)' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateStraddle()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'straddle-long-price', title: 'Long Straddle Price' }, { id: 'straddle-short-price', title: 'Short Straddle Price' }]}
+    sections={[{ id: 'straddleCalculations', name: 'Calculations' }, { id: 'straddleGreeks', name: 'Greeks' }, { id: 'straddleGraph', name: 'Graph' }]}
+  />
+  <Calculations id="straddleCalculations" content="straddleCalculationsContent" />
+  <Greeks
+    id="straddleGreeks"
+    content="straddleGreeksCalculationsContent"
+    columns={[{ title: 'Long Straddle Greeks', prefix: 'straddleLong' }, { title: 'Short Straddle Greeks', prefix: 'straddleShort' }]}
+  />
+  <PayoffCharts
+    id="straddleGraph"
+    count={1}
+    note="Profit or loss if both options are held to expiry, after the premium. The dashed line marks the strike."
+  />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'straddleGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateStraddle() {
+    try {
+      // 1. Read inputs and validate
+      const S     = number('straddle-spot');
+      const X     = number('straddle-strike');
+      const T     = number('straddle-time');
+      const r     = number('straddle-rate') / 100;
+      const sigma = number('straddle-vol') / 100;
+
+      if (![S, X, T, r, sigma].every(v => !isNaN(v) && v > 0)) {
+        throw new Error("Please enter all values greater than zero for the straddle.");
+      }
+
+      // 2. Prices and Greeks: a straddle is a call plus a put
+      const { d1, d2, call, put, long } = Formulas.straddle({ S, K: X, T, r, vol: sigma });
+      const callPrice = call.price;
+      const putPrice  = put.price;
+      const longStraddle  = long.price;
+      const shortStraddle = -longStraddle;
+      const breakevens = [X - longStraddle, X + longStraddle].filter(x => x > 0);
+
+      // 5. Display numeric prices
+      setText('straddle-long-price',  longStraddle.toFixed(4));
+      setText('straddle-short-price', shortStraddle.toFixed(4));
+
+      // 6. Build “Calculations” HTML
+      const calcSteps = `
+        <h4>Step 1: Compute d1 and d2</h4>
+        <p><strong>d1</strong> = [ ln(S/X) + (r + ½σ²)×T ] ÷ (σ√T)</p>
+        <p>= [ ln(${S.toFixed(4)}/${X.toFixed(4)}) 
+            + (${r.toFixed(4)} + ½×${sigma.toFixed(4)}²)×${T.toFixed(4)} ]
+          ÷ (${sigma.toFixed(4)}×√${T.toFixed(4)})
+          = ${d1.toFixed(4)}</p>
+        <p><strong>d2</strong> = d1 − σ√T
+          = ${d1.toFixed(4)} − ${sigma.toFixed(4)}×√${T.toFixed(4)}
+          = ${d2.toFixed(4)}</p>
+
+        <h4>Step 2: Call & Put Prices</h4>
+        <p><strong>Call</strong> = S N(d1) − X e<sup>−rT</sup> N(d2)</p>
+        <p>= ${S.toFixed(4)}×N(${d1.toFixed(4)}) 
+          − ${X.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
+          = ${callPrice.toFixed(4)}</p>
+        <p><strong>Put</strong> = X e<sup>−rT</sup> N(−d2) − S N(−d1)</p>
+        <p>= ${X.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
+          − ${S.toFixed(4)}×N(−${d1.toFixed(4)})
+          = ${putPrice.toFixed(4)}</p>
+
+        <h4>Step 3: Straddle Prices</h4>
+        <p><strong>Long Straddle</strong> = Call + Put = ${callPrice.toFixed(4)} + ${putPrice.toFixed(4)} = ${longStraddle.toFixed(4)}</p>
+        <p><strong>Short Straddle</strong> = −Long = ${shortStraddle.toFixed(4)}</p>
+      `;
+      setHTML('straddleCalculationsContent', calcSteps);
+
+      // 7. Greeks for the long straddle
+      const { delta: longDelta, gamma: longGamma, vega: longVega, theta: longTheta, rho: longRho } = long;
+      const pdf1   = Formulas.normalPDF(d1);
+      const pdfm1  = pdf1;
+      const cdf1   = Formulas.normalCDF(d1);
+      const cdfm1  = Formulas.normalCDF(-d1);
+
+      // Short‑straddle Greeks are just the negatives
+      const shortDelta = -longDelta;
+      const shortGamma = -longGamma;
+      const shortVega  = -longVega;
+      const shortTheta = -longTheta;
+      const shortRho   = -longRho;
+
+      // 8. Display numeric Greeks
+      setText('straddleLongDelta', longDelta.toFixed(4));
+      setText('straddleLongGamma', longGamma.toFixed(4));
+      setText('straddleLongVega',  longVega.toFixed(4));
+      setText('straddleLongTheta', longTheta.toFixed(4));
+      setText('straddleLongRho',   longRho.toFixed(4));
+
+      setText('straddleShortDelta', shortDelta.toFixed(4));
+      setText('straddleShortGamma', shortGamma.toFixed(4));
+      setText('straddleShortVega',  shortVega.toFixed(4));
+      setText('straddleShortTheta', shortTheta.toFixed(4));
+      setText('straddleShortRho',   shortRho.toFixed(4));
+
+      // 9. Build “Greeks” HTML
+      const greekDetails = `
+        <h4>Long Straddle Greeks</h4>
+        <p><strong>Δ</strong> = N(d1) − N(−d1) 
+          = ${cdf1.toFixed(4)} − ${cdfm1.toFixed(4)} = ${longDelta.toFixed(4)}</p>
+        <p><strong>Γ</strong> = [N′(d1) + N′(−d1)] ÷ (Sσ√T) 
+          = (${pdf1.toFixed(4)} + ${pdfm1.toFixed(4)}) ÷ (${S.toFixed(4)}×${sigma.toFixed(4)}×√${T.toFixed(4)}) 
+          = ${longGamma.toFixed(4)}</p>
+        <p><strong>ν</strong> = S√T [N′(d1)+N′(−d1)]×0.01 
+          = ${S.toFixed(4)}×√${T.toFixed(4)}×(${pdf1.toFixed(4)}+${pdfm1.toFixed(4)})×0.01 
+          = ${longVega.toFixed(4)}</p>
+        <p><strong>θ</strong> = −[SσN′(d1)/√T] − r X e<sup>−rT</sup>[N(d2)−N(−d2)]
+          = ${longTheta.toFixed(4)}</p>
+        <p><strong>ρ</strong> = X T e<sup>−rT</sup>[N(d2)−N(−d2)]×0.01
+          = ${longRho.toFixed(4)}</p>
+
+        <h4>Short Straddle Greeks</h4>
+        <p><strong>Δ</strong> = ${shortDelta.toFixed(4)}</p>
+        <p><strong>Γ</strong> = ${shortGamma.toFixed(4)}</p>
+        <p><strong>ν</strong> = ${shortVega.toFixed(4)}</p>
+        <p><strong>θ</strong> = ${shortTheta.toFixed(4)}</p>
+        <p><strong>ρ</strong> = ${shortRho.toFixed(4)}</p>
+      `;
+      setHTML('straddleGreeksCalculationsContent', greekDetails);
+
+      payoffs = [{
+        title: 'Straddle Payoff',
+        name: 'Straddle',
+        summary: `Strike ${X.toFixed(2)} · Breakevens ${breakevens.map(x => x.toFixed(2)).join(' and ')} · Premium ${longStraddle.toFixed(2)}`,
+        grid: payoffGrid(S, [X], breakevens),
+        mark: X,
+        payoff: x => Math.abs(x - X) - longStraddle
+      }];
+
+    } catch (e) {
+      alert("Error: " + e.message);
+    }
+    }
+  </script>
+</CalculatorPage>
