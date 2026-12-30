@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
 const root = new URL('../dist/', import.meta.url);
-const formulas = readFileSync(new URL('formulas.js', root), 'utf8');
+const shared = name => readFileSync(new URL(name, root), 'utf8');
 
 export function openCalculator(name) {
   const file = `${name}-calculator.html`;
@@ -17,9 +17,11 @@ export function openCalculator(name) {
     virtualConsole: console,
     beforeParse(w) {
       w.alert = message => problems.push(`alert: ${message}`);
-      // jsdom does not run external files: load the formulas the way the page does.
+      // jsdom does not run external files: load the shared ones the way the page does.
       // "const" stays local to eval, so expose it on the window.
-      w.eval(`${formulas}\nwindow.Formulas = Formulas;`);
+      w.eval(`${shared('formulas.js')}\nwindow.Formulas = Formulas;`);
+      w.eval(shared('common.js'));
+      w.eval(shared('charts.js'));
     }
   });
   const { document } = window;

@@ -60,7 +60,7 @@ test('The sitemap lists every page once', () => {
 test('Calculators take every formula from formulas.js', () => {
   for (const file of files.filter(f => f.endsWith('-calculator.html'))) {
     const html = readFileSync(root + file, 'utf8');
-    assert.ok(html.includes('<script src="formulas.js"></script>'), `${file} does not load formulas.js`);
+    assert.ok(/<script src="\/?formulas\.js"><\/script>/.test(html), `${file} does not load formulas.js`);
     assert.ok(/\bFormulas\.\w+\(/.test(html), `${file} does not use the shared formulas`);
     assert.doesNotMatch(html, /function (normalCDF|normalPDF|blackScholes|\w*Greeks)\((?!\))[^)]*\bT\b|0\.2316419/, `${file} has its own formula`);
   }
