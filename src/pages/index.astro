@@ -1,13 +1,22 @@
 ---
 import '../styles/reset.css';
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import greeks from '../assets/greeks.png';
+import payoffGraphs from '../assets/payoff-graphs.png';
+import poster from '../assets/calculator-demo.webp';
+import stepByStep from '../assets/step-by-step.png';
+import teamWhiteboard from '../assets/team-whiteboard.png';
+import theoryGuide from '../assets/theory-guide.png';
+import theoryTopics from '../assets/theory-topics.png';
+import video from '../assets/calculator-demo.mp4';
 import '../styles/home.css';
 
 const title = 'Black-Scholes Calculator (Free) — Option Pricing & Greeks';
 const description =
   'Free Black-Scholes calculator to price European options and compute Greeks in seconds, with every step shown. No registration.';
 ---
-<Base title={title} description={description} fontWeights="400;600;800">
+<Base title={title} description={description}>
   <link slot="head" rel="alternate" href="https://calculatorblackscholes.com/" hreflang="en" />
   <link slot="head" rel="alternate" href="https://calculatorblackscholes.com/" hreflang="x-default" />
   <script is:inline slot="head" type="application/ld+json">
@@ -86,7 +95,7 @@ const description =
         </div>
       </div>
       <div class="hero-image">
-        <img src="/Foto11.png" alt="Calculator UI" class="foto-resize">
+        <Image src={teamWhiteboard} alt="Calculator UI" class="foto-resize" quality={70} loading="eager" fetchpriority="high" />
       </div>
     </section>
 
@@ -99,7 +108,7 @@ const description =
       <!-- Card 1 -->
       <div class="offer-item">
         <div class="offer-icon">
-          <img src="/foto12.PNG" alt="Black-Scholes step-by-step breakdown" class="foto12">
+          <Image src={stepByStep} alt="Black-Scholes step-by-step breakdown" class="foto12" width={160} />
         </div>
         <h3 class="offer-item-title">Step-by-Step Option Pricing</h3>
         <p class="offer-item-text">
@@ -110,7 +119,7 @@ const description =
       <!-- Card 2 -->
       <div class="offer-item">
         <div class="offer-icon">
-          <img src="/Foto13.png" alt="Instant Greeks calculation" class="foto13">
+          <Image src={greeks} alt="Instant Greeks calculation" class="foto13" width={218} />
         </div>
         <h3 class="offer-item-title">Instant Greeks Calculation</h3>
         <p class="offer-item-text">
@@ -121,7 +130,7 @@ const description =
       <!-- Card 3 -->
       <div class="offer-item">
         <div class="offer-icon">
-          <img src="/Foto14.png" alt="Interactive payoff graphs" class="foto14">
+          <Image src={payoffGraphs} alt="Interactive payoff graphs" class="foto14" width={170} />
         </div>
         <h3 class="offer-item-title">Interactive Payoff Graphs</h3>
         <p class="offer-item-text">
@@ -132,7 +141,7 @@ const description =
       <!-- Card 4 -->
       <div class="offer-item">
         <div class="offer-icon">
-          <img src="/Foto15.png" alt="Derivative theory guide" class="foto15">
+          <Image src={theoryGuide} alt="Derivative theory guide" class="foto15" width={220} />
         </div>
         <h3 class="offer-item-title">Derivative Theory Guide</h3>
         <p class="offer-item-text">
@@ -154,9 +163,18 @@ const description =
           </p>
           <a href="/calculators.html" class="cta-button calculators-btn">Explore the Calculators</a>
         </div>
-        <video class="registrazione1" autoplay loop muted playsinline style="pointer-events: none;">
-          <source src="/Registrazione1.mp4" type="video/mp4">
-        </video>
+        <video
+          class="registrazione1"
+          src={video}
+          poster={poster.src}
+          width={poster.width}
+          height={poster.height}
+          preload="none"
+          loop
+          muted
+          playsinline
+          aria-label="Example of a calculation: the inputs, the prices, the steps and the Greeks"
+        ></video>
       </div>
     </section>
 
@@ -164,7 +182,8 @@ const description =
     <section class="theory-section">
       <div class="theory-container">
         <div class="theory-image">
-          <img src="/Foto16.png" alt="Screenshot or illustration of derivative theory resources">
+          {/* Already small, and a new compression would change its background colour */}
+          <img src={theoryTopics.src} alt="Screenshot or illustration of derivative theory resources" width={theoryTopics.width} height={theoryTopics.height} loading="lazy" decoding="async" />
         </div>
         <div class="theory-text">
           <div class="theory-subheading">Comprehensive Derivative Pricing Theory</div>
@@ -176,4 +195,16 @@ const description =
         </div>
       </div>
     </section>
+  <script>
+    // The video is downloaded and played only while it is on the screen, and it stays on its first
+    // image for visitors who ask for less motion or less data
+    const video = document.querySelector<HTMLVideoElement>('.registrazione1')!;
+    const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !connection?.saveData) {
+      new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) video.play().catch(() => {}); // the browser may refuse to play it
+        else video.pause();
+      }, { threshold: 0.25 }).observe(video);
+    }
+  </script>
 </Base>

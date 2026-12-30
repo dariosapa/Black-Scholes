@@ -8,9 +8,7 @@
     "test": "npm run formulas && npm run pages"
   },
   "devDependencies": {
-    "@fontsource/inter": "6.0.1",
     "@playwright/test": "1.63.0",
-    "chart.js": "4.6.4",
     "jsdom": "31.3.0"
   }
 }

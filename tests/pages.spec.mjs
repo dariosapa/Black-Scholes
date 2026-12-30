@@ -1,11 +1,8 @@
 // Opens every page at every screen size, fills in the calculators and checks the layout.
 import { readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
-const require = createRequire(import.meta.url);
 const pages = readdirSync(fileURLToPath(new URL('../dist/', import.meta.url))).filter(f => f.endsWith('.html')).sort();
 
 const SIZES = {
@@ -28,23 +25,12 @@ const PAYOFF_PAGES = {
   'binary-calculator.html': 93, 'american-calculator.html': 93, 'gap-options-calculator.html': 105
 };
 
-// External files come from pinned packages: results do not depend on other servers
-async function useLocalFiles(context) {
-  const chart = join(dirname(require.resolve('chart.js')), 'chart.umd.min.js');
-  const font = weight => require.resolve(`@fontsource/inter/files/inter-latin-${weight}-normal.woff2`);
-  await context.route(url => url.hostname !== '127.0.0.1', async route => {
-    const url = route.request().url();
-    if (url.includes('/npm/chart.js')) return route.fulfill({ path: chart, contentType: 'text/javascript' });
-    if (url.includes('fonts.googleapis.com/css')) {
-      const css = [400, 600, 800].map(w =>
-        `@font-face{font-family:Inter;font-weight:${w};src:url(https://fonts.gstatic.com/${w}.woff2) format('woff2')}`).join('');
-      return route.fulfill({ body: css, contentType: 'text/css' });
-    }
-    const weight = url.match(/gstatic\.com\/(\d+)\.woff2/);
-    if (weight) return route.fulfill({ path: font(weight[1]), headers: { 'Access-Control-Allow-Origin': '*' } });
+// Everything a page needs comes from the site itself. Requests to other servers are stopped and reported.
+async function stayLocal(context, outside) {
+  await context.route(url => url.hostname !== '127.0.0.1', route => {
+    outside.push(route.request().url());
     return route.abort();
   });
-  await context.route('**/*.mp4', route => route.abort());
   await context.route('**/api/log-consent', route => route.fulfill({ status: 204 }));
 }
 
@@ -111,7 +97,8 @@ for (const file of pages) {
         // Firefox has no mobile emulation
         ...(browserName === 'firefox' ? {} : { isMobile: touch })
       });
-      await useLocalFiles(context);
+      const outside = [];
+      await stayLocal(context, outside);
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -150,6 +137,8 @@ for (const file of pages) {
           await button.click();
           await expect(button).toHaveText(/^Hide/);
         }
+        // the charts appear when their library has been downloaded
+        for (const canvas of await page.locator('main canvas').all()) await expect(canvas).toBeVisible();
         const results = await page.locator('.results .price').allTextContents();
         for (const text of results) expect(parseFloat(text), `result "${text}"`).not.toBe(0);
 
@@ -173,6 +162,7 @@ for (const file of pages) {
       }
 
       expect(errors, 'JavaScript errors').toEqual([]);
+      expect(outside, 'requests to other servers').toEqual([]);
       await context.close();
     });
   }

@@ -1,11 +1,12 @@
 ---
+import font from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+
 // Everything search engines, social networks and browsers read about a page.
 interface Props {
   title: string;
   description: string;
-  fontWeights?: string;
 }
-const { title, description, fontWeights = '400;600;700' } = Astro.props;
+const { title, description } = Astro.props;
 // The home page is "/", the other pages keep .html in their address
 const path = Astro.url.pathname.replace(/^\/(index(\.html)?)?$/, '/');
 const url = new URL(path === '/' || path.endsWith('.html') ? path : `${path}.html`, Astro.site).href;
@@ -33,6 +34,4 @@ const image = new URL('/og-image.png', Astro.site).href;
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <meta name="theme-color" content="#004d00" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href={`https://fonts.googleapis.com/css2?family=Inter:wght@${fontWeights}&display=swap`} rel="stylesheet" />
+<link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
