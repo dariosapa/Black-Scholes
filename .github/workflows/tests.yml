@@ -26,7 +26,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tests/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            tests/package-lock.json
+      - name: Build the site
+        run: npm ci && npm run build
+        working-directory: .
       - run: npm ci
       - run: npm run formulas
 
@@ -47,7 +52,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tests/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            tests/package-lock.json
+      - name: Build the site
+        run: npm ci && npm run build
+        working-directory: .
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run pages -- --project=${{ matrix.browser }}
