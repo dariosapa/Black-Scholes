@@ -1,25 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Straddle Options Strategy Calculator | Long & Short Payoff + Greeks</title>
-
-  <!-- SEO Meta Tags -->
-  <meta name="description" content="Free online straddle strategy calculator using the Black-Scholes model. Compute long and short straddle prices, Greeks, and visualize profit/loss payoff charts." />
-  <meta name="keywords" content="Straddle Calculator, Options Strategy, Long Straddle, Short Straddle, Options Pricing, Profit and Loss, Greeks, Payoff Chart, Black-Scholes, Volatility Strategy" />
-  <link rel="canonical" href="https://www.calculatorblackscholes.com/straddle-calculator.html" />
-
-  <!-- Open Graph Tags -->
-  <meta property="og:title" content="Straddle Options Strategy Calculator – Profit, Greeks & Payoff" />
-  <meta property="og:description" content="Use this free tool to calculate long and short straddle prices and Greeks with detailed Black-Scholes steps and visual payoff charts." />
+  <title>Straddle Calculator – Price, Greeks &amp; Profit/Loss Chart</title>
+  <meta name="description" content="Price a long or short straddle with Black-Scholes. See the cost of the call and the put, the Greeks and the profit/loss chart. Free." />
+  <link rel="canonical" href="https://calculatorblackscholes.com/straddle-calculator.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://www.calculatorblackscholes.com/straddle-calculator.html" />
-  <meta property="og:image" content="https://www.calculatorblackscholes.com/images/straddle-options-og.png" />
-
-  <!-- Twitter Card -->
+  <meta property="og:site_name" content="CalculatorBlackScholes.com" />
+  <meta property="og:title" content="Straddle Calculator – Price, Greeks &amp; Profit/Loss Chart" />
+  <meta property="og:description" content="Price a long or short straddle with Black-Scholes. See the cost of the call and the put, the Greeks and the profit/loss chart. Free." />
+  <meta property="og:url" content="https://calculatorblackscholes.com/straddle-calculator.html" />
+  <meta property="og:image" content="https://calculatorblackscholes.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Black-Scholes Calculator: option prices, Greeks and payoff charts" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Straddle Options Calculator – Profit, Greeks, Payoff" />
-  <meta name="twitter:description" content="Calculate the price and Greeks of long and short straddles with real-time payoff graphs and Black-Scholes math." />
-  <meta name="twitter:image" content="https://www.calculatorblackscholes.com/images/straddle-options-og.png" />
+
+  <meta name="keywords" content="Straddle Calculator, Options Strategy, Long Straddle, Short Straddle, Options Pricing, Profit and Loss, Greeks, Payoff Chart, Black-Scholes, Volatility Strategy" />
 
   <!-- Structured Data -->
   <script type="application/ld+json">
@@ -29,8 +27,9 @@
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.calculatorblackscholes.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Straddle Calculator", "item": "https://www.calculatorblackscholes.com/straddle-calculator.html" }
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://calculatorblackscholes.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Calculators", "item": "https://calculatorblackscholes.com/calculators.html" },
+          { "@type": "ListItem", "position": 3, "name": "Straddle Calculator", "item": "https://calculatorblackscholes.com/straddle-calculator.html" }
         ]
       },
       {
@@ -38,7 +37,7 @@
         "name": "Straddle Options Calculator",
         "applicationCategory": "FinancialApplication",
         "operatingSystem": "All",
-        "url": "https://www.calculatorblackscholes.com/straddle-calculator.html",
+        "url": "https://calculatorblackscholes.com/straddle-calculator.html",
         "description": "Calculate and visualize the pricing, payoff, and Greeks of long and short straddle option strategies using the Black-Scholes model.",
         "author": {
           "@type": "Organization",
@@ -721,9 +720,6 @@
       display: block;
     }
 
-
-
-
     @media (max-width: 600px) {
     /* Contenitore principale */
     .container {
@@ -881,9 +877,6 @@
     }
   }
 
-
-
-
     /* Navbar responsiva */
     .navbar {
       display: flex;
@@ -1018,7 +1011,7 @@
   <main class="container">
     <!-- Straddle Option Calculator -->
     <div class="calculator" id="straddle-calculator">
-        <h2>Straddle Calculator</h2>
+        <h1>Straddle Calculator</h1>
         <div class="input-grid">
           <div class="input-group">
             <label for="straddle-spot">Spot Price</label>
@@ -1101,6 +1094,10 @@
       
     
     </div>
+    <p class="related-links">
+      <a href="straddle.html">Read the guide: straddle</a>
+      <a href="calculators.html">All calculators</a>
+    </p>
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)
