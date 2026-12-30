@@ -1,4 +1,4 @@
-/* Shared rules for every screen size. Load this file after the page's own styles. */
+/* Shared rules for every screen size. Loaded after base.css and calculator.css. */
 
 /* ---------- Base ---------- */
 html, body { height: auto; overflow-x: visible; }
@@ -46,7 +46,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media (max-width: 480px) {
   .navbar .brand { font-size: 1.05rem; }
   /* The brand already links to the home page */
-  .navbar .nav-link[href="index.html"], .navbar .nav-link[href="/"] { display: none; }
+  .navbar .nav-link[href="/"] { display: none; }
 }
 
 @media (max-width: 359px) {

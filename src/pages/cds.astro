@@ -1,0 +1,105 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'cds',
+  title: 'Credit Default Swaps (CDS) – Pricing, Spreads & Hedging',
+  description:
+    'How credit default swaps work, how default probabilities and recovery rates set the CDS spread, and how CDS are used to manage credit risk.',
+  heading: 'Credit Default Swaps – Definition, Pricing, Hedging, and Risk Management',
+  product: 'Credit Default Swaps (CDS)',
+  calculator: 'Credit Default Swap Calculator',
+  about:
+    'Deep dive into CDS mechanics, pricing via hazard rates/default probabilities and recovery, DV01, basis risk and hedging strategies.',
+  topics: ['Credit Default Swap', 'CDS Spread', 'Default Probability', 'Recovery Rate', 'Credit Risk Hedging'],
+  questions: [
+    {
+      question: 'How is a CDS spread determined?',
+      answer: 'In a risk‑neutral framework the CDS spread equates the present value of premium legs to expected loss, which depends on hazard rates (default probabilities), discount factors and the assumed recovery rate.'
+    },
+    {
+      question: 'What risks should CDS users monitor?',
+      answer: 'Key risks include counterparty risk, basis risk between bond yield and CDS spread, and liquidity risk during stressed markets.'
+    },
+    {
+      question: 'What is DV01 for a CDS?',
+      answer: 'DV01 measures the change in the CDS mark‑to‑market value for a 1‑basis‑point move in the quoted spread, and is widely used for risk sizing and hedging.'
+    }
+  ]
+};
+---
+<GuidePage {...page}>
+  <section id="cds-introduction">
+    <h2>Introduction to Credit Default Swaps (CDS)</h2>
+    <p>
+      Credit Default Swaps (CDS) are over-the-counter <strong>credit derivatives</strong> designed to transfer <strong>credit risk</strong> between two parties. In a typical CDS contract, the protection buyer pays a periodic premium (spread) to the protection seller in exchange for a contingent payment if a <strong>credit event</strong>—such as a default, restructuring, or bankruptcy—occurs on the underlying reference entity.
+    </p>
+  </section>
+
+  <section id="cds-definitions-characteristics">
+    <h2>Key Definitions &amp; Characteristics of CDS Contracts</h2>
+    <p>
+      Understanding the fundamental components of a CDS is essential for effective <strong>credit risk management</strong>:
+    </p>
+    <ul>
+      <li><strong>Reference Entity:</strong> The issuer or borrower whose <em>creditworthiness</em> is the basis of the swap.</li>
+      <li><strong>Protection Buyer:</strong> Pays the CDS spread to hedge against potential losses from a credit event.</li>
+      <li><strong>Protection Seller:</strong> Receives the spread and agrees to compensate the buyer upon occurrence of a predefined credit event.</li>
+      <li><strong>Credit Event:</strong> Specific triggers—default, missed interest/principal payment, or restructuring—that activate the payout clause.</li>
+      <li><strong>Notional Amount:</strong> The principal face value on which the CDS premiums and settlement calculations are based.</li>
+      <li><strong>Maturity:</strong> The term length over which credit protection is provided, commonly ranging from 1 to 10 years.</li>
+    </ul>
+  </section>
+
+  <section id="cds-pricing-valuation">
+    <h2>CDS Pricing &amp; Valuation Models</h2>
+    <p>
+      Accurate valuation of a CDS requires estimating the <strong>default probability</strong> and <strong>expected recovery rate</strong> in a risk-neutral framework. The CDS spread is calibrated so that the present value of premium payments equals the expected loss from a credit event.
+    </p>
+    <p class="formula">
+      <strong>Approximate CDS Spread Formula:</strong><br>
+      Spread ≈ (Default Probability × (1 − Recovery Rate)) / [1 − (Default Probability × Recovery Rate)]
+    </p>
+    <p>
+      Advanced valuation uses term structures of <strong>hazard rates</strong>, <strong>survival probabilities</strong>, and appropriate discount factors to derive a market-consistent CDS spread.
+    </p>
+  </section>
+
+  <section id="cds-sensitivity-analysis">
+    <h2>Sensitivity Analysis &amp; CDS “Greeks”</h2>
+    <p>
+      While CDS contracts lack traditional option Greeks, they exhibit key sensitivity measures critical for <strong>credit spread risk</strong> management:
+    </p>
+    <ul>
+      <li><strong>Spread Sensitivity:</strong> Measures how the mark-to-market value of the CDS changes when the underlying credit spread widens or tightens.</li>
+      <li><strong>DV01 (Dollar Value of a 1 bp Move):</strong> Quantifies the change in the CDS present value for a one-basis-point shift in spread.</li>
+    </ul>
+  </section>
+
+  <section id="cds-hedging-strategies-risks">
+    <h2>Hedging Strategies &amp; Associated Risks</h2>
+    <p>
+      CDS instruments serve both as effective hedges against corporate bond defaults and speculative vehicles. Common hedging strategies include matching CDS notional to bond holdings or overlaying spread trades. However, market participants must manage:
+    </p>
+    <ul>
+      <li><strong>Counterparty Risk:</strong> The potential for the protection seller to default on its obligation.</li>
+      <li><strong>Basis Risk:</strong> The mismatch between movement in the bond’s yield and the CDS spread.</li>
+      <li><strong>Liquidity Risk:</strong> The risk of wide bid-ask spreads or inability to unwind positions in stressed markets.</li>
+    </ul>
+  </section>
+
+  <section id="cds-practical-examples-applications">
+    <h2>Practical Examples &amp; Real-World Applications</h2>
+    <p>
+      <strong>Hedging Credit Exposure:</strong> A portfolio manager holding high-yield corporate bonds can buy CDS protection to offset potential default losses.
+      <br><strong>Speculative Trading:</strong> A trader may sell CDS protection to earn premium income, anticipating credit spreads will tighten as credit quality improves.
+    </p>
+  </section>
+
+  <section id="cds-conclusion">
+    <h2>Conclusion: Importance of Credit Default Swaps</h2>
+    <p>
+      Credit Default Swaps are cornerstone instruments for <strong>transferring credit risk</strong> and managing exposure to corporate defaults. Their valuation hinges on robust modeling of default probabilities and recovery assumptions, while prudent use of CDS demands careful attention to counterparty and liquidity risks.
+    </p>
+  </section>
+</GuidePage>

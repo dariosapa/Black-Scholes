@@ -1,0 +1,114 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'futures',
+  title: 'Futures and Forwards – Differences, Pricing and Risk',
+  description:
+    'The key differences between futures and forward contracts, how they are priced, and how they are used for hedging and risk management.',
+  heading: 'Futures and Forwards – Differences, Pricing, and Risk Management',
+  product: 'Futures & Forwards',
+  calculator: 'Futures and Forwards Calculator',
+  about:
+    'Understand the key differences between futures and forward contracts, their pricing models, and risk management applications.',
+  topics: ['Futures contracts', 'Forward contracts', 'Cost of carry', 'Hedging'],
+  questions: [
+    {
+      question: 'What is the main difference between a forward and a futures contract?',
+      answer: 'Forwards are OTC, customizable agreements with counterparty risk; futures are standardized, exchange-traded, marked-to-market, and cleared through a clearinghouse.'
+    },
+    {
+      question: 'How are forwards and futures priced?',
+      answer: 'Both rely on the cost-of-carry model. The forward price commonly uses F = S · e^(r·T), adjusted for dividends, storage costs or convenience yield where relevant.'
+    },
+    {
+      question: 'When should I use futures vs forwards for hedging?',
+      answer: 'Use forwards when customization is essential; use futures when you need liquidity, transparency and reduced counterparty risk, accepting margin requirements and daily settlement.'
+    }
+  ]
+};
+---
+<GuidePage {...page}>
+  <section>
+    <h2>What Are Futures and Forwards?</h2>
+    <p>
+      Futures and forward contracts are fundamental financial derivatives used to manage risk, speculate on price movements, and identify arbitrage opportunities.
+      The key distinction lies in their trading environment: <strong>forward contracts</strong> are negotiated privately in the over-the-counter (OTC) market,
+      while <strong>futures contracts</strong> are standardized agreements traded on regulated exchanges.
+    </p>
+  </section>
+
+  <section>
+    <h2>Key Features of Forward and Futures Contracts</h2>
+    <h3>Forward Contracts</h3>
+    <p>
+      A forward contract is a private agreement between two parties to buy or sell an asset at a predetermined price on a specified future date. Key features include:
+    </p>
+    <ul>
+      <li><strong>Customization:</strong> Terms such as contract size, maturity, and settlement can be freely negotiated.</li>
+      <li><strong>Counterparty Risk:</strong> Since no clearinghouse is involved, each party bears the risk of default by the other.</li>
+      <li><strong>Flexibility:</strong> Particularly useful for hedging tailored exposures or trading less liquid assets.</li>
+    </ul>
+    <h3>Futures Contracts</h3>
+    <p>
+      A futures contract is a standardized agreement traded on an exchange, supported by a clearinghouse that guarantees performance. Features include:
+    </p>
+    <ul>
+      <li><strong>Standardization:</strong> The exchange defines contract terms such as size, delivery months, and asset type.</li>
+      <li><strong>Daily Settlement:</strong> Profits and losses are settled each day through the mark-to-market process.</li>
+      <li><strong>Lower Counterparty Risk:</strong> The clearinghouse mitigates the risk of default.</li>
+      <li><strong>Liquidity:</strong> High trading volumes make it easier to enter and exit positions.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How Are Futures and Forwards Priced?</h2>
+    <p>
+      Neither futures nor forwards require an upfront cost to enter (apart from transaction costs and margin requirements for futures).
+      Instead, their value comes from the <strong>cost-of-carry model</strong>, which links the forward or futures price to the current spot price,
+      adjusted for factors such as interest rates, dividends, and storage or convenience yields.
+    </p>
+    <p class="formula">
+      Forward Price (F) = S · e<sup>(r − q + c)·T</sup>
+    </p>
+    <p>
+      Where: <br>
+      <strong>S</strong> = current spot price <br>
+      <strong>r</strong> = risk-free interest rate <br>
+      <strong>q</strong> = dividend yield (or foreign risk-free rate in FX contracts) <br>
+      <strong>c</strong> = storage costs minus convenience yield <br>
+      <strong>T</strong> = time to maturity <br>
+    </p>
+    <p>
+      Forwards and futures share the same theoretical pricing. However, due to <strong>daily settlement</strong>,
+      futures prices may deviate slightly from forwards when interest rates fluctuate.
+    </p>
+  </section>
+
+  <section>
+    <h2>Hedging and Risk Management</h2>
+    <p>
+      Both forwards and futures are widely applied in <strong>hedging price risk</strong>.
+      Forwards allow companies to lock in customized future prices, though they carry higher counterparty risk.
+      Futures, in contrast, offer liquidity and reduced credit risk, but require margin management and exposure to daily mark-to-market volatility.
+    </p>
+  </section>
+
+  <section>
+    <h2>Examples and Real-World Applications</h2>
+    <p>
+      A multinational corporation may use a forward contract to fix an exchange rate for future revenues.
+      A farmer might use futures to hedge against commodity price swings.
+      Traders and institutions also use these derivatives to speculate on expected price movements in markets such as agriculture, energy, and foreign exchange.
+    </p>
+  </section>
+
+  <section>
+    <h2>Conclusion</h2>
+    <p>
+      Futures and forwards are core instruments in global finance.
+      Forwards provide flexibility and customization in OTC markets, while futures offer transparency, liquidity, and reduced credit risk through exchange trading.
+      A solid grasp of their mechanics, pricing models, and practical applications is essential for effective trading and risk management.
+    </p>
+  </section>
+</GuidePage>

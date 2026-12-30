@@ -1,0 +1,66 @@
+---
+// Shell of the guides: menu of the guides, card with the text, link to the calculator and
+// structured data.
+import Base from './Base.astro';
+import '../styles/guide.css';
+
+interface Props {
+  title: string;
+  description: string;
+  // Name of the page in the address: <slug>.html, with the calculator in <slug>-calculator.html
+  slug: string;
+  heading: string;
+  // Name of the product and of its calculator
+  product: string;
+  calculator: string;
+  // What search engines read about the guide
+  about: string;
+  topics?: string[];
+  questions?: { question: string; answer: string }[];
+}
+const { title, description, slug, heading, product, calculator, about, topics = [], questions = [] } = Astro.props;
+const site = 'https://calculatorblackscholes.com/';
+const url = `${site}${slug}.html`;
+const breadcrumbs = [['Home', site], ['Theory', `${site}theory.html`], [product, url]]
+  .filter(([, item], i, all) => i === 0 || item !== all[i - 1][1]);
+const organization = { '@type': 'Organization', name: 'CalculatorBlackScholes.com' };
+const data = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbs.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item }))
+    },
+    {
+      '@type': 'TechArticle',
+      headline: heading,
+      description: about,
+      inLanguage: 'en',
+      mainEntityOfPage: url,
+      author: organization,
+      publisher: organization,
+      ...(topics.length ? { about: topics.map(name => ({ '@type': 'Thing', name })) } : {})
+    },
+    ...(questions.length ? [{
+      '@type': 'FAQPage',
+      mainEntity: questions.map(({ question, answer }) => ({
+        '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer }
+      }))
+    }] : [])
+  ]
+};
+---
+<Base title={title} description={description} fontWeights="400;600;800" guide={slug}>
+  <Fragment slot="head">
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />
+  </Fragment>
+  <main>
+    <h1>{heading}</h1>
+    <slot />
+    <p class="related-links">
+      <a class="main-link" href={`/${slug}-calculator.html`}>Open the {calculator}</a>
+      <a href="/calculators.html">All calculators</a>
+    </p>
+  </main>
+</Base>

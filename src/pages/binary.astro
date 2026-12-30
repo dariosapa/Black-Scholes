@@ -1,0 +1,97 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'binary',
+  title: 'Binary Options – Pricing, Greeks & Risk Management',
+  description:
+    'How binary (digital) options work: all-or-nothing payoffs, Black-Scholes pricing, the main Greeks, and why they are hard to hedge.',
+  heading: 'Binary Options – Complete Guide to Pricing, Greeks, and Risk Management',
+  product: 'Binary Options',
+  calculator: 'Binary Options Calculator',
+  about:
+    'Guide to binary (digital) options: all-or-nothing payoffs, Black-Scholes pricing using e^-rT · N(d2), Greeks, and hedging strategies.'
+};
+---
+<GuidePage {...page}>
+  <section id="binary-options-introduction">
+    <h2>What Are Binary Options?</h2>
+    <p>
+      <strong>Binary options</strong>, also called <strong>digital options</strong>, are financial derivatives with a simple <em>all-or-nothing payoff</em>.
+      If a specified condition is met at expiration, the option pays a fixed amount; otherwise, the payoff is zero.
+      This straightforward structure makes binary options unique compared to traditional vanilla options.
+    </p>
+  </section>
+
+  <section id="binary-options-definitions">
+    <h2>Key Characteristics of Binary Options</h2>
+    <p>
+      Binary options differ from standard options due to their discontinuous payoff.
+      Main features include:
+    </p>
+    <ul>
+      <li><strong>All-or-Nothing Payoff:</strong> The option pays a fixed amount if in-the-money, and nothing otherwise.</li>
+      <li><strong>Fixed Payout:</strong> The payout does not depend on the magnitude of the price move.</li>
+      <li><strong>Discontinuous Payoff:</strong> A small change in the underlying price near the strike can switch the outcome completely.</li>
+    </ul>
+  </section>
+
+  <section id="binary-options-pricing">
+    <h2>How Binary Options Are Priced</h2>
+    <p>
+      Pricing binary options involves calculating the <strong>risk-neutral probability</strong> that the option will finish in-the-money.
+      Within the Black–Scholes framework, the value of a binary call option is:
+    </p>
+    <p class="formula">
+      Price = e<sup>-rT</sup> · N(d<sub>2</sub>)
+    </p>
+    <p>
+      where:
+      <br>r = risk-free interest rate
+      <br>T = time to expiration
+      <br>N(d<sub>2</sub>) = cumulative standard normal probability
+    </p>
+    <p>
+      Because of their discontinuous payoff, binary options often require refined analytical methods or numerical techniques to ensure accurate valuation.
+    </p>
+  </section>
+
+  <section id="binary-options-greeks">
+    <h2>Understanding the Greeks in Binary Options</h2>
+    <p>
+      Binary options exhibit extreme sensitivities compared to vanilla options:
+    </p>
+    <ul>
+      <li><strong>Delta:</strong> Changes abruptly near the strike, since even a small price shift can determine the outcome.</li>
+      <li><strong>Gamma:</strong> Often very high near the strike, reflecting sharp changes in Delta.</li>
+      <li><strong>Theta:</strong> Time decay accelerates as expiration approaches, especially when probabilities shift rapidly.</li>
+      <li><strong>Vega:</strong> Volatility has a strong impact, as it affects the likelihood of finishing in-the-money.</li>
+    </ul>
+  </section>
+
+  <section id="binary-options-hedging">
+    <h2>Risk Management and Hedging</h2>
+    <p>
+      Hedging binary options is challenging due to their discontinuous payoff.
+      Traders often use <strong>dynamic hedging strategies</strong> that adjust positions frequently, especially when the underlying price is close to the strike.
+      Additional risks include <strong>model risk</strong> and <strong>liquidity constraints</strong>.
+    </p>
+  </section>
+
+  <section id="binary-options-examples">
+    <h2>Practical Examples and Applications</h2>
+    <p>
+      Binary options are commonly used for <strong>short-term speculation</strong>.
+      For example, a trader might buy a binary option ahead of an earnings release or macroeconomic announcement, seeking to profit from the outcome of the event rather than the size of the move.
+    </p>
+  </section>
+
+  <section id="binary-options-conclusion">
+    <h2>Summary</h2>
+    <p>
+      Binary options provide a clear and simple payoff mechanism that can generate significant returns under the right conditions.
+      However, their valuation, Greeks, and hedging require specialized techniques and vigilant monitoring.
+      While binary options can be powerful tools, their risks demand careful risk management and strategy design.
+    </p>
+  </section>
+</GuidePage>

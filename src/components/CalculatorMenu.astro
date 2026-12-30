@@ -1,9 +1,10 @@
 ---
-// Menu that opens another calculator.
+// Menu that opens another calculator, or another guide on the pages of the guides.
 interface Props {
   current: string;
+  guides?: boolean;
 }
-const { current } = Astro.props;
+const { current, guides = false } = Astro.props;
 const options = [
   ['theory', 'Vanilla Options'],
   ['futures', 'Futures & Forwards'],
@@ -23,18 +24,18 @@ const options = [
 ];
 ---
 <div class="calculator-selector">
-  <select id="derivativeType" aria-label="Choose a calculator">
+  <select id="derivativeType" aria-label={guides ? 'Choose a guide' : 'Choose a calculator'}>
     <option value="">Select a derivative...</option>
-    {options.map(([slug, name]) => <option value={slug} selected={slug === current}>{name}</option>)}
+    {options.map(([slug, name]) => <option value={guides ? `/${slug}.html` : `/${slug}-calculator.html`} selected={slug === current}>{name}</option>)}
   </select>
 </div>
 <script is:inline>
   (function () {
     const menu = document.getElementById('derivativeType');
     menu.addEventListener('change', () => {
-      if (menu.value) window.location.href = `/${menu.value}-calculator.html`;
+      if (menu.value) window.location.href = menu.value;
     });
-    // Coming back with the browser's Back button, show the calculator of this page again
+    // Coming back with the browser's Back button, show the name of this page again
     window.addEventListener('pageshow', () => {
       menu.value = menu.querySelector('option[selected]').value;
     });

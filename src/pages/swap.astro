@@ -1,0 +1,111 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'swap',
+  title: 'Interest Rate Swaps – Definition, Valuation & Hedging',
+  description:
+    'How interest rate swaps work, how discount factors set the swap rate, and how to use swaps to manage interest rate risk.',
+  heading: 'Interest Rate Swaps – Definition, Valuation, Hedging & Risk Analysis',
+  product: 'Interest Rate Swaps',
+  calculator: 'Interest Rate Swap Calculator',
+  about:
+    'A practical guide to interest rate swaps covering definitions, swap-rate calculation with discount factors, DV01, duration, convexity, and hedging strategies for rate risk.',
+  topics: ['Interest Rate Swap', 'DV01', 'Duration', 'Convexity', 'SOFR', 'EURIBOR'],
+  questions: [
+    {
+      question: 'How is the fixed swap rate determined?',
+      answer: 'At inception, the fixed rate is set so the present value of fixed-leg payments equals the present value of expected floating-leg payments using discount factors from the relevant curve.'
+    },
+    {
+      question: 'What do DV01, duration and convexity tell me for a swap?',
+      answer: 'DV01 shows the value change for a 1 bp move in rates; duration measures first‑order sensitivity to rate shifts; convexity captures the curvature (second‑order) effect on the swap’s value.'
+    },
+    {
+      question: 'When would I use a pay‑fixed vs receive‑fixed swap?',
+      answer: 'Borrowers with floating-rate debt often use pay‑fixed to lock in costs; investors holding fixed‑rate assets may use receive‑fixed to gain floating exposure when they expect rates to rise.'
+    }
+  ]
+};
+---
+<GuidePage {...page}>
+  <section>
+    <h2>What Are Interest Rate Swaps?</h2>
+    <p>
+      Interest rate swaps are customizable over-the-counter (OTC) financial derivatives used to exchange future interest payments between two parties. Typically, one party pays a fixed interest rate while the other pays a floating rate. These swaps are widely used for interest rate risk management, balance sheet optimization, and yield enhancement.
+    </p>
+  </section>
+
+  <section>
+    <h2>Core Features and Terminology</h2>
+    <p>
+      Interest rate swaps are structured to meet specific financial goals. Key elements include:
+    </p>
+    <ul>
+      <li><strong>Fixed Leg:</strong> A predetermined fixed rate applied over agreed intervals on the notional principal.</li>
+      <li><strong>Floating Leg:</strong> Adjusted periodically based on a benchmark rate like LIBOR, SOFR, or EURIBOR.</li>
+      <li><strong>Notional Amount:</strong> A reference amount used for interest calculations; not exchanged.</li>
+      <li><strong>Swap Tenor:</strong> The lifespan of the contract, ranging from 1 year to 30+ years.</li>
+      <li><strong>Customization:</strong> Parties can define frequency, rates, payment dates, and reset terms.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Interest Rate Swap Valuation &amp; Pricing</h2>
+    <p>
+      At inception, the net present value (NPV) of an interest rate swap is typically zero. The fixed rate (swap rate) is calculated so that the present value of fixed and floating legs are equal. The formula is:
+    </p>
+    <p class="formula">
+      Swap Rate = [1 - P(T)] / Σ (δ<sub>i</sub> · P(t<sub>i</sub>))
+    </p>
+    <p>
+      Where P(t) is the discount factor at time t, and δ<sub>i</sub> represents the day count fraction. The floating leg is revalued periodically to reflect market interest rate movements.
+    </p>
+  </section>
+
+  <section>
+    <h2>Sensitivity Measures: Duration, Convexity, DV01</h2>
+    <p>
+      While swaps lack traditional options Greeks, several measures are used to evaluate sensitivity:
+    </p>
+    <ul>
+      <li><strong>Duration:</strong> Indicates how much the swap’s value changes with interest rate shifts.</li>
+      <li><strong>Convexity:</strong> Measures how duration changes with interest rate variations, reflecting curvature.</li>
+      <li><strong>DV01 (Dollar Value of 1 Basis Point):</strong> Shows the dollar value impact of a one basis point change in yield.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Risk Management and Hedging Applications</h2>
+    <p>
+      Interest rate swaps are used for:
+    </p>
+    <ul>
+      <li><strong>Asset-Liability Management:</strong> Aligning interest rate exposures between assets and liabilities.</li>
+      <li><strong>Debt Restructuring:</strong> Converting variable-rate liabilities to fixed-rate, or vice versa.</li>
+      <li><strong>Yield Enhancement:</strong> Adjusting interest payment structures to exploit interest rate differentials.</li>
+    </ul>
+    <p>
+      However, risks must be managed:
+    </p>
+    <ul>
+      <li><strong>Counterparty Risk:</strong> Possibility of default by the opposing party in the OTC agreement.</li>
+      <li><strong>Market Risk:</strong> Valuation sensitivity to interest rate fluctuations.</li>
+      <li><strong>Liquidity Risk:</strong> Difficulty exiting or restructuring bespoke swap contracts in secondary markets.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Examples of Real-World Use Cases</h2>
+    <p>
+      A corporate borrower with a floating-rate loan might enter into a pay-fixed, receive-floating swap to lock in interest expenses. Conversely, an investor with fixed-rate bond holdings might swap into a floating-rate position to benefit from rising interest rates.
+    </p>
+  </section>
+
+  <section>
+    <h2>Conclusion</h2>
+    <p>
+      Interest rate swaps are crucial financial instruments for managing interest rate exposure and shaping cash flow profiles. Their valuation relies on discounting fixed and floating payments, while strategic use enhances financial stability, cost control, and portfolio efficiency.
+    </p>
+  </section>
+</GuidePage>
