@@ -1,0 +1,250 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Dividends from '../components/Dividends.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'american',
+  title: 'American Options Calculator – Price, Greeks, Early Exercise',
+  description:
+    'Price American calls and puts with discrete dividends on a binomial tree. See the Greeks, every step and when early exercise is optimal. Free.',
+  heading: 'American Options Calculator',
+  guide: 'American options',
+  about:
+    'An advanced calculator for pricing American options using dividend-adjusted logic. Includes early exercise analysis and full computation of Greeks.'
+};
+const fields = [
+  { id: 'aSpot', label: 'Spot Price', step: '0.0001' },
+  { id: 'aStrike', label: 'Strike Price', step: '0.0001' },
+  { id: 'aTime', label: 'Maturity (years)' },
+  { id: 'aRate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'aVol', label: 'Volatility (%)' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <Dividends id="aDividendContainer" />
+  <button class="calculate-btn" onclick="calculateAmericanOptions()">Calculate Price</button>
+  <p id="aMessage" class="calculator-message" role="status" hidden></p>
+  <Results
+    cards={[{ id: 'aCallPrice', title: 'American Call' }, { id: 'aPutPrice', title: 'American Put' }]}
+    sections={[{ id: 'americanCalculations', name: 'Calculations' }, { id: 'americanGreeks', name: 'Greeks' }, { id: 'americanGraph', name: 'Graph' }]}
+  />
+  <Calculations id="americanCalculations" content="americanCalculationsContent" />
+  <Greeks
+    id="americanGreeks"
+    content="americanGreeksContent"
+    columns={[{ title: 'Call Greeks', prefix: 'aCall' }, { title: 'Put Greeks', prefix: 'aPut' }]}
+  />
+  <PayoffCharts id="americanGraph" />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'americanGraph') showPayoffCharts(id, payoffs);
+    }
+
+    // Reads the dividend rows. Rows that cannot be used are counted, so the user can be told.
+    function readDividends(containerId, T) {
+      const dividends = [];
+      let ignored = 0;
+      document.querySelectorAll(`#${containerId} .dividend-row`).forEach(row => {
+        const amountText = row.querySelector('.dividend-amount').value;
+        const timeText = row.querySelector('.dividend-time').value;
+        const amount = parseFloat(amountText);
+        const time = parseFloat(timeText);
+        if (amount > 0 && time > 0 && time <= T) dividends.push({ amount, time });
+        else if (amount !== 0 && (amountText !== '' || timeText !== '')) ignored++;
+      });
+      dividends.sort((a, b) => a.time - b.time);
+      return { dividends, ignored };
+    }
+
+    function describeTree(name, result) {
+      const { fine, coarse, steps } = result;
+      const root = fine.root;
+      return `
+        <p><strong>${name}, value today on the tree with ${2 * steps} steps</strong></p>
+        <p>Value one step later: up = ${root.up.toFixed(4)}, down = ${root.down.toFixed(4)}</p>
+        <p>Hold = e<sup>-rΔt</sup> × [p × up + (1 - p) × down] = ${fine.disc.toFixed(6)} × [${fine.p.toFixed(6)} × ${root.up.toFixed(4)} + ${(1 - fine.p).toFixed(6)} × ${root.down.toFixed(4)}] = ${root.hold.toFixed(4)}</p>
+        <p>Exercise now = ${root.exercise.toFixed(4)}</p>
+        <p>Tree(${2 * steps}) = max(hold, exercise) = ${fine.price.toFixed(4)}, Tree(${steps}) = ${coarse.price.toFixed(4)}</p>
+        <p><strong>${name}</strong> = 2 × ${fine.price.toFixed(4)} - ${coarse.price.toFixed(4)} = <strong>${result.price.toFixed(4)}</strong></p>
+        <p>Early exercise premium = American - European = ${result.price.toFixed(4)} - ${result.european.toFixed(4)} = ${Math.max(result.price - result.european, 0).toFixed(4)}</p>
+      `;
+    }
+
+    function describeEarlyExercise(K, T, r, dividends, call, put) {
+      let html = '';
+      if (dividends.length === 0) {
+        html += r >= 0
+          ? '<p><strong>Call:</strong> without dividends and with a non-negative rate, exercising early is never optimal, so the American call is worth the same as the European call.</p>'
+          : '<p><strong>Call:</strong> with a negative rate, early exercise can be optimal even without dividends.</p>';
+      } else {
+        html += `
+          <div class="calculation-step">
+            <strong>Call:</strong> the moment to consider is right before each ex-dividend date. If
+            D ≤ K (1 - e<sup>-rΔt</sup>), exercising is never optimal there. If D is larger, it is optimal only when
+            the stock price is high enough.
+            <ul>
+              <li>D = dividend amount</li>
+              <li>K = strike price</li>
+              <li>Δt = time to the next dividend, or to expiry for the last one</li>
+            </ul>
+          </div>`;
+        dividends.forEach((div, i) => {
+          const next = i < dividends.length - 1 ? dividends[i + 1].time : T;
+          const threshold = K * (1 - Math.exp(-r * (next - div.time)));
+          const possible = div.amount > threshold;
+          const boundary = call.fine.boundaries.find(b => Math.abs(b.time - div.time) < 1e-12);
+          let conclusion = 'Never optimal to exercise the call here';
+          if (possible) {
+            const critical = boundary ? boundary.price : K; // a dividend paid at expiry has no time value left
+            conclusion = critical !== null
+              ? `Optimal if the stock price just before the dividend is above about ${critical.toFixed(2)}`
+              : 'Optimal only at stock prices far above the current one';
+          }
+          html += `
+            <div class="calculation-step">
+              <strong>Dividend ${i + 1} (t = ${div.time.toFixed(2)} years):</strong>
+              <ul>
+                <li>D = ${div.amount.toFixed(4)}</li>
+                <li>K (1 - e<sup>-rΔt</sup>) = ${K.toFixed(2)} × (1 - e<sup>-${r.toFixed(4)} × ${(next - div.time).toFixed(2)}</sup>) = ${threshold.toFixed(4)}</li>
+                <li>Conclusion: <span class="${possible ? 'optimal' : 'not-optimal'}">${conclusion}</span></li>
+              </ul>
+            </div>`;
+        });
+      }
+      const now = result => result.intrinsic > 0 && result.fine.root.exercise >= result.fine.root.hold;
+      html += `<p><strong>Exercise today?</strong> Call: ${now(call) ? 'yes, exercising is worth at least as much as holding' : 'no, holding is worth more'}.
+        Put: ${now(put) ? 'yes, exercising is worth at least as much as holding' : 'no, holding is worth more'}.</p>`;
+      return `<div class="early-exercise-section">${html}</div>`;
+    }
+
+    function describeGreeks(name, g) {
+      const n = (x, digits = 4) => x.toFixed(digits);
+      const v = g.v;
+      return `
+        <h4>${name} Greeks</h4>
+        <p><strong>Delta (Δ)</strong> = [Price(S + h) - Price(S - h)] / (2h)<br>
+          = (${n(v.upS)} - ${n(v.downS)}) / (2 × ${n(g.h)}) = <strong>${n(g.delta)}</strong></p>
+        <p><strong>Gamma (Γ)</strong> = [Price(S + h) - 2 × Price(S) + Price(S - h)] / h²<br>
+          = (${n(v.upS, 6)} - 2 × ${n(v.base, 6)} + ${n(v.downS, 6)}) / ${n(g.h)}² = <strong>${n(g.gamma)}</strong></p>
+        <p><strong>Vega (ν)</strong> = 0.01 × [Price(σ + dσ) - Price(σ - dσ)] / (2dσ)<br>
+          = 0.01 × (${n(v.upVol)} - ${n(v.downVol)}) / (2 × ${n(g.dSigma)}) = <strong>${n(g.vega)}</strong></p>
+        <p><strong>Theta (θ)</strong> = [Price(T - dt) - Price(T + dt)] / (2dt)<br>
+          = (${n(v.later)} - ${n(v.earlier)}) / (2 × ${n(g.dt, 6)}) = <strong>${n(g.theta)}</strong></p>
+        <p><strong>Rho (ρ)</strong> = 0.01 × [Price(r + dr) - Price(r - dr)] / (2dr)<br>
+          = 0.01 × (${n(v.upRate)} - ${n(v.downRate)}) / (2 × ${n(g.dr)}) = <strong>${n(g.rho)}</strong></p>
+      `;
+    }
+
+    function showAmericanMessage(text, isError) {
+      const box = document.getElementById('aMessage');
+      box.textContent = text;
+      box.classList.toggle('error', Boolean(isError));
+      box.hidden = !text;
+    }
+
+    function calculateAmericanOptions() {
+      const names = { Delta: 'delta', Gamma: 'gamma', Vega: 'vega', Theta: 'theta', Rho: 'rho' };
+      try {
+        const S = number('aSpot');
+        const K = number('aStrike');
+        const T = number('aTime');
+        const r = (number('aRate') || 0) / 100;
+        const sigma = number('aVol') / 100;
+        if (!(S > 0 && K > 0 && T > 0 && sigma > 0)) {
+          throw new Error('Please enter a spot price, strike, maturity and volatility greater than zero.');
+        }
+        const { dividends, ignored } = readDividends('aDividendContainer', T);
+        const pvAll = Formulas.pvDividends(dividends, r, 0, 0);
+        const sStar = S - pvAll;
+        if (sStar <= 0) {
+          throw new Error('The present value of the dividends must be lower than the spot price.');
+        }
+
+        const inputs = { S, K, T, r, vol: sigma, dividends };
+        const call = Formulas.americanPrice('call', inputs);
+        const put = Formulas.americanPrice('put', inputs);
+        const callGreeks = Formulas.americanGreeks('call', inputs);
+        const putGreeks = Formulas.americanGreeks('put', inputs);
+        const shown = [call.price, put.price].concat(...Object.values(names).map(n => [callGreeks[n], putGreeks[n]]));
+        if (!shown.every(Number.isFinite)) {
+          throw new Error('These inputs are outside the range the model can handle. Please check them.');
+        }
+        payoffs = callAndPutPayoffs({ center: S, strike: K, call: call.price, put: put.price, prefix: 'American' });
+
+        // European prices, used as a reference for the early exercise premium
+        const { d1, d2 } = Formulas.blackScholes({ S: sStar, K, T, r, vol: sigma });
+        const { normalCDF } = Formulas;
+        const tree = call.fine;
+        const minusRT = (-r * T).toFixed(4);
+        let steps = '';
+        if (dividends.length > 0) {
+          steps += '<h4>1. Dividends</h4>';
+          dividends.forEach((div, i) => {
+            const pv = div.amount * Math.exp(-r * div.time);
+            steps += `<p>PV of dividend ${i + 1} = ${div.amount.toFixed(2)} × e<sup>${(-r * div.time).toFixed(4)}</sup> = ${pv.toFixed(4)} (t = ${div.time.toFixed(2)} years)</p>`;
+          });
+          steps += `<p><strong>S*</strong> = S - Σ PV(dividends) = ${S.toFixed(2)} - ${pvAll.toFixed(4)} = ${sStar.toFixed(4)}</p>`;
+        } else {
+          steps += `<h4>1. Dividends</h4><p>No dividends before expiry: S* = S = ${S.toFixed(4)}</p>`;
+        }
+        steps += `
+          <h4>2. European prices (Black-Scholes on S*)</h4>
+          <p><strong>d1</strong> = [ln(${sStar.toFixed(4)} / ${K.toFixed(4)}) + (${r.toFixed(4)} + ${(sigma ** 2 / 2).toFixed(4)}) × ${T.toFixed(4)}] / (${sigma.toFixed(4)} × √${T.toFixed(4)}) = ${d1.toFixed(4)}</p>
+          <p><strong>d2</strong> = d1 - σ√T = ${d2.toFixed(4)}</p>
+          <p><strong>European Call</strong> = S* × N(d1) - K × e<sup>-rT</sup> × N(d2) = ${sStar.toFixed(4)} × ${normalCDF(d1).toFixed(4)} - ${K.toFixed(4)} × e<sup>${minusRT}</sup> × ${normalCDF(d2).toFixed(4)} = ${call.european.toFixed(4)}</p>
+          <p><strong>European Put</strong> = K × e<sup>-rT</sup> × N(-d2) - S* × N(-d1) = ${K.toFixed(4)} × e<sup>${minusRT}</sup> × ${normalCDF(-d2).toFixed(4)} - ${sStar.toFixed(4)} × ${normalCDF(-d1).toFixed(4)} = ${put.european.toFixed(4)}</p>
+
+          <h4>3. Binomial tree</h4>
+          <p>Steps N = ${2 * call.steps}, Δt = T / N = ${tree.dt.toFixed(6)} years</p>
+          <p>u = e<sup>σ√Δt</sup> = ${tree.u.toFixed(6)}, d = 1 / u = ${tree.d.toFixed(6)}</p>
+          <p>p = (1 - d) / (u - d) = ${tree.p.toFixed(6)}</p>
+          <p>S*(i, j) = S* × e<sup>r i Δt</sup> × u<sup>j</sup> × d<sup>i - j</sup></p>
+          <p>Stock price at a node = S*(i, j) + present value of the dividends still to be paid</p>
+          <p>From expiry back to today, at every node: value = max(hold, exercise). Holding over the last step is priced with Black-Scholes. With dividends, the exercise value also covers exercising a call just before, or a put just after, each ex-dividend date.</p>
+          <p>The final price combines two trees, 2 × Tree(${2 * call.steps}) - Tree(${call.steps}), which removes most of the error left by a finite number of steps.</p>
+          ${describeTree('American Call', call)}
+          <hr>
+          ${describeTree('American Put', put)}
+          <h4>4. Early exercise analysis</h4>
+          ${describeEarlyExercise(K, T, r, dividends, call, put)}
+        `;
+
+        setText('aCallPrice', call.price.toFixed(4));
+        setText('aPutPrice', put.price.toFixed(4));
+        setHTML('americanCalculationsContent', steps);
+        for (const label in names) {
+          // adding 0 avoids showing "-0.0000"
+          setText(`aCall${label}`, (Number(callGreeks[names[label]].toFixed(4)) + 0).toFixed(4));
+          setText(`aPut${label}`, (Number(putGreeks[names[label]].toFixed(4)) + 0).toFixed(4));
+        }
+        setHTML('americanGreeksContent', `
+          <p>Each Greek re-prices the option on the tree after moving one input up and down:</p>
+          <p>h = ${callGreeks.h.toFixed(4)} (price), dσ = ${callGreeks.dSigma.toFixed(4)} (volatility), dt = ${callGreeks.dt.toFixed(6)} (years), dr = ${callGreeks.dr.toFixed(4)} (rate)</p>
+          <p>For theta, expiry and dividend dates move together.</p>
+          <hr>
+          ${describeGreeks('American Call', callGreeks)}
+          <hr>
+          ${describeGreeks('American Put', putGreeks)}
+        `);
+        showAmericanMessage(ignored === 0 ? '' :
+          `${ignored === 1 ? '1 dividend was' : ignored + ' dividends were'} ignored: enter a positive amount and a date between 0 and the option's maturity.`);
+      } catch (error) {
+        payoffs = null;
+        document.querySelectorAll('#american-calculator .price').forEach(el => { el.textContent = '–'; });
+        setHTML('americanCalculationsContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
+        setHTML('americanGreeksContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
+        showAmericanMessage(error.message, true);
+      }
+    }
+  </script>
+</CalculatorPage>

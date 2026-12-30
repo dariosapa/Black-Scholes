@@ -1,0 +1,143 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Dividends from '../components/Dividends.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'discrete-div',
+  title: 'Discrete Dividend Options Calculator – Price & Greeks',
+  description:
+    'Price European options on a stock that pays dividends on known dates. Enter each amount and date to get prices, Greeks, steps and payoff charts.',
+  heading: 'Discrete Dividend Options Calculator',
+  guide: 'options with discrete dividends',
+  about:
+    'Calculate European options adjusted for discrete dividends using the Black-Scholes model. Includes Greeks, payoff charts, and dividend present value logic.'
+};
+const fields = [
+  { id: 'dSpot', label: 'Spot Price', step: '0.0001' },
+  { id: 'dStrike', label: 'Strike Price', step: '0.0001' },
+  { id: 'dTime', label: 'Maturity (years)' },
+  { id: 'dRate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'dVol', label: 'Volatility (%)' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <Dividends id="dividendContainer" />
+  <button class="calculate-btn" onclick="calculateDiscreteDividendOptions()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'dCallPrice', title: 'Call Option' }, { id: 'dPutPrice', title: 'Put Option' }]}
+    sections={[{ id: 'discreteCalculations', name: 'Calculations' }, { id: 'discreteGreeks', name: 'Greeks' }, { id: 'discreteGraph', name: 'Graph' }]}
+  />
+  <Calculations id="discreteCalculations" content="discreteCalculationsContent" />
+  <Greeks
+    id="discreteGreeks"
+    content="discreteGreeksContent"
+    columns={[{ title: 'Call Greeks', prefix: 'dCall' }, { title: 'Put Greeks', prefix: 'dPut' }]}
+    units="Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. For theta, expiry and dividend dates get closer together."
+  />
+  <PayoffCharts id="discreteGraph" />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'discreteGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateDiscreteDividendOptions() {
+      try {
+        // 1. Read inputs and validate
+        const S     = number('dSpot');
+        const K     = number('dStrike');
+        const T     = number('dTime');
+        const r     = (number('dRate') || 0) / 100;
+        const sigma = (number('dVol') || 0) / 100;
+
+        if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
+          throw new Error("Please enter positive S, K, T and σ.");
+        }
+
+        // 2. Dividends paid before expiry
+        const dividends = [];
+        document.querySelectorAll('.dividend-row').forEach(row => {
+          const amount = parseFloat(row.querySelector('.dividend-amount').value) || 0;
+          const time   = parseFloat(row.querySelector('.dividend-time'  ).value) || 0;
+          if (amount > 0 && time > 0 && time <= T) dividends.push({ amount, time });
+        });
+        if (Formulas.pvDividends(dividends, r, 0, 0) >= S) throw new Error("Adjusted spot S* must be > 0.");
+
+        // 3. Black-Scholes on S* = S - PV(dividends)
+        const result = Formulas.discreteDividends({ S, K, T, r, vol: sigma, dividends });
+        const { d1, d2, pv: PVdiv, pvTime: PVtime, adjustedSpot: Sstar, dividends: divs } = result;
+        const { price: call, delta: callDelta, theta: callTheta, rho: callRho, gamma, vega } = result.call;
+        const { price: put, delta: putDelta, theta: putTheta, rho: putRho } = result.put;
+
+        // 7. Display numeric prices & Greeks
+        setText('dCallPrice', call.toFixed(4));
+        setText('dPutPrice',  put.toFixed(4));
+        setText('dCallDelta', callDelta.toFixed(4));
+        setText('dPutDelta',  putDelta.toFixed(4));
+        setText('dCallGamma', gamma.toFixed(4));
+        setText('dCallVega',  vega.toFixed(4));
+        setText('dPutGamma',  gamma.toFixed(4));
+        setText('dPutVega',   vega.toFixed(4));
+        setText('dCallTheta', callTheta.toFixed(4));
+        setText('dPutTheta',  putTheta.toFixed(4));
+        setText('dCallRho',   callRho.toFixed(4));
+        setText('dPutRho',    putRho.toFixed(4));
+
+        // 8. Build “Calculations” HTML
+        const divLines = divs.map(d =>
+          `<li>D = ${d.amount.toFixed(2)} at t=${d.time.toFixed(2)} → PV=${d.pv.toFixed(4)}</li>`
+        ).join('');
+        const calcHTML = `
+          <h4>Step 1: PV of Dividends</h4>
+          ${divs.length ? `<ul>${divLines}</ul>` : '<p>No dividends before expiry.</p>'}
+          <p><strong>S*</strong> = ${S.toFixed(4)} − ${PVdiv.toFixed(4)} = ${Sstar.toFixed(4)}</p>
+
+          <h4>Step 2: d1 and d2</h4>
+          <p>d1 = [ ln(S*/K) + (r + ½σ²)×T ] ÷ (σ√T)</p>
+          <p>= [ ln(${Sstar.toFixed(4)}/${K.toFixed(4)}) 
+              + (${r.toFixed(4)} + ½×${sigma.toFixed(4)}²)×${T.toFixed(4)} ]
+            ÷ (${sigma.toFixed(4)}×√${T.toFixed(4)}) 
+            = ${d1.toFixed(4)}</p>
+          <p>d2 = ${d1.toFixed(4)} − ${sigma.toFixed(4)}×√${T.toFixed(4)} = ${d2.toFixed(4)}</p>
+
+          <h4>Step 3: Call & Put Prices</h4>
+          <p><strong>Call</strong> = ${Sstar.toFixed(4)}×N(${d1.toFixed(4)}) 
+            − ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)}) 
+            = ${call.toFixed(4)}</p>
+          <p><strong>Put</strong>  = ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
+            − ${Sstar.toFixed(4)}×N(−${d1.toFixed(4)}) 
+            = ${put.toFixed(4)}</p>
+        `;
+        setHTML('discreteCalculationsContent', calcHTML);
+
+        // 9. Build “Greeks” HTML
+        const greekHTML = `
+          <h4>Greeks (on S*)</h4>
+          <p>PV of the dividends = ${PVdiv.toFixed(4)}, Σ(t×PV) = ${PVtime.toFixed(4)}</p>
+          <p><strong>Δ Call</strong> = N(d1) = ${callDelta.toFixed(4)}</p>
+          <p><strong>Δ Put</strong>  = N(d1)−1 = ${putDelta.toFixed(4)}</p>
+          <p><strong>Γ</strong>      = pdf(d1)/(S*σ√T) = ${gamma.toFixed(4)}</p>
+          <p><strong>ν</strong>      = S*√T·pdf(d1)×0.01 = ${vega.toFixed(4)}</p>
+          <p><strong>θ Call</strong> = −[S*σ pdf(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) − r×PV×Δ Call = ${callTheta.toFixed(4)}</p>
+          <p><strong>θ Put</strong>  = −[S*σ pdf(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) − r×PV×Δ Put = ${putTheta.toFixed(4)}</p>
+          <p><strong>ρ Call</strong> = [K T e<sup>−rT</sup> N(d2) + Σ(t×PV)×Δ Call]×0.01 = ${callRho.toFixed(4)}</p>
+          <p><strong>ρ Put</strong>  = [−K T e<sup>−rT</sup> N(−d2) + Σ(t×PV)×Δ Put]×0.01 = ${putRho.toFixed(4)}</p>
+        `;
+        setHTML('discreteGreeksContent', greekHTML);
+
+        payoffs = callAndPutPayoffs({ center: Sstar, strike: K, call, put, prefix: 'Discrete Dividend' });
+      } catch (e) {
+        alert("Error: " + e.message);
+      }
+    }
+  </script>
+</CalculatorPage>

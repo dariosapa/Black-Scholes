@@ -1,0 +1,65 @@
+---
+// Shell of the calculator pages: menu of the calculators, card, links and structured data.
+import '../styles/calculator.css';
+import Base from './Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  // Name of the page in the address: <slug>-calculator.html, with the guide in <slug>.html
+  slug: string;
+  heading: string;
+  guide: string;
+  // What search engines read about the tool
+  about: string;
+  questions?: { question: string; answer: string }[];
+  charts?: boolean;
+}
+const { title, description, slug, heading, guide, about, questions = [], charts = true } = Astro.props;
+const site = 'https://calculatorblackscholes.com/';
+const url = `${site}${slug}-calculator.html`;
+const breadcrumbs = [['Home', site], ['Calculators', `${site}calculators.html`], [heading, url]];
+const data = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbs.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item }))
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: heading,
+      operatingSystem: 'Web',
+      applicationCategory: 'FinanceApplication',
+      description: about,
+      url,
+      author: { '@type': 'Organization', name: 'CalculatorBlackScholes.com' }
+    },
+    ...(questions.length ? [{
+      '@type': 'FAQPage',
+      mainEntity: questions.map(({ question, answer }) => ({
+        '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer }
+      }))
+    }] : [])
+  ]
+};
+---
+<Base title={title} description={description} fontWeights="400;600;800" calculator={slug}>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />
+    {charts && <script is:inline src="https://cdn.jsdelivr.net/npm/chart.js"></script>}
+    <script is:inline src="/formulas.js"></script>
+    <script is:inline src="/common.js"></script>
+    {charts && <script is:inline src="/charts.js"></script>}
+  </Fragment>
+  <main class="container">
+    <div id={`${slug}-calculator`} class="calculator">
+      <h1>{heading}</h1>
+      <slot />
+    </div>
+    <p class="related-links">
+      <a href={`/${slug}.html`}>Read the guide: {guide}</a>
+      <a href="/calculators.html">All calculators</a>
+    </p>
+  </main>
+</Base>

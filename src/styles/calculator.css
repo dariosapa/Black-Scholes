@@ -1,0 +1,67 @@
+/* Calculator pages. Loaded before common.css, which completes it. */
+.container { box-sizing: content-box; color: #000; line-height: normal; width: 90%; max-width: 800px; margin: 0 auto; padding: 20px; }
+.calculator { padding: 2rem; border-radius: 15px; margin-top: 2rem; background: var(--card-bg); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+sub { font-size: 0.8em; line-height: 1; vertical-align: sub; }
+
+/* ---------- Menu of the calculators, in the top bar ---------- */
+.navbar-center { display: flex; align-items: center; }
+.navbar .calculator-selector { width: 300px; }
+.calculator-selector::after {
+  content: '▼';
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--primary);
+}
+.calculator-selector select { width: 100%; border: 2px solid var(--primary); border-radius: 8px; background: #fff; appearance: none; cursor: pointer; }
+.calculator-selector option { padding: 8px; }
+
+/* ---------- Fields ---------- */
+.input-grid { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 2rem; }
+.input-group label { display: block; margin-bottom: 0.5rem; color: var(--primary); font-weight: 600; }
+.input-group input { border: 2px solid #E2E8F0; border-radius: 8px; background: var(--background); color: #000; }
+.dividend-row { display: grid; gap: 1rem; margin-bottom: 1rem; border-radius: 8px; background: var(--background); }
+.remove-dividend { display: flex; align-items: center; justify-content: center; justify-self: end; align-self: end; border-radius: 50%; cursor: pointer; }
+
+/* ---------- Buttons ---------- */
+button.calculate-btn, .toggle-btn { width: 100%; border: none; border-radius: 8px; background: var(--primary); color: #fff; cursor: pointer; transition: all 0.3s; }
+button.calculate-btn { margin-top: 1rem; }
+.toggle-buttons-2, .toggle-buttons-3 { display: grid; gap: 0.5rem; margin-top: 1rem; }
+.toggle-buttons-2 { grid-template-columns: repeat(2, 1fr); }
+.toggle-buttons-3 { grid-template-columns: repeat(3, 1fr); }
+
+/* ---------- Results ---------- */
+.calculator-message { margin: 1.5rem 0 0; padding: 0.75rem 1rem; border-left: 4px solid var(--primary); background: var(--background); line-height: 1.5; }
+.calculator-message.error { border-left-color: #B91C1C; color: #B91C1C; }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem; margin-top: 2rem; }
+.result-card { padding: 1.5rem; border-radius: 12px; background: var(--background); text-align: center; }
+.result-card h3 { margin-bottom: 1rem; color: var(--primary); font-size: 1rem; font-weight: bold; }
+.price { margin: 1rem 0; color: var(--primary); font-size: 2rem; font-weight: bold; }
+
+/* ---------- Calculation steps and Greeks ---------- */
+.calculations { margin-top: 2rem; padding: 1.5rem; border-radius: 12px; background: var(--background); font-family: 'Courier New', monospace; }
+.calculations > h3 { margin-bottom: 1rem; color: var(--primary); }
+.calculations p { margin: 0.5rem 0; line-height: 1.4; }
+.calculations sup { font-size: 0.8em; vertical-align: super; }
+.greeks-columns { display: flex; gap: 2rem; }
+.greeks-column { flex: 1; }
+.early-exercise-section { margin-top: 1rem; padding: 1rem; border-radius: 8px; background: var(--background); }
+.calculation-step { margin: 1rem 0; }
+.calculation-step ul { margin: 0.5rem 0; padding-left: 1.5rem; }
+.optimal { color: #047857; font-weight: 600; }
+.not-optimal { color: #B91C1C; font-weight: 600; }
+
+/* ---------- Charts ---------- */
+.graph-container { margin-top: 2rem; }
+.charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 20px; }
+.charts-grid.single { grid-template-columns: 1fr; }
+
+@media (max-width: 600px) {
+  .container { box-sizing: border-box; max-width: 100%; }
+  .input-grid, .charts-grid { grid-template-columns: 1fr; }
+  .toggle-buttons-2, .toggle-buttons-3 { grid-template-columns: 1fr; }
+  .greeks-columns { display: block; }
+  .greeks-column h3 { margin: 0.2rem 0; font-size: 13px; }
+}

@@ -1,0 +1,16 @@
+---
+// Number fields of a calculator. "signed" fields accept negative values, so they do not ask
+// phones for the decimal keyboard, which has no minus sign.
+interface Props {
+  fields: { id: string; label: string; step?: string; signed?: boolean }[];
+}
+const { fields } = Astro.props;
+---
+<div class="input-grid">
+  {fields.map(({ id, label, step = '0.01', signed }) => (
+    <div class="input-group">
+      <label for={id}>{label}</label>
+      <input type="number" inputmode={signed ? undefined : 'decimal'} id={id} step={step} />
+    </div>
+  ))}
+</div>
