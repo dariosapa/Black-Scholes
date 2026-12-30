@@ -1,0 +1,16 @@
+---
+// Questions and answers of a page. The same list goes into the data for search engines.
+interface Props {
+  questions: { question: string; answer: string }[];
+}
+const { questions } = Astro.props;
+---
+<section class="text questions">
+  <h2>Frequently asked questions</h2>
+  {questions.map(({ question, answer }) => (
+    <Fragment>
+      <h3>{question}</h3>
+      <p>{answer}</p>
+    </Fragment>
+  ))}
+</section>

@@ -4,6 +4,7 @@ import '../styles/calculator.css';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Fields from '../components/Fields.astro';
+import Questions from '../components/Questions.astro';
 import Results from '../components/Results.astro';
 import greeksImage from '../assets/greeks.png';
 import payoffGraphs from '../assets/payoff-graphs.png';
@@ -11,6 +12,7 @@ import stepByStep from '../assets/step-by-step.png';
 import teamWhiteboard from '../assets/team-whiteboard.png';
 import theoryGuide from '../assets/theory-guide.png';
 import { productGroups } from '../data/products';
+import '../styles/text.css';
 import '../styles/home.css';
 
 const title = 'Black-Scholes Calculator (Free) — Option Pricing & Greeks';
@@ -244,15 +246,7 @@ const data = {
     </section>
 
     <section class="band plain">
-      <div class="text questions">
-        <h2>Frequently asked questions</h2>
-        {questions.map(({ question, answer }) => (
-          <Fragment>
-            <h3>{question}</h3>
-            <p>{answer}</p>
-          </Fragment>
-        ))}
-      </div>
+      <Questions questions={questions} />
     </section>
   </div>
 

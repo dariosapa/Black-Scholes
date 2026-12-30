@@ -47,6 +47,12 @@ button.calculate-btn { margin-top: 1rem; }
 .optimal { color: #047857; font-weight: 600; }
 .not-optimal { color: #B91C1C; font-weight: 600; }
 
+/* ---------- Text under the calculator ---------- */
+.page-text { display: grid; gap: 3rem; margin: 2.5rem 0 2rem; }
+.page-text .text { width: 100%; max-width: none; }
+.page-text .formula { border: 1px solid #E2E8F0; border-left: 4px solid var(--primary); }
+.result-note { margin: 1rem 0 0; line-height: 1.5; text-align: center; }
+
 /* ---------- Tables ---------- */
 table { width: 100%; margin-top: 1rem; border-collapse: collapse; table-layout: fixed; }
 th, td { padding: 8px; border: 1px solid #ddd; text-align: center; }
