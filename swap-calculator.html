@@ -937,6 +937,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1126,47 +1127,8 @@
       }
     }
     
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
-    // Funzione per il calcolo dei greci nelle opzioni Currency
-    function calculateCurrencyGreeks(S, K, T, r, sigma, rf, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (rf * S * Math.exp(-rf * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (rf * S * Math.exp(-rf * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     function addVariableRateRow() {
       const container = document.getElementById('variableRatesContainer');
@@ -1229,26 +1191,8 @@
           throw new Error("Please provide at least one valid (Time, Rate) entry.");
         }
 
-        // Step 3: Linear interpolation function on the yield curve
-        const interpolateRate = t => {
-          // before first node
-          if (t <= yieldCurve[0].time) return yieldCurve[0].rate;
-          // after last node
-          if (t >= yieldCurve.at(-1).time) return yieldCurve.at(-1).rate;
-          // between two nodes
-          for (let i = 0; i < yieldCurve.length - 1; i++) {
-            const a = yieldCurve[i], b = yieldCurve[i+1];
-            if (t >= a.time && t <= b.time) {
-              const slope = (b.rate - a.rate) / (b.time - a.time);
-              return a.rate + slope * (t - a.time);
-            }
-          }
-        };
-
-        // Step 4: Loop periods to compute discount factors and forward rates
-        const periods = Math.round(maturity * frequency);
-        const delta = 1 / frequency;   // accrual fraction per period
-        let sumDF = 0, sumFWDF = 0;
+        // Step 3: Discount factors, forward rates and fixed rate
+        const { delta, periods, annuity, floating, rate: fixedRate } = Formulas.swapRate({ maturity, frequency, curve: yieldCurve });
         let html = `
           <h4>Swap Calculation Details</h4>
           <p><strong>Inputs:</strong> Maturity = ${maturity} years, Frequency = ${frequency} per year, Δ = ${delta.toFixed(4)}</p>
@@ -1259,12 +1203,8 @@
         `;
 
         html += `<h5>Step 1: Compute Discount Factors (DF<sub>k</sub>)</h5>`;
-        for (let k = 1; k <= periods; k++) {
-          const t = +(k * delta).toFixed(8);
-          const r = interpolateRate(t);
-          const df = 1 / Math.pow(1 + r, t);
-          sumDF += df * delta;
-
+        periods.forEach(({ t, rate: r, df }, i) => {
+          const k = i + 1;
           html += `
             <div class="calculation-step">
               <strong>Period ${k}:</strong> t = Δ·k = ${t.toFixed(4)}y<br>
@@ -1273,50 +1213,37 @@
               Weighted DF·Δ = ${ (df * delta).toFixed(6) }
             </div>
           `;
-        }
+        });
 
         html += `<h5>Step 2: Compute Forward Rates F<sub>k</sub></h5>`;
-        for (let k = 1; k <= periods; k++) {
-          const t = +(k * delta).toFixed(8);
-          const r = interpolateRate(t);
-          let fwd;
-          if (k === 1) {
-            // simple rate over the first period, from a zero rate compounded once a year
-            fwd = (Math.pow(1 + r, t) - 1) / delta;
-          } else {
-            const t0 = +(((k - 1) * delta).toFixed(8));
-            const r0 = interpolateRate(t0);
-            // F(k-1,k) = [ (1+r(t))^t / (1+r(t0))^t0  – 1 ] / Δ
-            fwd = ( Math.pow(1 + r, t) / Math.pow(1 + r0, t0) - 1 ) / delta;
-          }
-          const df = 1 / Math.pow(1 + r, t);
-          sumFWDF += fwd * df * delta;
-
+        periods.forEach(({ t, rate: r, df, forward: fwd }, i) => {
+          const k = i + 1;
+          const previous = i > 0 ? periods[i - 1] : null;
           html += `
             <div class="calculation-step">
               <strong>Forward at period ${k}:</strong><br>
               ${k === 1
                 ? `F<sub>1</sub> = [ (1 + ${r.toFixed(4)})^${t.toFixed(4)} – 1 ] / Δ = ${fwd.toFixed(6)}`
-                : `F<sub>${k}</sub> = [ (1 + ${r.toFixed(4)})^${t.toFixed(4)} / (1 + ${interpolateRate(((k-1)*delta)).toFixed(4)})^${(((k-1)*delta).toFixed(4))} – 1 ] / Δ = ${fwd.toFixed(6)}`
+                : `F<sub>${k}</sub> = [ (1 + ${r.toFixed(4)})^${t.toFixed(4)} / (1 + ${previous.rate.toFixed(4)})^${previous.t.toFixed(4)} – 1 ] / Δ = ${fwd.toFixed(6)}`
               }<br>
               Weighted F·DF·Δ = ${(fwd * df * delta).toFixed(6)}
             </div>
           `;
-        }
+        });
 
         // Step 5: Sum up and compute fixed swap rate
         html += `
           <h5>Step 3: Sum and Compute Fixed Rate</h5>
-          <p>Σ(DF·Δ) = ${sumDF.toFixed(6)}</p>
-          <p>Σ(F·DF·Δ) = ${sumFWDF.toFixed(6)}</p>
+          <p>Σ(DF·Δ) = ${annuity.toFixed(6)}</p>
+          <p>Σ(F·DF·Δ) = ${floating.toFixed(6)}</p>
           <p><strong>Fixed Swap Rate R</strong> = Σ(F·DF·Δ) / Σ(DF·Δ) = 
-            ${sumFWDF.toFixed(6)} / ${sumDF.toFixed(6)} 
-            = ${(sumFWDF/sumDF*100).toFixed(4)}%
+            ${floating.toFixed(6)} / ${annuity.toFixed(6)} 
+            = ${(fixedRate * 100).toFixed(4)}%
           </p>
         `;
 
         // Update DOM
-        document.getElementById('fixed-rate').textContent = (sumFWDF / sumDF * 100).toFixed(4) + "%";
+        document.getElementById('fixed-rate').textContent = (fixedRate * 100).toFixed(4) + "%";
         document.getElementById('swapCalculationsContent').innerHTML = html;
 
       } catch (err) {

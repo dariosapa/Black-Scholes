@@ -937,6 +937,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1164,35 +1165,7 @@
     function renderSection(sectionId) {
       if (sectionId === 'indexGraph') renderIndexPayoffCharts();
     }
-
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      const discQ = Math.exp(-q * T);
-      const dfK = K * Math.exp(-r * T);
-      const decay = -(S * discQ * pdfd1 * sigma) / (2 * sqrtT);
-      return {
-        callDelta: discQ * normalCDF(d1),
-        putDelta: discQ * (normalCDF(d1) - 1),
-        gamma: discQ * pdfd1 / (S * sigma * sqrtT),
-        vega: S * discQ * sqrtT * pdfd1 * 0.01,
-        callTheta: decay - r * dfK * normalCDF(d2) + q * S * discQ * normalCDF(d1),
-        putTheta: decay + r * dfK * normalCDF(-d2) - q * S * discQ * normalCDF(-d1),
-        callRho: T * dfK * normalCDF(d2) * 0.01,
-        putRho: -T * dfK * normalCDF(-d2) * 0.01
-      };
-    }
 
     // Funzione per il calcolo delle Index Options (identica a quella delle Vanilla Options, con id differenziati)
     function calculateIndexOptions() {
@@ -1212,21 +1185,9 @@
         // 2. Compute d1 and d2
         //    d1 = [ ln(S/K) + (r − q + ½σ²) T ] ÷ (σ √T)
         //    d2 = d1 − σ √T
-        const sqrtT = Math.sqrt(T);
-        const drift = r - q;
-        const d1 = (
-          Math.log(S / K)
-          + (drift + 0.5 * sigma * sigma) * T
-        ) / (sigma * sqrtT);
-        const d2 = d1 - sigma * sqrtT;
-
-        // 3. Price formulas
-        //    Call = S e^(−qT) N(d1) − K e^(−rT) N(d2)
-        //    Put  = K e^(−rT) N(−d2) − S e^(−qT) N(−d1)
-        const dfS  = S * Math.exp(-q * T);
-        const dfK  = K * Math.exp(-r * T);
-        const call = dfS * normalCDF(d1) - dfK * normalCDF(d2);
-        const put  = dfK * normalCDF(-d2) - dfS * normalCDF(-d1);
+        const { d1, d2, call: callOption, put: putOption } = Formulas.blackScholes({ S, K, T, r, vol: sigma, q });
+        const call = callOption.price;
+        const put  = putOption.price;
 
         // 4. Display numeric prices
         safeSetText('iCallPrice', call.toFixed(4));
@@ -1256,33 +1217,31 @@
         `;
         safeSetHTML('indexCalculationsContent', steps);
 
-        // 6. Compute Greeks via existing helper
-        const greeks = calculateGreeks(S, K, T, r, sigma, q, d1, d2);
 
         // 7. Display numeric Greeks
-        safeSetText('iCallDelta', greeks.callDelta.toFixed(4));
-        safeSetText('iCallGamma', greeks.gamma    .toFixed(4));
-        safeSetText('iCallVega',  greeks.vega     .toFixed(4));
-        safeSetText('iCallTheta', greeks.callTheta.toFixed(4));
-        safeSetText('iCallRho',   greeks.callRho .toFixed(4));
+        safeSetText('iCallDelta', callOption.delta.toFixed(4));
+        safeSetText('iCallGamma', callOption.gamma    .toFixed(4));
+        safeSetText('iCallVega',  callOption.vega     .toFixed(4));
+        safeSetText('iCallTheta', callOption.theta.toFixed(4));
+        safeSetText('iCallRho',   callOption.rho .toFixed(4));
 
-        safeSetText('iPutDelta', greeks.putDelta .toFixed(4));
-        safeSetText('iPutGamma', greeks.gamma    .toFixed(4));
-        safeSetText('iPutVega',  greeks.vega     .toFixed(4));
-        safeSetText('iPutTheta', greeks.putTheta .toFixed(4));
-        safeSetText('iPutRho',   greeks.putRho  .toFixed(4));
+        safeSetText('iPutDelta', putOption.delta .toFixed(4));
+        safeSetText('iPutGamma', callOption.gamma    .toFixed(4));
+        safeSetText('iPutVega',  callOption.vega     .toFixed(4));
+        safeSetText('iPutTheta', putOption.theta .toFixed(4));
+        safeSetText('iPutRho',   putOption.rho  .toFixed(4));
 
         // 8. Build “Greeks” HTML
         const greekSteps = `
           <h4>Greeks for Call & Put</h4>
-          <p><strong>Δ Call</strong> = e<sup>−qT</sup> N(d1) = ${greeks.callDelta.toFixed(4)}</p>
-          <p><strong>Δ Put</strong>  = e<sup>−qT</sup>[N(d1)−1] = ${greeks.putDelta.toFixed(4)}</p>
-          <p><strong>Γ</strong>     = e<sup>−qT</sup> N′(d1)/(Sσ√T) = ${greeks.gamma.toFixed(4)}</p>
-          <p><strong>ν</strong>     = S e<sup>−qT</sup> √T N′(d1)×0.01 = ${greeks.vega.toFixed(4)}</p>
-          <p><strong>θ Call</strong> = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) + qS e<sup>−qT</sup> N(d1) = ${greeks.callTheta.toFixed(4)}</p>
-          <p><strong>θ Put</strong>  = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) − qS e<sup>−qT</sup> N(−d1) = ${greeks.putTheta.toFixed(4)}</p>
-          <p><strong>ρ Call</strong> = K T e<sup>−rT</sup> N(d2)×0.01 = ${greeks.callRho.toFixed(4)}</p>
-          <p><strong>ρ Put</strong>  = −K T e<sup>−rT</sup> N(−d2)×0.01 = ${greeks.putRho.toFixed(4)}</p>
+          <p><strong>Δ Call</strong> = e<sup>−qT</sup> N(d1) = ${callOption.delta.toFixed(4)}</p>
+          <p><strong>Δ Put</strong>  = e<sup>−qT</sup>[N(d1)−1] = ${putOption.delta.toFixed(4)}</p>
+          <p><strong>Γ</strong>     = e<sup>−qT</sup> N′(d1)/(Sσ√T) = ${callOption.gamma.toFixed(4)}</p>
+          <p><strong>ν</strong>     = S e<sup>−qT</sup> √T N′(d1)×0.01 = ${callOption.vega.toFixed(4)}</p>
+          <p><strong>θ Call</strong> = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] − rK e<sup>−rT</sup> N(d2) + qS e<sup>−qT</sup> N(d1) = ${callOption.theta.toFixed(4)}</p>
+          <p><strong>θ Put</strong>  = −[S e<sup>−qT</sup> σ N′(d1)/(2√T)] + rK e<sup>−rT</sup> N(−d2) − qS e<sup>−qT</sup> N(−d1) = ${putOption.theta.toFixed(4)}</p>
+          <p><strong>ρ Call</strong> = K T e<sup>−rT</sup> N(d2)×0.01 = ${callOption.rho.toFixed(4)}</p>
+          <p><strong>ρ Put</strong>  = −K T e<sup>−rT</sup> N(−d2)×0.01 = ${putOption.rho.toFixed(4)}</p>
         `;
         safeSetHTML('indexGreeksCalculationsContent', greekSteps);
 

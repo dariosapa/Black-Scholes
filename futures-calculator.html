@@ -958,6 +958,7 @@
 
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1167,15 +1168,6 @@
     }
 
     
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
 
     let futureChart = null;
     function calculateFuture() {
@@ -1188,7 +1180,7 @@
           throw new Error("Inserisci valori validi per Spot Price e Maturity");
         }
         const exponent = (r - q) * T;
-        const futurePrice = S * Math.exp(exponent);
+        const futurePrice = Formulas.futuresPrice({ S, T, r, q });
         const steps = `
           <p><strong>Formula</strong>: F = S × e<sup>(r - q) × T</sup></p>
           <p><strong>S</strong> = ${S.toFixed(4)}</p>
@@ -1223,7 +1215,7 @@
       if (S0 <= 0 || T <= 0) return;
 
       // Calcolo il Future Price iniziale
-      const F0 = S0 * Math.exp((r - q) * T);
+      const F0 = Formulas.futuresPrice({ S: S0, T, r, q });
 
       // Creo l'asse dei prezzi a scadenza (S_T)
       const grid = payoffGrid(S0, [F0]);

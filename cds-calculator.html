@@ -937,6 +937,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1164,31 +1165,7 @@
       }
     }
     
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     // Toggle tra modalità Flat e Annual per la Default Probability
     function toggleCDSMode() {
@@ -1246,9 +1223,9 @@
         if (RR < 0 || RR >= 1) throw new Error("Please enter a recovery rate between 0 and 100, 100 excluded.");
 
         // 2. Yearly default probabilities, each one valid until year T, given no earlier default
-        let segments = [];
+        const segments = [];
         if (document.getElementById('cds-flat-mode').style.display !== 'none') {
-          segments.push({ until: Infinity, pd: value('cds-flat-dp') / 100 });
+          segments.push({ until: maturity, pd: value('cds-flat-dp') / 100 });
         } else {
           document.querySelectorAll('#cds-pd-table tbody tr').forEach(row => {
             const until = parseFloat(row.querySelector('.cds-pd-T').value);
@@ -1256,55 +1233,22 @@
             if (until > 0 && !isNaN(pd)) segments.push({ until, pd });
           });
           segments.sort((x, y) => x.until - y.until);
-          if (segments.length) segments[segments.length - 1].until = Infinity; // the last one also covers later years
         }
         if (segments.length === 0 || segments.some(s => !(s.pd >= 0 && s.pd < 1))) {
           throw new Error("Please enter default probabilities between 0 and 100, 100 excluded.");
         }
 
-        // Probability of no default up to time t
-        const survival = t => {
-          let result = 1;
-          let start = 0;
-          for (const { until, pd } of segments) {
-            const years = Math.min(t, until) - start;
-            if (years <= 0) break;
-            result *= continuous ? Math.exp(-pd * years) : Math.pow(1 - pd, years);
-            start = until;
-          }
-          return result;
-        };
-
-        // 3. Payments at the end of each period, defaults half way through it
-        const buyerData = [];
-        const sellerData = [];
-        const accrualData = [];
-        for (let i = 1; i <= n; i++) {
-          const end = i * delta;
-          const start = end - delta;
-          const middle = (start + end) / 2;
-          const SP = survival(end);
-          const DF = Math.exp(-r * end);
-          buyerData.push({ T: end, SP, EP_coef: delta * SP, DF, PV_coef: delta * SP * DF });
-
-          const effPD = survival(start) - SP;
-          const DFmid = Math.exp(-r * middle);
-          const EP = (1 - RR) * effPD;
-          sellerData.push({ T: middle, effPD, EP, DF: DFmid, PV: EP * DFmid });
-          const accrued = delta / 2 * effPD;
-          accrualData.push({ T: middle, effPD, EP_coef: accrued, DF: DFmid, PV_coef: accrued * DFmid });
-        }
-        const buyerPVsum = buyerData.reduce((sum, row) => sum + row.PV_coef, 0);
-        const sellerPVsum = sellerData.reduce((sum, row) => sum + row.PV, 0);
-        const accrualPVsum = accrualData.reduce((sum, row) => sum + row.PV_coef, 0);
-
-        // --- CALCOLO DEL CDS SPREAD ---
-        // Formula: s = Seller PV Sum / (Buyer PV Sum + Accrual PV Sum)
-        var s = sellerPVsum / (buyerPVsum + accrualPVsum);
+        // 3. Payments at the end of each period, defaults half way through it. The last yearly
+        //    probability also covers later years.
+        const result = Formulas.cdsSpread({ r, recovery: RR, maturity, frequency: interval, segments, continuous });
+        const { periods, payments: buyerPVsum, accrual: accrualPVsum, payoff: sellerPVsum, spread: s, binarySpread: s_binary } = result;
+        const row = (T, probability, coefficient, DF) => ({ T, probability, coefficient, DF, PV: coefficient * DF });
+        const buyerData = periods.map(p => row(p.end, p.alive, delta * p.alive, p.dfEnd));
+        const sellerData = periods.map(p => row(p.middle, p.defaults, (1 - RR) * p.defaults, p.dfMiddle));
+        const accrualData = periods.map(p => row(p.middle, p.defaults, delta / 2 * p.defaults, p.dfMiddle));
 
         // Aggiorno gli elementi HTML dei risultati
         document.getElementById('cds-spread').textContent = s.toFixed(4);
-        var s_binary = s / (1 - RR);
         document.getElementById('cds-binary-spread').textContent = s_binary.toFixed(4) + " x";
 
         // --- COSTRUZIONE DEL PANNELLO DI CALCULATIONS ---
@@ -1318,10 +1262,10 @@
         buyerData.forEach(function(row) {
           html += "<tr>";
           html += "<td>" + row.T.toFixed(2) + "</td>";
-          html += "<td>" + row.SP.toFixed(4) + "</td>";
-          html += "<td>" + row.EP_coef.toFixed(4) + " s</td>";
+          html += "<td>" + row.probability.toFixed(4) + "</td>";
+          html += "<td>" + row.coefficient.toFixed(4) + " s</td>";
           html += "<td>" + row.DF.toFixed(4) + "</td>";
-          html += "<td>" + row.PV_coef.toFixed(4) + " s</td>";
+          html += "<td>" + row.PV.toFixed(4) + " s</td>";
           html += "</tr>";
         });
         html += "</tbody></table>";
@@ -1335,8 +1279,8 @@
           html += "<tr>";
           html += "<td>" + row.T.toFixed(2) + "</td>";
           // Mostro il PD inserito dall'utente per quell'intervallo
-          html += "<td>" + row.effPD.toFixed(4) + "</td>";
-          html += "<td>" + row.EP.toFixed(4) + "</td>";
+          html += "<td>" + row.probability.toFixed(4) + "</td>";
+          html += "<td>" + row.coefficient.toFixed(4) + "</td>";
           html += "<td>" + row.DF.toFixed(4) + "</td>";
           html += "<td>" + row.PV.toFixed(4) + "</td>";
           html += "</tr>";
@@ -1352,10 +1296,10 @@
           html += "<tr>";
           html += "<td>" + row.T.toFixed(2) + "</td>";
           // Mostro il PD inserito
-          html += "<td>" + row.effPD.toFixed(4) + "</td>";
-          html += "<td>" + row.EP_coef.toFixed(4) + " s</td>";
+          html += "<td>" + row.probability.toFixed(4) + "</td>";
+          html += "<td>" + row.coefficient.toFixed(4) + " s</td>";
           html += "<td>" + row.DF.toFixed(4) + "</td>";
-          html += "<td>" + row.PV_coef.toFixed(4) + " s</td>";
+          html += "<td>" + row.PV.toFixed(4) + " s</td>";
           html += "</tr>";
         });
         html += "</tbody></table>";

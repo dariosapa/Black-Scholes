@@ -937,6 +937,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1164,60 +1165,8 @@
       if (sectionId === 'chooserGraph') renderChooserGraph();
     }
 
-    // Standard normal CDF, double precision (Hart's algorithm as given by West, 2005)
-    function normalCDF(x) {
-      const a = Math.abs(x);
-      let tail = 0;
-      if (a <= 37) {
-        const e = Math.exp(-a * a / 2);
-        if (a < 7.07106781186547) {
-          const num = ((((((3.52624965998911e-2 * a + 0.700383064443688) * a + 6.37396220353165) * a
-            + 33.912866078383) * a + 112.079291497871) * a + 221.213596169931) * a + 220.206867912376);
-          const den = (((((((8.83883476483184e-2 * a + 1.75566716318264) * a + 16.064177579207) * a
-            + 86.7807322029461) * a + 296.564248779674) * a + 637.333633378831) * a
-            + 793.826512519948) * a + 440.413735824752);
-          tail = e * num / den;
-        } else {
-          tail = e / (a + 1 / (a + 2 / (a + 3 / (a + 4 / (a + 0.65))))) / 2.506628274631;
-        }
-      }
-      return x > 0 ? 1 - tail : tail;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
-    // Funzione per il calcolo dei greci nelle opzioni Currency
-    function calculateCurrencyGreeks(S, K, T, r, sigma, rf, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (rf * S * Math.exp(-rf * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (rf * S * Math.exp(-rf * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     function addVariableRateRow() {
       const container = document.getElementById('variableRatesContainer');
@@ -1261,20 +1210,11 @@
           throw new Error("Choice Time (T1) must be less than Option Maturity (T2).");
         }
         
-        // Step 1: Calculate the European call option price with maturity T2
-        const d1 = (Math.log(S / K) + (r - q + 0.5 * sigma * sigma) * T2) / (sigma * Math.sqrt(T2));
-        const d2 = d1 - sigma * Math.sqrt(T2);
-        const callPrice = S * Math.exp(-q * T2) * normalCDF(d1) - K * Math.exp(-r * T2) * normalCDF(d2);
-        
-        // Step 2: Calculate the put option price (with modified strike) at T1
-        const kStar = K * Math.exp(-(r - q) * (T2 - T1));
-        const d1Star = (Math.log(S / kStar) + (r - q + 0.5 * sigma * sigma) * T1) / (sigma * Math.sqrt(T1));
-        const d2Star = d1Star - sigma * Math.sqrt(T1);
-        const putPrice = kStar * Math.exp(-r * T1) * normalCDF(-d2Star) - S * Math.exp(-q * T1) * normalCDF(-d1Star);
-        
-        // Step 3: Long Chooser Price = call price + discounted max(put price, 0)
-        const longChooserPrice = callPrice + Math.exp(-q * (T2 - T1)) * Math.max(putPrice, 0);
-        
+        const {
+          d1, d2, d1Star, d2Star, callPrice, putPrice, adjustedStrike: kStar, price: longChooserPrice
+        } = Formulas.chooser({ S, K, T1, T2, r, vol: sigma, q });
+        const { normalCDF } = Formulas;
+
         // For a chooser option the premium received when writing (short chooser)
         // is the same as the long chooser premium.
         const shortChooserPrice = longChooserPrice;
@@ -1315,44 +1255,18 @@
     }
 
 
-
-    // Central differences on the chooser price. For theta, choice date and expiry move together.
-    function chooserGreeks() {
-      const inputs = readChooserInputs();
-      const price = changes => chooserPrice({ ...inputs, ...changes });
-      const { S, T1, T2, r, vol } = inputs;
-      const h = S * 0.01;
-      const dVol = Math.min(0.01, vol * 0.05);
-      const dr = 0.001;
-      const dt = Math.min(1 / 365, T1 / 10);
-      const v = {
-        base: price({}),
-        upS: price({ S: S + h }), downS: price({ S: S - h }),
-        upVol: price({ vol: vol + dVol }), downVol: price({ vol: vol - dVol }),
-        later: price({ T1: T1 - dt, T2: T2 - dt }), earlier: price({ T1: T1 + dt, T2: T2 + dt }),
-        upRate: price({ r: r + dr }), downRate: price({ r: r - dr })
-      };
-      return {
-        h, dVol, dr, dt, v,
-        Delta: (v.upS - v.downS) / (2 * h),
-        Gamma: (v.upS - 2 * v.base + v.downS) / (h * h),
-        Vega: (v.upVol - v.downVol) / (2 * dVol) * 0.01,
-        Theta: (v.later - v.earlier) / (2 * dt),
-        Rho: (v.upRate - v.downRate) / (2 * dr) * 0.01
-      };
-    }
-
     function calculateChooserGreeks() {
-      const greeks = chooserGreeks();
+      const greeks = Formulas.chooserGreeks(readChooserInputs());
       ['Delta', 'Gamma', 'Vega', 'Theta', 'Rho'].forEach(name => {
-        safeSetText(`chooser${name}`, greeks[name].toFixed(4));
-        safeSetText(`chooserShort${name}`, (-greeks[name]).toFixed(4));
+        const value = greeks[name.toLowerCase()];
+        safeSetText(`chooser${name}`, value.toFixed(4));
+        safeSetText(`chooserShort${name}`, (-value).toFixed(4));
       });
     }
 
     function calculateChooserGreeksCalculations() {
-      const g = chooserGreeks();
-      if (!Number.isFinite(g.Delta)) return; // inputs still missing
+      const g = Formulas.chooserGreeks(readChooserInputs());
+      if (!Number.isFinite(g.delta)) return; // inputs still missing
       const v = g.v;
       const n = x => x.toFixed(6);
       safeSetHTML('chooserGreeksContent', `
@@ -1360,15 +1274,15 @@
         <p>h = ${g.h.toFixed(4)} (price), dσ = ${g.dVol.toFixed(4)} (volatility), dt = ${n(g.dt)} (years), dr = ${g.dr.toFixed(4)} (rate)</p>
         <h4>Long Chooser</h4>
         <p><strong>Delta (Δ)</strong> = [Price(S + h) - Price(S - h)] / (2h)<br>
-          = (${n(v.upS)} - ${n(v.downS)}) / (2 × ${g.h.toFixed(4)}) = <strong>${g.Delta.toFixed(4)}</strong></p>
+          = (${n(v.upS)} - ${n(v.downS)}) / (2 × ${g.h.toFixed(4)}) = <strong>${g.delta.toFixed(4)}</strong></p>
         <p><strong>Gamma (Γ)</strong> = [Price(S + h) - 2 × Price(S) + Price(S - h)] / h²<br>
-          = (${n(v.upS)} - 2 × ${n(v.base)} + ${n(v.downS)}) / ${g.h.toFixed(4)}² = <strong>${g.Gamma.toFixed(4)}</strong></p>
+          = (${n(v.upS)} - 2 × ${n(v.base)} + ${n(v.downS)}) / ${g.h.toFixed(4)}² = <strong>${g.gamma.toFixed(4)}</strong></p>
         <p><strong>Vega (ν)</strong> = 0.01 × [Price(σ + dσ) - Price(σ - dσ)] / (2dσ)<br>
-          = 0.01 × (${n(v.upVol)} - ${n(v.downVol)}) / (2 × ${g.dVol.toFixed(4)}) = <strong>${g.Vega.toFixed(4)}</strong></p>
+          = 0.01 × (${n(v.upVol)} - ${n(v.downVol)}) / (2 × ${g.dVol.toFixed(4)}) = <strong>${g.vega.toFixed(4)}</strong></p>
         <p><strong>Theta (θ)</strong> = [Price(T1 - dt, T2 - dt) - Price(T1 + dt, T2 + dt)] / (2dt)<br>
-          = (${n(v.later)} - ${n(v.earlier)}) / (2 × ${n(g.dt)}) = <strong>${g.Theta.toFixed(4)}</strong></p>
+          = (${n(v.later)} - ${n(v.earlier)}) / (2 × ${n(g.dt)}) = <strong>${g.theta.toFixed(4)}</strong></p>
         <p><strong>Rho (ρ)</strong> = 0.01 × [Price(r + dr) - Price(r - dr)] / (2dr)<br>
-          = 0.01 × (${n(v.upRate)} - ${n(v.downRate)}) / (2 × ${g.dr.toFixed(4)}) = <strong>${g.Rho.toFixed(4)}</strong></p>
+          = 0.01 × (${n(v.upRate)} - ${n(v.downRate)}) / (2 × ${g.dr.toFixed(4)}) = <strong>${g.rho.toFixed(4)}</strong></p>
         <h4>Short Chooser</h4>
         <p>For a short position, each Greek has the opposite sign.</p>
       `);
@@ -1392,7 +1306,7 @@
             const grid = payoffGrid(S, [K]);
             const prices = grid.values.filter(price => price > 0);
 
-            const longPrices = prices.map(price => chooserPrice({ ...inputs, S: price }));
+            const longPrices = prices.map(price => Formulas.chooser({ ...inputs, S: price }).price);
             const shortPayoffs = longPrices.map(price => -price);
 
             chooserChart = new Chart(ctx, {
@@ -1530,19 +1444,6 @@
       };
     }
 
-    // Chooser = Call(K, T2) + e^(-q(T2-T1)) x Put(K e^(-(r-q)(T2-T1)), T1)
-    function chooserPrice({ S, K, T1, T2, r, vol, q }) {
-      const d1 = (Math.log(S / K) + (r - q + 0.5 * vol ** 2) * T2) / (vol * Math.sqrt(T2));
-      const d2 = d1 - vol * Math.sqrt(T2);
-      const callPrice = S * Math.exp(-q * T2) * normalCDF(d1) - K * Math.exp(-r * T2) * normalCDF(d2);
-
-      const kStar = K * Math.exp(-(r - q) * (T2 - T1));
-      const d1Star = (Math.log(S / kStar) + (r - q + 0.5 * vol ** 2) * T1) / (vol * Math.sqrt(T1));
-      const d2Star = d1Star - vol * Math.sqrt(T1);
-      const putPrice = kStar * Math.exp(-r * T1) * normalCDF(-d2Star) - S * Math.exp(-q * T1) * normalCDF(-d1Star);
-
-      return callPrice + Math.exp(-q * (T2 - T1)) * putPrice;
-    }
 
     // Rileva automaticamente la pagina corrente e seleziona il dropdown
     window.onload = function() {

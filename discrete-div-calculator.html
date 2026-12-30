@@ -936,6 +936,7 @@
     }
   </style>
   <link rel="stylesheet" href="common.css" />
+  <script src="formulas.js"></script>
   <script src="common.js"></script>
   </head>
   <body>
@@ -1171,32 +1172,7 @@
     function renderSection(sectionId) {
       if (sectionId === 'discreteGraph') renderDiscretePayoffCharts();
     }
-
-    function normalCDF(x) {
-      const t = 1 / (1 + 0.2316419 * Math.abs(x));
-      const d = 0.3989423 * Math.exp(-x * x / 2);
-      let prob = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-      return x > 0 ? 1 - prob : prob;
-    }
-    function normalPDF(x) {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    }
     
-    // Funzione per il calcolo dei greci nelle opzioni Vanilla
-    function calculateGreeks(S, K, T, r, sigma, q, d1, d2) {
-      const sqrtT = Math.sqrt(T);
-      const pdfd1 = normalPDF(d1);
-      return {
-        callDelta: normalCDF(d1),
-        putDelta: normalCDF(d1) - 1,
-        gamma: pdfd1 / (S * sigma * sqrtT),
-        vega: S * sqrtT * pdfd1 * 0.01,
-        callTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) - (r * K * Math.exp(-r * T) * normalCDF(d2)) + (q * S * Math.exp(-q * T) * normalCDF(d1)),
-        putTheta: (-(S * pdfd1 * sigma) / (2 * sqrtT)) + (r * K * Math.exp(-r * T) * normalCDF(-d2)) - (q * S * Math.exp(-q * T) * normalCDF(-d1)),
-        callRho: K * T * Math.exp(-r * T) * normalCDF(d2) * 0.01,
-        putRho: -K * T * Math.exp(-r * T) * normalCDF(-d2) * 0.01
-      };
-    }
 
     // Funzioni per gestire i dividendi
     function addDividendRow(containerId = 'dividendContainer') {
@@ -1235,57 +1211,20 @@
           throw new Error("Please enter positive S, K, T and σ.");
         }
 
-        // 2. Compute PV of each discrete dividend
-        //    PVᵢ = Dᵢ × e^{−r tᵢ}
-        let PVdiv = 0;
-        const divs = [];
+        // 2. Dividends paid before expiry
+        const dividends = [];
         document.querySelectorAll('.dividend-row').forEach(row => {
-          const D  = parseFloat(row.querySelector('.dividend-amount').value) || 0;
-          const t  = parseFloat(row.querySelector('.dividend-time'  ).value) || 0;
-          if (D > 0 && t > 0 && t <= T) {
-            const pv = D * Math.exp(-r * t);
-            PVdiv += pv;
-            divs.push({ D, t, pv });
-          }
+          const amount = parseFloat(row.querySelector('.dividend-amount').value) || 0;
+          const time   = parseFloat(row.querySelector('.dividend-time'  ).value) || 0;
+          if (amount > 0 && time > 0 && time <= T) dividends.push({ amount, time });
         });
+        if (Formulas.pvDividends(dividends, r, 0, 0) >= S) throw new Error("Adjusted spot S* must be > 0.");
 
-        // 3. Adjusted spot S* = S − Σ PV(divs)
-        const Sstar = S - PVdiv;
-        if (Sstar <= 0) throw new Error("Adjusted spot S* must be > 0.");
-
-        // 4. Compute d1 and d2 (Black–Scholes on S*)
-        //    d1 = [ ln(S*/K) + (r + ½σ²) T ] ÷ (σ √T)
-        //    d2 = d1 − σ √T
-        const sqrtT = Math.sqrt(T);
-        const d1 = (
-          Math.log(Sstar / K)
-          + (r + 0.5 * sigma * sigma) * T
-        ) / (sigma * sqrtT);
-        const d2 = d1 - sigma * sqrtT;
-
-        // 5. Option prices on S*
-        //    Call = S* N(d1) − K e^{−rT} N(d2)
-        //    Put  = K e^{−rT} N(−d2) − S* N(−d1)
-        const dfK = K * Math.exp(-r * T);
-        const call = Sstar * normalCDF(d1) - dfK * normalCDF(d2);
-        const put  = dfK * normalCDF(-d2) - Sstar * normalCDF(-d1);
-
-        // 6. Greeks
-        const pdf1    = normalPDF(d1);
-        const callDelta = normalCDF(d1);
-        const putDelta  = normalCDF(d1) - 1;
-        const gamma     = pdf1 / (Sstar * sigma * sqrtT);
-        const vega      = Sstar * sqrtT * pdf1 * 0.01;
-        const callTheta = - (Sstar * pdf1 * sigma) / (2 * sqrtT)
-                          - r * dfK * normalCDF(d2)
-                          - r * PVdiv * callDelta;
-        const putTheta  = - (Sstar * pdf1 * sigma) / (2 * sqrtT)
-                          + r * dfK * normalCDF(-d2)
-                          - r * PVdiv * putDelta;
-        // S* also depends on time and on the rate, through the present value of the dividends
-        const PVtime    = divs.reduce((sum, d) => sum + d.t * d.pv, 0);
-        const callRho   = (T * dfK * normalCDF(d2) + PVtime * callDelta) * 0.01;
-        const putRho    = (-T * dfK * normalCDF(-d2) + PVtime * putDelta) * 0.01;
+        // 3. Black-Scholes on S* = S - PV(dividends)
+        const result = Formulas.discreteDividends({ S, K, T, r, vol: sigma, dividends });
+        const { d1, d2, pv: PVdiv, pvTime: PVtime, adjustedSpot: Sstar, dividends: divs } = result;
+        const { price: call, delta: callDelta, theta: callTheta, rho: callRho, gamma, vega } = result.call;
+        const { price: put, delta: putDelta, theta: putTheta, rho: putRho } = result.put;
 
         // 7. Display numeric prices & Greeks
         safeSetText('dCallPrice', call.toFixed(4));
@@ -1303,7 +1242,7 @@
 
         // 8. Build “Calculations” HTML
         const divLines = divs.map(d =>
-          `<li>D = ${d.D.toFixed(2)} at t=${d.t.toFixed(2)} → PV=${d.pv.toFixed(4)}</li>`
+          `<li>D = ${d.amount.toFixed(2)} at t=${d.time.toFixed(2)} → PV=${d.pv.toFixed(4)}</li>`
         ).join('');
         const calcHTML = `
           <h4>Step 1: PV of Dividends</h4>
