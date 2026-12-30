@@ -124,8 +124,8 @@ for (const file of pages) {
       await page.locator('#decline-all').click();
       await expect(page.locator('#cookie-banner')).toBeHidden();
 
-      if (file.endsWith('-calculator.html')) {
-        const fields = page.locator('main input[type=number]:visible');
+      if (file.endsWith('-calculator.html') || file === 'index.html') {
+        const fields = page.locator('.calculator input[type=number]:visible');
         for (const field of await fields.all()) {
           const label = await field.evaluate(el => (el.labels[0]?.textContent || '') + (el.getAttribute('aria-label') || ''));
           const example = EXAMPLES.find(([pattern]) => pattern.test(label));

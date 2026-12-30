@@ -76,6 +76,11 @@ for (const [S, K, T, r, vol, q] of [
   vanilla.run('calculatePrices');
   check(`Vanilla ${title('q')}`, pairs(vanilla, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)));
 
+  const home = openCalculator('index.html');
+  home.set(inputs(['spot', 'strike', 'time', 'rate', 'vol', 'div']));
+  home.run('calculateHome');
+  check(`Home page ${title('q')}`, pairs(home, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)));
+
   const index = openCalculator('index-options');
   index.set(inputs(['iSpot', 'iStrike', 'iTime', 'iRate', 'iVol', 'iDiv']));
   index.run('calculateIndexOptions');
@@ -112,6 +117,19 @@ for (const [S, K, T, r, vol, q] of [
   const p = { S: 100, K: 95, T: 0.75, r: 0.05, vol: 0.25, dividends: [[2, 0.4]] };
   check('Discrete dividends S=100 K=95, dividend 2 at 0.4y',
     pairs(page, callPut(ref.discreteDividends, p, (t, x) => `d${t}${x}`), { times: ['T', 'dividends'] }));
+}
+
+{
+  // The home page shows these results before any calculation, and explains them in the worked example
+  const page = openCalculator('index.html');
+  const p = { S: 100, K: 100, T: 1, r: 0.05, vol: 0.2, q: 0 };
+  check('Home page, example already filled in', pairs(page, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)));
+  test('Home page refuses a volatility of zero', () => {
+    page.set({ vol: 0 });
+    page.run('calculateHome');
+    assert.equal(page.document.getElementById('message').hidden, false);
+    assert.equal(page.document.getElementById('callPrice').textContent, '–');
+  });
 }
 
 // ---------- American options ----------
