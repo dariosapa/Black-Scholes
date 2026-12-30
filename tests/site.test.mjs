@@ -38,8 +38,7 @@ for (const file of files) {
     const image = one('meta[property="og:image"]', 'content');
     assert.ok(image.startsWith(site) && existsSync(root + image.slice(site.length)), `missing image ${image}`);
 
-    // The guides still write their heading with JavaScript
-    if (!document.getElementById('theory-content')) one('h1');
+    one('h1');
     for (const script of document.querySelectorAll('script[type="application/ld+json"]')) JSON.parse(script.textContent);
 
     const links = [...document.querySelectorAll('a[href]')].map(a => new URL(a.getAttribute('href'), address(file)))
@@ -51,6 +50,15 @@ for (const file of files) {
     }
   });
 }
+
+test('The text of the guides is in the page, without JavaScript', () => {
+  for (const file of files.filter(f => files.includes(f.replace('.html', '-calculator.html')))) {
+    const { document } = new JSDOM(readFileSync(root + file, 'utf8')).window;
+    const words = document.querySelector('main').textContent.trim().split(/\s+/).length;
+    assert.ok(words > 300, `${file} has only ${words} words`);
+    assert.ok(document.querySelectorAll('main h2').length >= 5, `${file} has too few sections`);
+  }
+});
 
 test('The sitemap lists every page once', () => {
   const listed = [...readFileSync(root + 'sitemap.xml', 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
