@@ -1,0 +1,15 @@
+/* Text of the guides */
+main { max-width: 800px; margin: 2rem auto; padding: 2rem; border-radius: 8px; background: var(--card-bg); box-shadow: 0 2px 10px rgba(0,0,0,0.1); color: #000; }
+main h1, main h2, main h3 { color: var(--primary); }
+main h1 { margin-bottom: 1rem; font-size: 2rem; text-align: center; }
+main h2 { margin-top: 2rem; font-size: 1.75rem; }
+main h3 { margin-top: 1.5rem; font-size: 1.5rem; }
+main p { margin-top: 1rem; }
+main ul { margin: 1rem 0; padding-left: 1.5rem; }
+main ul li { margin-bottom: 0.5rem; }
+main p.formula { font-style: italic; text-align: center; }
+@media (max-width: 600px) {
+  main section { margin-bottom: 1rem; }
+  main h2 { margin-top: 1.5rem; }
+  main h3 { margin-top: 1rem; }
+}

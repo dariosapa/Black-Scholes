@@ -3,21 +3,6 @@
 .calculator { padding: 2rem; border-radius: 15px; margin-top: 2rem; background: var(--card-bg); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
 sub { font-size: 0.8em; line-height: 1; vertical-align: sub; }
 
-/* ---------- Menu of the calculators, in the top bar ---------- */
-.navbar-center { display: flex; align-items: center; }
-.navbar .calculator-selector { width: 300px; }
-.calculator-selector::after {
-  content: '▼';
-  position: absolute;
-  right: 15px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  color: var(--primary);
-}
-.calculator-selector select { width: 100%; border: 2px solid var(--primary); border-radius: 8px; background: #fff; appearance: none; cursor: pointer; }
-.calculator-selector option { padding: 8px; }
-
 /* ---------- Fields ---------- */
 .input-grid { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 2rem; }
 .input-group label { display: block; margin-bottom: 0.5rem; color: var(--primary); font-weight: 600; }

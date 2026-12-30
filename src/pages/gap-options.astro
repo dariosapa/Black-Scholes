@@ -1,0 +1,115 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'gap-options',
+  title: 'Gap Options – Pricing, Greeks, Risk and Strategies',
+  description:
+    'How gap options work: one strike triggers the payoff, another sets its size. Pricing, Greeks, hedging risks and practical applications.',
+  heading: 'Gap Options – Complete Guide to Pricing, Greeks, and Risk Management',
+  product: 'Gap Options',
+  calculator: 'Gap Options Calculator',
+  about:
+    'Gap options explained: trigger strike (K1), payment strike (K2), pricing models, Greeks sensitivity, hedging and practical applications.',
+  questions: [
+    {
+      question: 'What is a gap option?',
+      answer: 'A gap option is an exotic option with two strikes: a trigger strike (K1) that activates the option and a payment strike (K2) used to calculate payoff.'
+    },
+    {
+      question: 'How are gap options priced?',
+      answer: 'Gap options are priced with adapted Black–Scholes models and often require numerical methods such as Monte Carlo or finite differences due to their discontinuous payoff.'
+    },
+    {
+      question: 'What risks do gap options carry?',
+      answer: 'They involve non-linear risk around the trigger strike, making hedging complex. Dynamic adjustments are needed to manage sharp changes in Delta and Gamma.'
+    }
+  ]
+};
+---
+<GuidePage {...page}>
+  <section id="gap-options-introduction">
+    <h2>What Are Gap Options?</h2>
+    <p>
+      <strong>Gap options</strong> are a type of <strong>exotic option</strong> that feature two distinct strike prices, providing a more flexible payoff design compared to standard vanilla options.
+      The first strike, called the <strong>trigger strike</strong> (<em>K<sub>1</sub></em>), determines when the option payoff is activated.
+      The second strike, known as the <strong>payment strike</strong> (<em>K<sub>2</sub></em>), is used to calculate the actual payoff once the option is triggered.
+      This <strong>dual-strike structure</strong> makes gap options attractive for traders seeking <strong>customized risk/reward profiles</strong>, premium efficiency, and targeted exposure to large price moves.
+    </p>
+  </section>
+
+  <section id="gap-options-definitions-characteristics">
+    <h2>Gap Option Types and Features</h2>
+    <p>
+      Gap options share similarities with vanilla calls and puts but introduce an additional level of customization. Their main characteristics include:
+    </p>
+    <ul>
+      <li><strong>Trigger Strike (K<sub>1</sub>):</strong> The threshold price of the underlying asset that activates the payoff mechanism.</li>
+      <li><strong>Payment Strike (K<sub>2</sub>):</strong> The strike used in the payoff calculation once the option is active.</li>
+      <li><strong>Exotic Structure:</strong> Separating trigger and payment strikes lowers the upfront premium while enabling tailored strategies.</li>
+      <li><strong>Premium Efficiency:</strong> Provides cost-effective leverage by allowing investors to structure exposure around specific market moves.</li>
+    </ul>
+  </section>
+
+  <section id="gap-options-pricing-valuation">
+    <h2>How Gap Options Are Priced</h2>
+    <p>
+      Valuing gap options requires adapting traditional models because of their discontinuous payoff. The <strong>Black–Scholes framework</strong> can be modified to reflect the probability of hitting the trigger strike.
+    </p>
+    <p class="formula">
+      <strong>Gap Call Payoff:</strong> {'{'} S − K<sub>2</sub> if S ≥ K<sub>1</sub>; otherwise 0 {'}'}
+    </p>
+    <p>
+      Because of the complexity, market practitioners often use <strong>numerical methods</strong> such as <em>Monte Carlo simulations</em> or <em>finite difference techniques</em> to obtain accurate valuations.
+    </p>
+  </section>
+
+  <section id="gap-options-greeks-sensitivity">
+    <h2>Gap Option Greeks &amp; Sensitivity Analysis</h2>
+    <p>
+      The dual-strike structure significantly affects option sensitivities, making the Greeks behave differently than in vanilla options:
+    </p>
+    <ul>
+      <li><strong>Delta:</strong> Shifts sharply when the underlying approaches K<sub>1</sub>, reflecting changes in activation probability.</li>
+      <li><strong>Gamma:</strong> Often spikes around the trigger strike due to binary activation behavior.</li>
+      <li><strong>Theta:</strong> Time decay accelerates as the underlying asset moves closer to K<sub>1</sub>.</li>
+      <li><strong>Vega:</strong> Extremely sensitive to volatility, since volatility strongly influences the chance of breaching K<sub>1</sub>.</li>
+      <li><strong>Rho:</strong> Interest rate sensitivity remains relevant but interacts with the dual-strike design.</li>
+    </ul>
+  </section>
+
+  <section id="gap-options-hedging-strategies-risks">
+    <h2>Risk Management and Hedging with Gap Options</h2>
+    <p>
+      Hedging gap options requires <strong>dynamic strategies</strong> due to their non-linear payoff. Traders must closely monitor:
+    </p>
+    <ul>
+      <li>The probability of the underlying asset crossing the trigger strike.</li>
+      <li>Adjustments to hedge ratios as market conditions evolve.</li>
+      <li>Increased risk near the trigger threshold, where sudden activation can shift exposures dramatically.</li>
+    </ul>
+    <p>
+      Active rebalancing is crucial to mitigate sharp changes in Delta and Gamma.
+    </p>
+  </section>
+
+  <section id="gap-options-practical-examples-applications">
+    <h2>Common Use Cases and Real-World Applications</h2>
+    <p>
+      Gap options are often employed in speculative or hedging strategies where cost efficiency is key. Examples include:
+    </p>
+    <ul>
+      <li><strong>Cost-Effective Leverage:</strong> A trader purchases a gap call with K<sub>1</sub> slightly above spot and a lower K<sub>2</sub>, enabling leveraged upside potential without paying high premiums.</li>
+      <li><strong>Tailored Risk Exposure:</strong> Institutions may use gap options to structure payoffs aligned with specific market events or thresholds.</li>
+    </ul>
+  </section>
+
+  <section id="gap-options-conclusion">
+    <h2>Summary</h2>
+    <p>
+      Gap options provide <strong>innovative payoff flexibility</strong> by separating the trigger strike from the payment strike.
+      Their valuation requires <strong>advanced modeling</strong> beyond Black–Scholes, and their risk profile demands <strong>dynamic hedging strategies</strong>.
+      When used effectively, gap options deliver cost-efficient leverage and customizable exposure—making them powerful instruments in the world of exotic derivatives.
+    </p>
+  </section>
+</GuidePage>

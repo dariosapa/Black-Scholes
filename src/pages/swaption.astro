@@ -1,0 +1,111 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'swaption',
+  title: 'Swaptions – Black’s Model, Types, Greeks & Hedging',
+  description:
+    'How swaptions work: payer and receiver types, pricing with Black’s model, Greeks, and strategies to hedge interest rate risk.',
+  heading: 'Swaptions – Definition, Pricing, Types & Risk Management',
+  product: 'Swaptions',
+  calculator: 'Swaption Calculator',
+  about:
+    'Deep-dive on swaptions covering payer vs receiver, Black’s model pricing (forward swap rate, annuity factor, volatility), Greeks, and risk management strategies.',
+  topics: ['Swaption', 'Black’s Model', 'Forward Swap Rate', 'Annuity Factor', 'Interest Rate Options'],
+  questions: [
+    {
+      question: 'What is the difference between a payer and a receiver swaption?',
+      answer: 'A payer swaption gives the right to pay fixed and receive floating in the underlying swap (hedging rising rates), while a receiver swaption gives the right to receive fixed and pay floating (hedging falling rates).'
+    },
+    {
+      question: 'How are swaptions priced with Black’s model?',
+      answer: 'Black’s model prices swaptions using the forward swap rate, strike, time to expiry, swaption volatility, and the annuity factor—the present value of the fixed‑leg cash flows.'
+    },
+    {
+      question: 'Which Greeks matter most for swaptions?',
+      answer: 'Delta (sensitivity to the forward swap rate), Vega (to volatility), Theta (time decay), Gamma (Delta’s curvature), and Rho (discount‑rate sensitivity) are commonly monitored.'
+    }
+  ]
+};
+---
+<GuidePage {...page}>
+  <section>
+    <h2>What Is a Swaption?</h2>
+    <p>
+      A swaption is a financial derivative that grants the holder the right—but not the obligation—to enter into an interest rate swap agreement at a pre-specified fixed rate on a future date. Swaptions are widely used for hedging interest rate exposure and speculating on future rate movements.
+    </p>
+  </section>
+
+  <section>
+    <h2>Types and Key Characteristics</h2>
+    <p>
+      Swaptions are typically categorized based on the direction of the underlying swap and the style of exercise:
+    </p>
+    <ul>
+      <li><strong>Payer Swaption:</strong> Gives the right to pay fixed and receive floating. Used to hedge against rising rates.</li>
+      <li><strong>Receiver Swaption:</strong> Gives the right to receive fixed and pay floating. Useful when expecting falling rates.</li>
+      <li><strong>European Style:</strong> Exercise allowed only at expiration (most common style).</li>
+      <li><strong>American Style:</strong> Allows early exercise at any time before expiry (less common).</li>
+      <li><strong>Underlying Swap:</strong> Defined by its notional amount, strike rate, and tenor (swap duration).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How Swaptions Are Priced – Black’s Model</h2>
+    <p>
+      Swaptions are commonly valued using Black’s model, adapted from Black-Scholes. The model assumes a lognormal distribution for the forward swap rate. Key inputs include the forward swap rate (F), strike rate (K), volatility (σ), time to expiry (T), and the annuity factor (A):
+    </p>
+    <p class="formula">
+      Swaption Value = A · [F · N(d<sub>1</sub>) − K · N(d<sub>2</sub>)]<br>
+      d<sub>1</sub> = [ln(F/K) + 0.5 · σ²T] / (σ√T)<br>
+      d<sub>2</sub> = d<sub>1</sub> − σ√T
+    </p>
+    <p>
+      The annuity factor A reflects the present value of the fixed leg cash flows. Accurate volatility estimation and rate curve construction are essential for precise swaption pricing.
+    </p>
+  </section>
+
+  <section>
+    <h2>Swaption Greeks and Risk Sensitivities</h2>
+    <p>
+      Like vanilla options, swaptions exhibit sensitivities known as Greeks:
+    </p>
+    <ul>
+      <li><strong>Delta:</strong> Measures sensitivity to changes in the forward swap rate.</li>
+      <li><strong>Gamma:</strong> Measures the rate of change of Delta; shows how Delta evolves as the asset price changes.</li>
+      <li><strong>Vega:</strong> Reflects sensitivity to volatility shifts in the swap market.</li>
+      <li><strong>Theta:</strong> Time decay as expiration approaches.</li>
+      <li><strong>Rho:</strong> Sensitivity to shifts in the discount (risk-free) interest rate.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Risk Management and Hedging with Swaptions</h2>
+    <p>
+      Swaptions are key tools in interest rate risk management. Hedging strategies involve:
+    </p>
+    <ul>
+      <li><strong>Dynamic Delta Hedging:</strong> Adjusting positions as interest rates move.</li>
+      <li><strong>Model Risk Mitigation:</strong> Ensuring appropriate model calibration for pricing accuracy.</li>
+      <li><strong>Liquidity Considerations:</strong> OTC nature of swaptions can limit liquidity compared to standardized instruments.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Practical Use Cases</h2>
+    <p>
+      Examples include:
+    </p>
+    <ul>
+      <li>A corporation locking in future fixed-rate funding by purchasing a payer swaption.</li>
+      <li>An asset manager expecting falling rates may buy a receiver swaption to benefit from increased swap value.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Conclusion</h2>
+    <p>
+      Swaptions provide flexible, powerful tools for managing interest rate exposure. Their pricing through Black’s model and strategic use in hedging or speculation makes them indispensable instruments in the interest rate derivatives market.
+    </p>
+  </section>
+</GuidePage>

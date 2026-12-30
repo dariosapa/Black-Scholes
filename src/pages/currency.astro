@@ -1,0 +1,122 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'currency',
+  title: 'Currency Options – FX Hedging, Pricing & Risk Analysis',
+  description:
+    'How currency (FX) options work, how the Garman-Kohlhagen model prices them, what the Greeks mean, and how to hedge foreign exchange risk.',
+  heading: 'Currency Options – Pricing, Greeks, and FX Hedging Explained',
+  product: 'Currency Options',
+  calculator: 'Currency Options Calculator',
+  about:
+    'FX options explained: valuation with the Garman–Kohlhagen model, key Greeks, and hedging techniques for foreign exchange risk.',
+  questions: [
+    {
+      question: 'How are currency options priced?',
+      answer: 'European-style currency options are typically priced with the Garman–Kohlhagen model, which extends Black–Scholes by incorporating both domestic and foreign interest rates.'
+    },
+    {
+      question: 'Which Greeks are most relevant for FX options?',
+      answer: 'Delta, Gamma, Theta, Vega and Rho measure sensitivity to the exchange rate, curvature, time decay, volatility and interest rates in both currencies.'
+    },
+    {
+      question: 'When should a firm use currency options for hedging?',
+      answer: 'Importers and exporters often use FX options to cap downside currency moves while retaining upside participation, for example via calls to cap rising foreign-currency costs or puts to protect foreign revenues.'
+    }
+  ]
+};
+---
+<GuidePage {...page}>
+  <section>
+    <h2>What Are Currency Options?</h2>
+    <p>
+      Currency options are financial derivatives that give the holder the right, but not the obligation, to buy or sell a currency pair at a predetermined exchange rate (strike price) on or before a specified expiration date. These options are widely used in forex trading to hedge currency risk or speculate on foreign exchange market movements.
+    </p>
+  </section>
+
+  <section>
+    <h2>Key Characteristics of Currency Options</h2>
+    <p>
+      Currency options involve an underlying exchange rate and consider both domestic and foreign interest rates in their valuation. The main features include:
+    </p>
+    <ul>
+      <li><strong>Currency Pair:</strong> Typically quoted as base/quote (e.g. EUR/USD).</li>
+      <li><strong>Call Option:</strong> Grants the right to buy the base currency by paying the quote currency.</li>
+      <li><strong>Put Option:</strong> Grants the right to sell the base currency for the quote currency.</li>
+      <li><strong>Interest Rate Impact:</strong> Both domestic and foreign risk-free interest rates influence pricing.</li>
+      <li><strong>Settlement:</strong> Usually settled in cash, avoiding physical currency exchange.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How to Price Currency Options</h2>
+    <p>
+      The <strong>Garman-Kohlhagen model</strong>—an extension of the Black-Scholes formula—is the standard method for pricing European-style currency options. This model incorporates the foreign interest rate similarly to a dividend yield in equity options.
+    </p>
+    <p class="formula">
+      <strong>Call Option Formula:</strong><br>
+      C = S · e<sup>-r<sub>f</sub>T</sup> · N(d<sub>1</sub>) - K · e<sup>-r<sub>d</sub>T</sup> · N(d<sub>2</sub>)<br>
+      d<sub>1</sub> = [ln(S/K) + (r<sub>d</sub> - r<sub>f</sub> + σ²/2)T] / (σ√T)<br>
+      d<sub>2</sub> = d<sub>1</sub> - σ√T
+    </p>
+    <p class="formula">
+      <strong>Put Option Formula:</strong><br>
+      P = K · e<sup>-r<sub>d</sub>T</sup> · N(-d<sub>2</sub>) - S · e<sup>-r<sub>f</sub>T</sup> · N(-d<sub>1</sub>)
+    </p>
+    <ul>
+      <li><strong>S:</strong> Spot exchange rate</li>
+      <li><strong>K:</strong> Strike exchange rate</li>
+      <li><strong>r<sub>d</sub>:</strong> Domestic interest rate</li>
+      <li><strong>r<sub>f</sub>:</strong> Foreign interest rate</li>
+      <li><strong>T:</strong> Time to maturity (in years)</li>
+      <li><strong>σ:</strong> Volatility of the exchange rate</li>
+    </ul>
+    <p>
+      This model assumes lognormal behavior of exchange rates and properly discounts both legs of the transaction.
+    </p>
+  </section>
+
+  <section>
+    <h2>Understanding the Greeks in Currency Options</h2>
+    <p>
+      The Greeks help measure how sensitive a currency option is to various market factors:
+    </p>
+    <ul>
+      <li><strong>Delta:</strong> Sensitivity to changes in the exchange rate (adjusted by e<sup>-r<sub>f</sub>T</sup>).</li>
+      <li><strong>Gamma:</strong> Rate of change of Delta as the exchange rate shifts.</li>
+      <li><strong>Theta:</strong> Measures time decay as the option nears expiration.</li>
+      <li><strong>Vega:</strong> Sensitivity to changes in exchange rate volatility.</li>
+      <li><strong>Rho:</strong> Sensitivity to interest rate changes in both domestic and foreign currencies.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Foreign Exchange Hedging Strategies Using Currency Options</h2>
+    <p>
+      Traders and companies use currency options for <strong>foreign exchange risk management</strong> and speculative strategies. Hedging techniques may include:
+    </p>
+    <ul>
+      <li>Buying call options to protect against rising foreign currency costs (importers).</li>
+      <li>Buying put options to protect against currency depreciation (exporters).</li>
+      <li>Using straddles or strangles to profit from volatility.</li>
+    </ul>
+    <p>
+      These strategies help limit downside risk while maintaining upside potential.
+    </p>
+  </section>
+
+  <section>
+    <h2>Real-World Applications</h2>
+    <p>
+      Consider a U.S. firm with expenses in euros. If the EUR/USD rate rises, their costs increase. By purchasing a EUR/USD call option, they lock in a maximum rate, limiting losses from unfavorable FX movements. Similarly, a European exporter may use a put option to guarantee a minimum revenue in domestic currency.
+    </p>
+  </section>
+
+  <section>
+    <h2>Conclusion</h2>
+    <p>
+      Currency options are vital instruments in the foreign exchange derivatives market, enabling effective risk management and speculation on exchange rate movements. Understanding the Garman-Kohlhagen model and the impact of the Greeks allows traders to make informed decisions and construct tailored forex hedging strategies.
+    </p>
+  </section>
+</GuidePage>

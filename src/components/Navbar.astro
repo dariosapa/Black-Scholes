@@ -1,21 +1,24 @@
 ---
 import CalculatorMenu from './CalculatorMenu.astro';
 
-// The calculator pages have a menu in the middle and a link to the home page
+// Calculators and guides have a menu in the middle and a link to the home page
 interface Props {
   calculator?: string;
+  guide?: string;
 }
-const { calculator } = Astro.props;
+const { calculator, guide } = Astro.props;
+const home = { href: '/', text: 'Home' };
+const calculators = { href: '/calculators.html', text: 'Calculators' };
+const theory = { href: '/theory.html', text: 'Theory' };
+const links = calculator ? [home, theory] : guide ? [home, calculators] : [calculators, theory];
+const current = calculator ?? guide;
 ---
 <nav class="navbar">
   <div class="navbar-left">
     <a href="/" class="brand">Black &amp; Scholes Calculator</a>
   </div>
-  {calculator && <div class="navbar-center"><CalculatorMenu current={calculator} /></div>}
+  {current && <div class="navbar-center"><CalculatorMenu current={current} guides={Boolean(guide)} /></div>}
   <div class="navbar-right">
-    {calculator
-      ? <a href="/" class="nav-link">Home</a>
-      : <a href="/calculators.html" class="nav-link">Calculators</a>}
-    <a href="/theory.html" class="nav-link">Theory</a>
+    {links.map(({ href, text }) => <a href={href} class="nav-link">{text}</a>)}
   </div>
 </nav>

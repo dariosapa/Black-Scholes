@@ -1,4 +1,4 @@
-/* Look shared by all the pages built by Astro. common.css is loaded after this file and completes it. */
+/* Look shared by all the pages. common.css is loaded after this file and completes it. */
 
 :root {
   --primary: #01796F;
@@ -60,6 +60,21 @@ body {
 .brand { font-size: 1.25rem; font-weight: 700; color: #000; text-decoration: none; }
 .nav-link { margin-left: 1.5rem; font-weight: 500; color: #333; text-decoration: none; }
 .nav-link:hover { color: var(--primary); }
+
+/* ---------- Menu of calculators and guides, in the top bar ---------- */
+.navbar-center { display: flex; align-items: center; }
+.navbar .calculator-selector { width: 300px; }
+.calculator-selector::after {
+  content: '▼';
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--primary);
+}
+.calculator-selector select { width: 100%; border: 2px solid var(--primary); border-radius: 8px; background: #fff; appearance: none; cursor: pointer; }
+.calculator-selector option { padding: 8px; }
 
 /* ---------- Footer ---------- */
 .site-footer { background: var(--card-bg); border-top: 1px solid #eaeaea; padding: 2rem; }

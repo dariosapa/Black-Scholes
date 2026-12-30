@@ -1,0 +1,98 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+
+const page = {
+  slug: 'futures-options',
+  title: 'Options on Futures and Forwards – Black’s Model and Greeks',
+  description:
+    'How options on futures and forwards work, how Black’s model prices them, how to read their Greeks, and how they are used for hedging.',
+  heading: 'Options on Futures and Forwards – Black\'s Model, Pricing, and Greeks',
+  product: 'Options on Futures and Forwards',
+  calculator: 'Futures Options Calculator',
+  about:
+    'How options on futures and forwards work, how Black’s model prices them, how to read their Greeks, and how they are used for hedging.'
+};
+---
+<GuidePage {...page}>
+  <section>
+    <h2>What Are Options on Futures and Forwards?</h2>
+    <p>
+      Options on futures and forwards combine the flexibility of options with the directional exposure of futures and forward contracts. They grant the holder the right—without the obligation—to take a long or short position in the underlying future or forward at a predetermined price. These instruments are widely used in hedging strategies, as they allow investors to manage price risk while still retaining the potential to benefit from favorable market movements.
+    </p>
+  </section>
+
+  <section>
+    <h2>Key Characteristics of Futures/Forward Options</h2>
+    <p>
+      These options derive their value from an underlying futures or forward contract. Key features include:
+    </p>
+    <ul>
+      <li><strong>Underlying Instrument:</strong> Can be a standardized futures contract or an over-the-counter (OTC) forward agreement.</li>
+      <li><strong>Optionality:</strong> The buyer has the right, but not the obligation, to enter into the futures/forward position.</li>
+      <li><strong>Standardization:</strong> Exchange-traded futures options benefit from transparency and liquidity; forward options are customized OTC products.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Pricing Options on Futures and Forwards</h2>
+    <p>
+      Pricing of futures and forward options is typically done using <strong>Black’s model</strong>, an extension of the Black-Scholes formula tailored for derivatives on futures. In this framework, the spot price is replaced by the futures (or forward) price, and the cost-of-carry is implicitly included.
+    </p>
+    <p class="formula">
+      <strong>Call Option on Futures:</strong><br>
+      C = e<sup>-rT</sup> [F · N(d<sub>1</sub>) - K · N(d<sub>2</sub>)]<br>
+      d<sub>1</sub> = [ln(F/K) + (σ²/2)T] / (σ√T)<br>
+      d<sub>2</sub> = d<sub>1</sub> - σ√T
+    </p>
+    <p class="formula">
+      <strong>Put Option on Futures:</strong><br>
+      P = e<sup>-rT</sup> [K · N(-d<sub>2</sub>) - F · N(-d<sub>1</sub>)]
+    </p>
+    <ul>
+      <li><strong>F:</strong> Current futures or forward price</li>
+      <li><strong>K:</strong> Strike price of the option</li>
+      <li><strong>r:</strong> Risk-free interest rate</li>
+      <li><strong>T:</strong> Time to expiration (in years)</li>
+      <li><strong>σ:</strong> Volatility of the underlying</li>
+      <li><strong>N(d):</strong> Cumulative normal distribution</li>
+    </ul>
+    <p>
+      As expiration approaches, the futures price tends to converge to the spot price. For futures, daily mark-to-market settlement must be factored into risk and valuation.
+    </p>
+  </section>
+
+  <section>
+    <h2>The Greeks and Risk Sensitivities</h2>
+    <p>
+      The Greeks measure the sensitivity of the option’s price to various inputs. For options on futures/forwards, they are computed similarly to vanilla options, but using the futures price instead of spot:
+    </p>
+    <ul>
+      <li><strong>Delta:</strong> Sensitivity to changes in the underlying futures price.</li>
+      <li><strong>Gamma:</strong> Sensitivity of delta; shows convexity of the option’s price.</li>
+      <li><strong>Theta:</strong> Time decay of the option’s value, adjusted for daily settlement.</li>
+      <li><strong>Vega:</strong> Reaction to changes in implied volatility.</li>
+      <li><strong>Rho:</strong> Sensitivity to interest rate changes.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Hedging and Risk Management</h2>
+    <p>
+      Options on futures and forwards allow traders and institutions to hedge exposure without committing fully to a futures position. While reducing downside risk, they still expose users to option-related risks, including margin calls (for futures), illiquidity, and expiration convergence effects.
+    </p>
+  </section>
+
+  <section>
+    <h2>Examples and Real-World Applications</h2>
+    <p>
+      A commodity trader might purchase a call option on oil futures to gain upside exposure while limiting potential losses. Similarly, a producer may buy a put option to ensure a minimum sale price for future production, locking in revenues.
+    </p>
+  </section>
+
+  <section>
+    <h2>Conclusion</h2>
+    <p>
+      Options on futures and forwards are powerful tools that blend optionality with forward-looking market positions. Their pricing via Black’s model, combined with effective risk measurement through the Greeks, makes them essential for advanced hedging and trading strategies.
+    </p>
+  </section>
+</GuidePage>
