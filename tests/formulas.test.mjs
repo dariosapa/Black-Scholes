@@ -151,7 +151,7 @@ for (const [S, K, T, r, vol, dividends, call, put] of [
 for (const [S, K, Q, r, T, vol] of [[100, 95, 10, 0.05, 0.75, 0.25], [100, 120, 50, 0.02, 2, 0.4], [100, 100, 1, 0, 0.1, 0.15]]) {
   const page = openCalculator('binary');
   page.set({ 'binary-S': S, 'binary-K': K, 'binary-Q': Q, 'binary-r': r * 100, 'binary-T': T, 'binary-vol': vol * 100 });
-  page.run('calculateBinaryOption', 'calculateBinaryOptionGreeks');
+  page.run('calculateBinaryOption');
   const params = { S, K, Q, r, T, vol };
   const positions = {};
   for (const kind of ['cash', 'asset']) for (const type of ['Call', 'Put']) {
@@ -168,7 +168,7 @@ for (const [S, x1, x2, r, q, T, vol] of [
 ]) {
   const page = openCalculator('gap-options');
   page.set({ 'gap-S': S, 'gap-x1': x1, 'gap-x2': x2, 'gap-r': r * 100, 'gap-q': q * 100, 'gap-T': T, 'gap-vol': vol * 100 });
-  page.run('calculateGapOption', 'calculateGapOptionGreeks');
+  page.run('calculateGapOption');
   const params = { S, x1, x2, r, q, T, vol };
   check(`Gap S=${S} x1=${x1} x2=${x2} r=${r} q=${q} T=${T} vol=${vol}`, pairs(page, {
     Call: { priceId: 'gap-call-price', prefix: 'gapCall', params, price: p => ref.gap('call', p) },
@@ -184,7 +184,7 @@ for (const [S, K, T1, T2, r, vol, q] of [
     'chooser-spot': S, 'chooser-strike': K, 'chooser-T1': T1, 'chooser-T2': T2, 'chooser-rate': r * 100,
     'chooser-vol': vol * 100, 'chooser-div': q * 100
   });
-  page.run('calculateChooserOption', 'calculateChooserGreeksCalculations');
+  page.run('calculateChooserOption');
   const params = { S, K, T1, T2, r, vol, q };
   const outputs = pairs(page, { Long: { priceId: 'chooser-price', prefix: 'chooser', params, price: ref.chooser } }, { times: ['T1', 'T2'] });
   for (const g of GREEKS) outputs[`Short ${g}`] = [page.read(`chooserShort${g}`), -outputs[`Long ${g}`][1]];
@@ -221,7 +221,7 @@ test('Forward start, textbook value 4.4064 (S=60, strike 110%, T1=0.25, T2=1, r=
 for (const frequency of [1, 2, 4]) {
   const page = openCalculator('swap');
   const curve = [[1, 0.03], [3, 0.04], [5, 0.045]];
-  while (page.document.querySelectorAll('.variable-rate-row').length < curve.length) page.window.addVariableRateRow();
+  while (page.document.querySelectorAll('.variable-rate-row').length < curve.length) page.window.addRateRow();
   page.document.querySelectorAll('.variable-rate-row').forEach((row, i) => {
     row.querySelector('.variable-rate-time').value = String(curve[i][0]);
     row.querySelector('.variable-rate').value = String(curve[i][1] * 100);
@@ -293,10 +293,10 @@ for (const frequency of [1, 4]) {
   const curve = [[1, 0.03], [5, 0.04], [10, 0.05]];
   const page = openCalculator('swaption');
   page.document.getElementById('flat-yield-curve').style.display = 'none';
-  while (page.document.querySelectorAll('#customRatesContainer .variable-rate-row').length < 3) page.window.addDiscountFactorRow();
+  while (page.document.querySelectorAll('#customRatesContainer .variable-rate-row').length < 3) page.window.addRateRow();
   page.document.querySelectorAll('#customRatesContainer .variable-rate-row').forEach((row, i) => {
-    row.querySelector('.custom-rate-time').value = String(curve[i][0]);
-    row.querySelector('.custom-rate').value = String(curve[i][1] * 100);
+    row.querySelector('.variable-rate-time').value = String(curve[i][0]);
+    row.querySelector('.variable-rate').value = String(curve[i][1] * 100);
   });
   page.set({
     'swaption-L': 100, 'swaption-Sk': 5, 'swaption-vol': 25, 'swaption-T': 2, 'swaption-n': 5, 'swaption-m': 2,
@@ -338,6 +338,50 @@ for (const [name, run, fields, prices, profits] of [
       assert.ok(chart.grid.values.includes(chart.mark), 'the dashed line is a point of the chart');
       for (const x of chart.grid.values) assert.ok(Math.abs(chart.payoff(x) - profits[i](x, 93, price)) < 1e-4, `payoff at ${x}`);
     });
+  });
+}
+
+{
+  const calculate = (name, run, values) => {
+    const page = openCalculator(name);
+    page.set(values);
+    page.run(run);
+    return { page, charts: page.window.eval('payoffs') };
+  };
+  const compare = (chart, line, expected, tolerance = 1e-4) => {
+    for (const x of chart.grid.values) assert.ok(Math.abs(line(x) - expected(x)) < tolerance, `${chart.title} at ${x}`);
+  };
+
+  test('binary: payoff charts, with the jump on the strike', () => {
+    const { page, charts } = calculate('binary', 'calculateBinaryOption',
+      { 'binary-S': 100, 'binary-K': 93, 'binary-Q': 10, 'binary-r': 5, 'binary-T': 0.75, 'binary-vol': 25 });
+    const premium = id => page.read(`${id}-price`);
+    [x => (x < 93 ? 0 : 10) - premium('cash-call'), x => (x > 93 ? 0 : 10) - premium('cash-put'),
+      x => (x < 93 ? 0 : x) - premium('asset-call'), x => (x > 93 ? 0 : x) - premium('asset-put')]
+      .forEach((expected, i) => compare(charts[i], charts[i].payoff, expected));
+    for (const x of [93 * (1 - 1e-6), 93, 93 * (1 + 1e-6)]) assert.ok(charts[0].grid.values.includes(x));
+  });
+
+  test('gap-options: payoff charts, with the jump on the moneyness strike', () => {
+    const { page, charts } = calculate('gap-options', 'calculateGapOption',
+      { 'gap-S': 100, 'gap-x1': 93, 'gap-x2': 105, 'gap-r': 5, 'gap-q': 2, 'gap-T': 0.75, 'gap-vol': 25 });
+    compare(charts[0], charts[0].payoff, x => (x > 105 ? x - 93 : 0) - page.read('gap-call-price'));
+    compare(charts[1], charts[1].payoff, x => (x < 105 ? 93 - x : 0) - page.read('gap-put-price'));
+    for (const x of [93, 105 * (1 - 1e-6), 105, 105 * (1 + 1e-6)]) assert.ok(charts[0].grid.values.includes(x));
+  });
+
+  test('chooser-options: chart of the value today', () => {
+    const { charts } = calculate('chooser-options', 'calculateChooserOption', {
+      'chooser-spot': 100, 'chooser-strike': 93, 'chooser-T1': 0.5, 'chooser-T2': 1, 'chooser-rate': 5, 'chooser-vol': 25, 'chooser-div': 2
+    });
+    compare(charts[0], charts[0].payoff, S => ref.chooser({ S, K: 93, T1: 0.5, T2: 1, r: 0.05, vol: 0.25, q: 0.02 }), 5e-4);
+  });
+
+  test('forward-start-options: chart of the price by strike', () => {
+    const { charts: [chart] } = calculate('forward-start-options', 'calculateForwardStartOptions',
+      { fsS: 100, fsX: 93, fsStart: 0.5, fsTime: 1, fsRate: 5, fsVol: 25, fsDiv: 2 });
+    ['call', 'put'].forEach((type, i) => compare(chart, chart.lines[i].value,
+      x => ref.forwardStart(type, { S: 100, alpha: x / 100, T1: 0.5, T2: 1, r: 0.05, vol: 0.25, q: 0.02 }), 5e-4));
   });
 }
 

@@ -3,10 +3,12 @@
 interface Props {
   id: string;
   content: string;
+  // Always visible, for the calculators without buttons for the details
+  open?: boolean;
 }
-const { id, content } = Astro.props;
+const { id, content, open = false } = Astro.props;
 ---
-<div id={id} class="calculations" style="display:none;">
+<div id={id} class="calculations" style={open ? undefined : 'display:none;'}>
   <h3>📝 Calculations:</h3>
-  <div id={content}><p class="empty-note">Calculate a price to see the steps.</p></div>
+  <div id={content}><p class="empty-note">{open ? 'The steps appear here after the calculation.' : 'Calculate a price to see the steps.'}</p></div>
 </div>

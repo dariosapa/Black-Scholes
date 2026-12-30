@@ -1,16 +1,25 @@
 ---
-// Number fields of a calculator. "signed" fields accept negative values, so they do not ask
-// phones for the decimal keyboard, which has no minus sign.
+// Fields of a calculator: numbers, or a list of choices when "options" is given. "signed" fields
+// accept negative values, so they do not ask phones for the decimal keyboard, which has no minus sign.
 interface Props {
-  fields: { id: string; label: string; step?: string; signed?: boolean }[];
+  fields: {
+    id: string;
+    label: string;
+    step?: string;
+    signed?: boolean;
+    value?: string;
+    options?: [value: string, text: string][];
+  }[];
 }
 const { fields } = Astro.props;
 ---
 <div class="input-grid">
-  {fields.map(({ id, label, step = '0.01', signed }) => (
+  {fields.map(({ id, label, step = '0.01', signed, value, options }) => (
     <div class="input-group">
       <label for={id}>{label}</label>
-      <input type="number" inputmode={signed ? undefined : 'decimal'} id={id} step={step} />
+      {options
+        ? <select id={id}>{options.map(([value, text]) => <option value={value}>{text}</option>)}</select>
+        : <input type="number" inputmode={signed ? undefined : 'decimal'} id={id} step={step} value={value} />}
     </div>
   ))}
 </div>

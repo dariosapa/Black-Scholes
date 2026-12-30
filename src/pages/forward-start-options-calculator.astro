@@ -1,0 +1,138 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'forward-start-options',
+  title: 'Forward Start Options Calculator – Price & Greeks',
+  description:
+    'Price calls and puts whose strike is set on a future date as a percentage of the stock price. See the Greeks, every step and a chart by strike.',
+  heading: 'Forward Start Options Calculator',
+  guide: 'forward start options',
+  about:
+    'Calculate the value of forward-starting call and put options using the Black-Scholes formula. Includes Greeks and a payoff chart for financial modeling.'
+};
+const fields = [
+  { id: 'fsS', label: 'Spot Price', step: '0.0001' },
+  { id: 'fsX', label: 'Strike (% of Price at Start)', value: '100' },
+  { id: 'fsStart', label: 'Option Start T1 (years)' },
+  { id: 'fsTime', label: 'Maturity T2 (years)' },
+  { id: 'fsRate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'fsVol', label: 'Volatility (%)' },
+  { id: 'fsDiv', label: 'Dividend Yield (%)', signed: true }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateForwardStartOptions()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'fsCallPrice', title: 'Forward Start Call Option' }, { id: 'fsPutPrice', title: 'Forward Start Put Option' }]}
+    sections={[{ id: 'fsCalculations', name: 'Calculations' }, { id: 'fsGreeks', name: 'Greeks' }, { id: 'fsGraph', name: 'Graph' }]}
+  />
+  <Calculations id="fsCalculations" content="fsCalculationsContent" />
+  <Greeks
+    id="fsGreeks"
+    content="fsGreeksCalculationsContent"
+    columns={[{ title: 'Call Greeks', prefix: 'fsCall' }, { title: 'Put Greeks', prefix: 'fsPut' }]}
+    units="Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. All of them refer to today, before the option starts."
+  />
+  <PayoffCharts
+    id="fsGraph"
+    count={1}
+    note="Price of the option today for different strikes. The dashed line marks the strike you entered."
+  />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'fsGraph') showPayoffCharts(id, payoffs);
+    }
+
+    // The strike is a percentage of the stock price on the start date T1
+    function readForwardStart() {
+      return {
+        S: number('fsS'), alpha: number('fsX') / 100, T1: number('fsStart'), T2: number('fsTime'),
+        r: (number('fsRate') || 0) / 100, vol: number('fsVol') / 100, q: (number('fsDiv') || 0) / 100
+      };
+    }
+
+    function calculateForwardStartOptions() {
+      try {
+        const inputs = readForwardStart();
+        const { S, alpha, T1, T2, r, vol: sigma, q } = inputs;
+        if (!(S > 0 && alpha > 0 && T1 > 0 && sigma > 0)) {
+          throw new Error("Please enter a spot price, strike, start and volatility greater than zero.");
+        }
+        if (!(T2 > T1)) throw new Error("Maturity (T2) must be later than the option start (T1).");
+
+        const result = Formulas.forwardStart(inputs);
+        const { life, d1, d2, discQ, pvStrike, spotStart } = result;
+        const call = result.call.price;
+        const put = result.put.price;
+        const { normalCDF } = Formulas;
+
+        setText('fsCallPrice', call.toFixed(4));
+        setText('fsPutPrice', put.toFixed(4));
+        setGreeks('fsCall', result.call);
+        setGreeks('fsPut', result.put);
+
+        const n = x => x.toFixed(4);
+        setHTML('fsCalculationsContent', `
+          <h4>Step 1: Life of the option</h4>
+          <p>The strike will be X = ${n(alpha)} × S(T1), set on the start date T1.</p>
+          <p><strong>τ</strong> = T2 − T1 = ${n(T2)} − ${n(T1)} = ${n(life)} years</p>
+
+          <h4>Step 2: Compute d1 and d2</h4>
+          <p><strong>d1</strong> = [ −ln(α) + (r − q + ½σ²)×τ ] ÷ (σ√τ), with α = ${n(alpha)}</p>
+          <p>= [ −ln(${n(alpha)}) + (${n(r)} − ${n(q)} + ½×${n(sigma)}²)×${n(life)} ] ÷ (${n(sigma)}×√${n(life)}) = ${n(d1)}</p>
+          <p><strong>d2</strong> = d1 − σ√τ = ${n(d2)}</p>
+
+          <h4>Step 3: Value today of the stock at T1</h4>
+          <p>S e<sup>−q T1</sup> = ${n(S)}×e<sup>−${n(q * T1)}</sup> = ${n(spotStart)}</p>
+
+          <h4>Step 4: Call & Put Prices</h4>
+          <p><strong>Call</strong> = S e<sup>−q T1</sup> [ e<sup>−qτ</sup> N(d1) − α e<sup>−rτ</sup> N(d2) ]</p>
+          <p>= ${n(spotStart)}×[ ${n(discQ)}×${n(normalCDF(d1))} − ${n(pvStrike)}×${n(normalCDF(d2))} ] = ${n(call)}</p>
+          <p><strong>Put</strong> = S e<sup>−q T1</sup> [ α e<sup>−rτ</sup> N(−d2) − e<sup>−qτ</sup> N(−d1) ]</p>
+          <p>= ${n(spotStart)}×[ ${n(pvStrike)}×${n(normalCDF(-d2))} − ${n(discQ)}×${n(normalCDF(-d1))} ] = ${n(put)}</p>
+        `);
+        setHTML('fsGreeksCalculationsContent', `
+          <p>Until T1 the strike follows the stock price, so the option is worth a fixed fraction of S.</p>
+          <p><strong>Δ</strong> = Price / S: Call ${n(result.call.delta)}, Put ${n(result.put.delta)}</p>
+          <p><strong>Γ</strong> = 0, because delta does not change with S</p>
+          <p><strong>ν</strong> = S e<sup>−q T1</sup> e<sup>−qτ</sup> N′(d1) √τ × 0.01 = ${n(result.call.vega)}</p>
+          <p><strong>θ</strong> = q × Price: Call ${n(result.call.theta)}, Put ${n(result.put.theta)}. Before T1 the life of the option does not shorten, so there is no usual time decay.</p>
+          <p><strong>ρ Call</strong> = S e<sup>−q T1</sup> α τ e<sup>−rτ</sup> N(d2) × 0.01 = ${n(result.call.rho)}</p>
+          <p><strong>ρ Put</strong> = −S e<sup>−q T1</sup> α τ e<sup>−rτ</sup> N(−d2) × 0.01 = ${n(result.put.rho)}</p>
+        `);
+
+        // Price today for different strikes, in % of the stock price at the start
+        const strike = alpha * 100;
+        const grid = payoffGrid(100, [strike]);
+        grid.values = grid.values.filter(x => x > 0);
+        const at = x => Formulas.forwardStart({ ...inputs, alpha: x / 100 });
+        payoffs = [{
+          title: 'Price Today by Strike',
+          summary: `Strike ${strike.toFixed(2)}% · Call ${call.toFixed(2)} · Put ${put.toFixed(2)}`,
+          xTitle: 'Strike (% of Price at Start)',
+          yTitle: 'Option Price',
+          pointTitle: x => `Strike: ${x.toFixed(2)}% of the price at start`,
+          grid,
+          mark: strike,
+          lines: [
+            { label: 'Forward Start Call', value: x => at(x).call.price },
+            { label: 'Forward Start Put', value: x => at(x).put.price }
+          ]
+        }];
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+  </script>
+</CalculatorPage>

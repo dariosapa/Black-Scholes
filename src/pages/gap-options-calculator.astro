@@ -1,0 +1,146 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'gap-options',
+  title: 'Gap Options Calculator – Price, Greeks & Payoff Charts',
+  description:
+    'Price gap calls and puts with two strikes: one triggers the payoff, the other sets its size. See the Greeks, every step and the charts. Free.',
+  heading: 'Gap Options Calculator',
+  guide: 'gap options',
+  about:
+    'Free online tool to calculate Gap Call and Gap Put options using the Black-Scholes model with dual strike inputs (x1 and x2), Greeks, and charts.'
+};
+const fields = [
+  { id: 'gap-S', label: 'Underlying Price (S)', step: '0.0001' },
+  { id: 'gap-x1', label: 'Payoff Strike (x1)', step: '0.0001' },
+  { id: 'gap-x2', label: 'Moneyness Strike (x2)', step: '0.0001' },
+  { id: 'gap-r', label: 'Interest Rate (%)', signed: true },
+  { id: 'gap-q', label: 'Dividend Yield (%)', signed: true },
+  { id: 'gap-T', label: 'Maturity (years)' },
+  { id: 'gap-vol', label: 'Volatility (%)' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateGapOption()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'gap-call-price', title: 'Gap Call Option Price' }, { id: 'gap-put-price', title: 'Gap Put Option Price' }]}
+    sections={[{ id: 'gapCalculations', name: 'Calculations' }, { id: 'gapGreeks', name: 'Greeks' }, { id: 'gapGraph', name: 'Graph' }]}
+  />
+  <Calculations id="gapCalculations" content="gapCalculationsContent" />
+  <Greeks
+    id="gapGreeks"
+    content="gapGreeksContent"
+    columns={[{ title: 'Gap Call Greeks', prefix: 'gapCall' }, { title: 'Gap Put Greeks', prefix: 'gapPut' }]}
+  />
+  <PayoffCharts
+    id="gapGraph"
+    note="Profit or loss if the option is held to expiry, after the premium. The dashed line marks the moneyness strike, where the payoff jumps."
+  />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'gapGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateGapOption() {
+      try {
+        // 1. Read inputs and validate
+        const S     = number('gap-S');
+        const x1    = number('gap-x1');
+        const x2    = number('gap-x2');
+        const r     = number('gap-r') / 100;
+        const q     = (number('gap-q') || 0) / 100;
+        const T     = number('gap-T');
+        const sigma = number('gap-vol') / 100;
+
+        if (
+          [S, x1, x2, T, sigma].some(v => isNaN(v) || v <= 0) ||
+          isNaN(r)    || r < 0   ||
+          q < 0
+        ) {
+          throw new Error(
+            "Enter valid values: S, x1, x2, T and volatility > 0; rates (r and q) ≥ 0."
+          );
+        }
+
+        // 2. Prices
+        const { d1, d2, d2Time, jump, call, put } = Formulas.gap({ S, x1, x2, T, r, vol: sigma, q });
+        const gapCall = call.price;
+        const gapPut  = put.price;
+
+        // 4. Display numeric results
+        setText('gap-call-price', gapCall.toFixed(4));
+        setText('gap-put-price',  gapPut.toFixed(4));
+
+        // 5. Build step‑by‑step “Calculations” HTML
+        const calcHTML = `
+          <h4>Step 1: Compute d1 and d2</h4>
+          <p><strong>d1</strong> = [ ln(S/x2) + (r − q + ½σ²)×T ] ÷ (σ√T)</p>
+          <p>= [ ln(${S.toFixed(4)}/${x2.toFixed(4)})
+              + (${r.toFixed(4)} − ${q.toFixed(4)} + ½×${sigma.toFixed(4)}²)×${T.toFixed(4)} ]
+            ÷ (${sigma.toFixed(4)}×√${T.toFixed(4)})
+            = ${d1.toFixed(4)}</p>
+          <p><strong>d2</strong> = ${d1.toFixed(4)} − ${sigma.toFixed(4)}×√${T.toFixed(4)}
+            = ${d2.toFixed(4)}</p>
+
+          <h4>Step 2: Gap Call & Put Formulas</h4>
+          <p><strong>Gap Call</strong> = S·e<sup>−qT</sup>·N(d1) − x1·e<sup>−rT</sup>·N(d2)</p>
+          <p>= ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(${d1.toFixed(4)})
+            − ${x1.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
+            = ${gapCall.toFixed(4)}</p>
+
+          <p><strong>Gap Put</strong>  = x1·e<sup>−rT</sup>·N(−d2) − S·e<sup>−qT</sup>·N(−d1)</p>
+          <p>= ${x1.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(-${d2.toFixed(4)})
+            − ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(-${d1.toFixed(4)})
+            = ${gapPut.toFixed(4)}</p>
+        `;
+        setHTML('gapCalculationsContent', calcHTML);
+
+        // 6. Greeks
+        setGreeks('gapCall', call);
+        setGreeks('gapPut', put);
+        const greekSteps = `
+          <p>When x1 and x2 differ, the payoff jumps at x2. The jump adds a term to every Greek:</p>
+          <p><strong>J</strong> = (x2 - x1) × e<sup>-rT</sup> × N'(d2) = ${jump.toFixed(4)}</p>
+          <p><strong>Delta Call</strong> = e<sup>-qT</sup> × N(d1) + J / (Sσ√T) = ${call.delta.toFixed(4)}</p>
+          <p><strong>Delta Put</strong> = Delta Call - e<sup>-qT</sup> = ${put.delta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = e<sup>-qT</sup> × N'(d1) / (Sσ√T) - J × d1 / (S²σ²T) = ${call.gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = [S × e<sup>-qT</sup> × √T × N'(d1) - J × d1 / σ] × 0.01 = ${call.vega.toFixed(4)}</p>
+          <p><strong>∂d2/∂T</strong> = -ln(S/x2) / (2σT√T) + (r - q - ½σ²) / (2σ√T) = ${d2Time.toFixed(4)}</p>
+          <p><strong>Theta Call</strong> = -(S × e<sup>-qT</sup> × N'(d1) × σ) / (2√T) - r × x1 × e<sup>-rT</sup> × N(d2) + q × S × e<sup>-qT</sup> × N(d1) - J × ∂d2/∂T = ${call.theta.toFixed(4)}</p>
+          <p><strong>Theta Put</strong> = -(S × e<sup>-qT</sup> × N'(d1) × σ) / (2√T) + r × x1 × e<sup>-rT</sup> × N(-d2) - q × S × e<sup>-qT</sup> × N(-d1) - J × ∂d2/∂T = ${put.theta.toFixed(4)}</p>
+          <p><strong>Rho Call</strong> = [x1 × T × e<sup>-rT</sup> × N(d2) + J × √T / σ] × 0.01 = ${call.rho.toFixed(4)}</p>
+          <p><strong>Rho Put</strong> = [-x1 × T × e<sup>-rT</sup> × N(-d2) + J × √T / σ] × 0.01 = ${put.rho.toFixed(4)}</p>
+        `;
+        setHTML('gapGreeksContent', greekSteps);
+
+        const grid = payoffGrid(S, [x1, x2], [], x2);
+        const chart = (name, price, payoff) => ({
+          title: `${name} Payoff`,
+          name,
+          summary: `Payoff strike ${x1.toFixed(2)} · Moneyness strike ${x2.toFixed(2)} · Premium ${price.toFixed(2)}`,
+          grid,
+          mark: x2,
+          payoff: x => payoff(x) - price
+        });
+        payoffs = [
+          chart('Gap Call', gapCall, x => (x > x2 ? x - x1 : 0)),
+          chart('Gap Put', gapPut, x => (x < x2 ? x1 - x : 0))
+        ];
+
+      } catch (e) {
+        alert("Error: " + e.message);
+      }
+    }
+  </script>
+</CalculatorPage>

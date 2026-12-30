@@ -1,0 +1,149 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'binary',
+  title: 'Binary Option Calculator – Cash or Nothing, Asset or Nothing',
+  description:
+    'Price cash-or-nothing and asset-or-nothing binary calls and puts with Black-Scholes. See the Greeks, the formulas and the payoff charts. Free.',
+  heading: 'Binary Options Calculator',
+  guide: 'binary options',
+  about:
+    'Free tool to calculate binary options pricing and Greeks using the Black-Scholes model. Includes payoff charts and detailed formula breakdowns.'
+};
+const fields = [
+  { id: 'binary-S', label: 'Underlying Price (S)', step: '0.0001' },
+  { id: 'binary-K', label: 'Strike Price (K)', step: '0.0001' },
+  { id: 'binary-Q', label: 'Cash Payoff (Q)' },
+  { id: 'binary-r', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'binary-T', label: 'Maturity (years)' },
+  { id: 'binary-vol', label: 'Volatility (%)' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateBinaryOption()">Calculate Price</button>
+  <Results
+    cards={[
+      { id: 'cash-call-price', title: 'Cash Call' }, { id: 'cash-put-price', title: 'Cash Put' },
+      { id: 'asset-call-price', title: 'Asset Call' }, { id: 'asset-put-price', title: 'Asset Put' }
+    ]}
+    sections={[{ id: 'binaryCalculations', name: 'Calculations' }, { id: 'binaryGreeks', name: 'Greeks' }, { id: 'binaryGraph', name: 'Graph' }]}
+  />
+  <Calculations id="binaryCalculations" content="binaryCalculationsContent" />
+  <Greeks
+    id="binaryGreeks"
+    content="binaryGreeksContent"
+    groups={[
+      {
+        title: 'Cash Options Greeks',
+        columns: [{ title: 'Cash Call Greeks', prefix: 'cashCall' }, { title: 'Cash Put Greeks', prefix: 'cashPut' }]
+      },
+      {
+        title: 'Asset Options Greeks',
+        columns: [{ title: 'Asset Call Greeks', prefix: 'assetCall' }, { title: 'Asset Put Greeks', prefix: 'assetPut' }]
+      }
+    ]}
+  />
+  <PayoffCharts id="binaryGraph" count={4} />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'binaryGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateBinaryOption() {
+      try {
+        const S = number('binary-S');
+        const K = number('binary-K');
+        const Q = number('binary-Q');
+        const r = (number('binary-r') || 0) / 100;
+        const T = number('binary-T');
+        const vol = (number('binary-vol') || 0) / 100;
+
+        if (isNaN(S) || isNaN(K) || isNaN(Q) || isNaN(T) || isNaN(vol) ||
+            S <= 0 || K <= 0 || Q <= 0 || T <= 0 || vol <= 0) {
+          throw new Error("Please enter all values greater than zero");
+        }
+
+        const { d1, d2, d1Time, d2Time, cashCall, cashPut, assetCall, assetPut } = Formulas.binary({ S, K, T, r, vol, Q });
+        const cashCallPrice = cashCall.price;
+        const cashPutPrice = cashPut.price;
+        const assetCallPrice = assetCall.price;
+        const assetPutPrice = assetPut.price;
+        const { normalCDF } = Formulas;
+
+        setText('cash-call-price', cashCallPrice.toFixed(4));
+        setText('cash-put-price', cashPutPrice.toFixed(4));
+        setText('asset-call-price', assetCallPrice.toFixed(4));
+        setText('asset-put-price', assetPutPrice.toFixed(4));
+
+        const calcDetails = `
+          <p><strong>d1</strong> = [ln(${S.toFixed(4)}/${K.toFixed(4)}) + (${r.toFixed(4)} + 0.5×${vol.toFixed(4)}²)×${T.toFixed(4)}] / (${vol.toFixed(4)}×√${T.toFixed(4)}) = ${d1.toFixed(4)}</p>
+          <p><strong>d2</strong> = d1 - ${vol.toFixed(4)}×√${T.toFixed(4)} = ${d2.toFixed(4)}</p>
+          <h4>Cash-or-Nothing Options:</h4>
+          <p><strong>Cash Call</strong> = Q × e^(-rT) × N(d2) = ${Q.toFixed(4)} × e^(-${(r*T).toFixed(4)}) × ${normalCDF(d2).toFixed(4)} = ${cashCallPrice.toFixed(4)}</p>
+          <p><strong>Cash Put</strong> = Q × e^(-rT) × N(-d2) = ${Q.toFixed(4)} × e^(-${(r*T).toFixed(4)}) × ${normalCDF(-d2).toFixed(4)} = ${cashPutPrice.toFixed(4)}</p>
+          <h4>Asset-or-Nothing Options:</h4>
+          <p><strong>Asset Call</strong> = S × N(d1) = ${S.toFixed(4)} × ${normalCDF(d1).toFixed(4)} = ${assetCallPrice.toFixed(4)}</p>
+          <p><strong>Asset Put</strong> = S × N(-d1) = ${S.toFixed(4)} × ${normalCDF(-d1).toFixed(4)} = ${assetPutPrice.toFixed(4)}</p>
+        `;
+
+        setHTML('binaryCalculationsContent', calcDetails);
+
+        setGreeks('cashCall', cashCall);
+        setGreeks('cashPut', cashPut);
+        setGreeks('assetCall', assetCall);
+        setGreeks('assetPut', assetPut);
+        setHTML('binaryGreeksContent', `
+          <p>∂d1/∂T = -ln(S/K) / (2σT√T) + (r + ½σ²) / (2σ√T) = ${d1Time.toFixed(4)}</p>
+          <p>∂d2/∂T = ∂d1/∂T - σ / (2√T) = ${d2Time.toFixed(4)}</p>
+          <h4>Cash Call</h4>
+          <p><strong>Delta</strong> = Q × e<sup>-rT</sup> × N'(d2) / (Sσ√T) = ${cashCall.delta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / (S²σ²T) = ${cashCall.gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = -Q × e<sup>-rT</sup> × N'(d2) × d1 / σ × 0.01 = ${cashCall.vega.toFixed(4)}</p>
+          <p><strong>Theta</strong> = Q × e<sup>-rT</sup> × [r × N(d2) - N'(d2) × ∂d2/∂T] = ${cashCall.theta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = Q × e<sup>-rT</sup> × [N'(d2) × √T / σ - T × N(d2)] × 0.01 = ${cashCall.rho.toFixed(4)}</p>
+          <h4>Cash Put</h4>
+          <p>Cash Put = Q × e<sup>-rT</sup> - Cash Call, so delta, gamma and vega change sign.</p>
+          <p><strong>Theta</strong> = r × Q × e<sup>-rT</sup> - Theta Call = ${cashPut.theta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = -T × Q × e<sup>-rT</sup> × 0.01 - Rho Call = ${cashPut.rho.toFixed(4)}</p>
+          <h4>Asset Call</h4>
+          <p><strong>Delta</strong> = N(d1) + N'(d1) / (σ√T) = ${assetCall.delta.toFixed(4)}</p>
+          <p><strong>Gamma</strong> = -N'(d1) × d2 / (Sσ²T) = ${assetCall.gamma.toFixed(4)}</p>
+          <p><strong>Vega</strong> = -S × N'(d1) × d2 / σ × 0.01 = ${assetCall.vega.toFixed(4)}</p>
+          <p><strong>Theta</strong> = -S × N'(d1) × ∂d1/∂T = ${assetCall.theta.toFixed(4)}</p>
+          <p><strong>Rho</strong> = S × N'(d1) × √T / σ × 0.01 = ${assetCall.rho.toFixed(4)}</p>
+          <h4>Asset Put</h4>
+          <p>Asset Put = S - Asset Call: delta is 1 - Delta Call, and the other Greeks change sign.</p>
+        `);
+
+        const grid = payoffGrid(S, [K], [], K);
+        const chart = (name, price, payoff) => ({
+          title: `${name} Payoff`,
+          name,
+          summary: `Strike ${K.toFixed(2)} · Premium ${price.toFixed(2)}`,
+          grid,
+          mark: K,
+          payoff: x => payoff(x) - price
+        });
+        payoffs = [
+          chart('Cash Call', cashCallPrice, x => (x >= K ? Q : 0)),
+          chart('Cash Put', cashPutPrice, x => (x <= K ? Q : 0)),
+          chart('Asset Call', assetCallPrice, x => (x >= K ? x : 0)),
+          chart('Asset Put', assetPutPrice, x => (x <= K ? x : 0))
+        ];
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+  </script>
+</CalculatorPage>

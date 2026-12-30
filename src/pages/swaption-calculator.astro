@@ -1,0 +1,131 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import RateRows from '../components/RateRows.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'swaption',
+  title: 'Swaption Calculator – Payer & Receiver, Black Model',
+  description:
+    'Price European payer and receiver swaptions with Black’s model, on a flat or custom yield curve. See the annuity, forward rate and steps. Free.',
+  heading: 'Swaption Calculator',
+  guide: 'swaptions',
+  about:
+    'Free calculator for pricing European swaptions using the Black (1976) model. Supports payer and receiver swaptions, flat or custom yield curves, and full calculation breakdown.',
+  charts: false
+};
+const fields = [
+  { id: 'swaption-L', label: 'Principal Amount', step: '0.0001' },
+  { id: 'swaption-Sk', label: 'Fixed Rate (%)', step: '0.0001', signed: true },
+  { id: 'swaption-vol', label: 'Volatility (%)', step: '0.0001' },
+  { id: 'swaption-T', label: 'Time to Maturity (T)' },
+  { id: 'swaption-n', label: 'Swap Length (years)' },
+  { id: 'swaption-m', label: 'Payment Frequency (m)', options: [['1', 'Annual'], ['2', 'Semi-Annual'], ['4', 'Quarterly']] },
+  { id: 'swaption-compounding', label: 'Compounding', options: [['continuous', 'Continuous'], ['discrete', 'Discrete']] },
+  { id: 'swaption-type', label: 'Swaption Type', options: [['payer', 'Payer'], ['receiver', 'Receiver']] }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <div class="toggle-buttons-2">
+    <button class="toggle-btn active" aria-pressed="true" onclick="toggleYieldCurve('flat', this)">Flat Yield Curve</button>
+    <button class="toggle-btn" aria-pressed="false" onclick="toggleYieldCurve('custom', this)">Custom Yield Curve</button>
+  </div>
+  <div id="flat-yield-curve" class="input-group curve">
+    <label for="swaption-rate">Yield Curve Rate (%):</label>
+    <input type="number" id="swaption-rate" step="0.0001" />
+  </div>
+  <div id="custom-yield-curve" style="display:none">
+    <h3 class="subheading">Interest Rates</h3>
+    <RateRows id="customRatesContainer" button="Add Interest Rate" />
+  </div>
+  <button class="calculate-btn" onclick="calculateSwaption()">Calculate Swaption Value</button>
+  <Results cards={[{ id: 'swaption-value', title: 'Swaption Value' }]} />
+  <Calculations id="swaptionCalculations" content="swaptionCalculationsContent" />
+
+  <script is:inline>
+    // One rate for every date, or a curve entered by the user
+    function toggleYieldCurve(type, button) {
+      document.querySelectorAll('.toggle-btn').forEach(other => {
+        other.classList.toggle('active', other === button);
+        other.setAttribute('aria-pressed', String(other === button));
+      });
+      document.getElementById('flat-yield-curve').style.display = type === 'flat' ? 'block' : 'none';
+      document.getElementById('custom-yield-curve').style.display = type === 'custom' ? 'block' : 'none';
+    }
+
+    function calculateSwaption() {
+      try {
+        const L = number('swaption-L');
+        const Sk = number('swaption-Sk') / 100;
+        const vol = number('swaption-vol') / 100;
+        const T = number('swaption-T');
+        const n = number('swaption-n');
+        const m = number('swaption-m');
+        const compounding = document.getElementById('swaption-compounding').value;
+        const swaptionType = document.getElementById('swaption-type').value;
+
+        if (![L, Sk, vol, T, n].every(v => v > 0)) {
+          throw new Error("Please enter a principal, fixed rate, volatility, time to maturity and swap length greater than zero.");
+        }
+        if (Math.abs(n * m - Math.round(n * m)) > 1e-9) {
+          throw new Error("Please enter a swap length that is a whole number of payment periods.");
+        }
+
+        // Yield curve: one flat rate, or the rates entered by the user
+        const isFlatYield = document.getElementById('flat-yield-curve').style.display !== 'none';
+        const curve = [];
+        if (isFlatYield) {
+          curve.push({ time: T, rate: number('swaption-rate') / 100 });
+        } else {
+          document.querySelectorAll('#customRatesContainer .variable-rate-row').forEach(row => {
+            const time = parseFloat(row.querySelector('.variable-rate-time').value);
+            const rate = parseFloat(row.querySelector('.variable-rate').value) / 100;
+            if (!isNaN(time) && !isNaN(rate)) curve.push({ time, rate });
+          });
+          if (curve.length === 0) {
+            throw new Error("Please enter at least one rate for the custom curve.");
+          }
+          curve.sort((a, b) => a.time - b.time);
+        }
+
+        const result = Formulas.swaption({
+          notional: L, strike: Sk, vol, T, length: n, frequency: m, curve, continuous: compounding === 'continuous'
+        });
+        const { annuity: A, forward: S0, start, end, payments, d1, d2 } = result;
+        const value = swaptionType === 'payer' ? result.payer : result.receiver;
+
+        const discountText = ({ t, rate, df }) => compounding === 'continuous'
+          ? `DF(${t.toFixed(2)}) = exp(-${rate.toFixed(4)} * ${t.toFixed(2)}) = ${df.toFixed(6)}`
+          : `DF(${t.toFixed(2)}) = 1/(1 + ${rate.toFixed(4)}/${m})^( ${m} * ${t.toFixed(2)}) = ${df.toFixed(6)}`;
+        const calcStepsFinal = `
+          <p><strong>Annuity Factor (A):</strong> ${A.toFixed(6)}</p>
+          <p><strong>Forward Swap Rate (S0):</strong> ${(S0 * 100).toFixed(4)}%</p>
+          <h4>${isFlatYield ? 'Flat Yield Curve:' : 'Custom Yield Curve:'}</h4>
+          ${isFlatYield
+            ? `<p>Using yield rate r = ${curve[0].rate.toFixed(4)}</p>`
+            : '<p>The rate of each date is interpolated on the curve.</p>'}
+          <p>Calculating discount factors for each payment at time t = T + i/m, for i = 1,...,${payments.length}:</p>
+          <ul>${payments.map(p => `<li>${discountText(p)}</li>`).join('')}</ul>
+          <p>Annuity Factor A = (1/${m}) * Sum(DF) = ${A.toFixed(6)}</p>
+          <p>At T: ${discountText(start)}</p>
+          <p>At T+n: ${discountText(end)}</p>
+          <p>Forward Swap Rate S0 = (DF(T) - DF(T+n)) / A = (${start.df.toFixed(6)} - ${end.df.toFixed(6)}) / ${A.toFixed(6)} = ${(S0 * 100).toFixed(4)}%</p>
+          <h4>Swaption Pricing using Black's Formula:</h4>
+          <p>d1 = [ln(S0/Sk) + 0.5 * σ² * T] / (σ * √T) = ${d1.toFixed(4)}</p>
+          <p>d2 = d1 - σ * √T = ${d2.toFixed(4)}</p>
+          <p>Value = L * A * ${swaptionType === 'payer' ? '[S0 * N(d1) - Sk * N(d2)]' : '[Sk * N(-d2) - S0 * N(-d1)]'}</p>
+        `;
+
+        setText('swaption-value', Math.abs(value).toFixed(4));
+        setHTML('swaptionCalculationsContent', calcStepsFinal);
+        document.getElementById('swaptionCalculations').style.display = 'block';
+
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+  </script>
+</CalculatorPage>

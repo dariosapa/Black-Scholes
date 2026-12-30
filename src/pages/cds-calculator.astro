@@ -1,0 +1,157 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'cds',
+  title: 'CDS Calculator – Credit Default Swap Spread',
+  description:
+    'Find the CDS spread implied by default probabilities, recovery rate and interest rate. Flat or yearly probabilities, with every payment shown.',
+  heading: 'Credit Default Swap Calculator',
+  guide: 'credit default swaps',
+  about:
+    'Free CDS calculator to compute credit default swap spreads, binary CDS values, and price breakdown based on ISDA methodologies.',
+  charts: false
+};
+const fields = [
+  { id: 'cds-notional', label: 'Notional Amount', step: '0.0001' },
+  { id: 'cds-rfr', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'cds-recovery', label: 'Recovery Rate (%)' },
+  { id: 'cds-maturity', label: 'Maturity (years)', step: '0.25' },
+  { id: 'cds-interval', label: 'Payment Interval', options: [['1', 'Annual'], ['2', 'Semi-Annual'], ['4', 'Quarterly']] },
+  { id: 'cds-compounding', label: 'Compounding', options: [['discrete', 'Discrete'], ['continuous', 'Continuous']] }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <div id="cds-flat-mode">
+    <h3 class="subheading">Default Probability per Year (Flat)</h3>
+    <div class="input-group">
+      <input type="number" inputmode="decimal" aria-label="Default Probability (%)" id="cds-flat-dp" step="0.01" />
+    </div>
+    <button class="calculate-btn secondary" onclick="toggleCDSMode()">Switch to Annual Mode</button>
+  </div>
+  <div id="cds-annual-mode" style="display:none;">
+    <h3 class="subheading">Default Probabilities by Year</h3>
+    <p class="empty-note">Each yearly probability applies from the previous row up to year T, given no earlier default. The last one also covers later years.</p>
+    <table id="cds-pd-table">
+      <thead>
+        <tr><th>Until Year (T)</th><th>DP per Year (%)</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="number" inputmode="decimal" aria-label="Years" class="cds-pd-T" step="0.01" placeholder="e.g., 1" /></td>
+          <td><input type="number" inputmode="decimal" aria-label="Default probability (%)" class="cds-pd-value" step="0.01" placeholder="e.g., 1" /></td>
+          <td><button class="remove-dividend" aria-label="Remove row" onclick="removeRow(this)">×</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <button class="calculate-btn secondary" onclick="addRow('cds-pd-table')">Add PD Row</button>
+    <button class="calculate-btn secondary" onclick="toggleCDSMode()">Switch to Flat Mode</button>
+  </div>
+  <button class="calculate-btn" onclick="calculateCDS()">Calculate CDS Spread</button>
+  <Results cards={[{ id: 'cds-spread', title: 'CDS Spread (s)' }, { id: 'cds-binary-spread', title: 'Binary CDS Spread (s*)' }]} />
+  <Calculations id="cdsCalculations" content="cdsCalculationsContent" open />
+
+  <script is:inline>
+    // One default probability for every year, or one for each year
+    function toggleCDSMode() {
+      const flat = document.getElementById('cds-flat-mode');
+      const annual = document.getElementById('cds-annual-mode');
+      const showFlat = flat.style.display === 'none';
+      flat.style.display = showFlat ? 'block' : 'none';
+      annual.style.display = showFlat ? 'none' : 'block';
+    }
+
+    function addRow(tableId) {
+      const body = document.querySelector(`#${tableId} tbody`);
+      const row = body.rows[0].cloneNode(true);
+      row.querySelectorAll('input').forEach(input => { input.value = ''; });
+      body.append(row);
+    }
+
+    function removeRow(button) {
+      const row = button.closest('tr');
+      if (row.parentElement.rows.length > 1) row.remove();
+      else alert('At least one row is required.');
+    }
+
+    function calculateCDS() {
+      try {
+        // 1. Inputs
+        const r = (number('cds-rfr') || 0) / 100;
+        const RR = (number('cds-recovery') || 0) / 100;
+        const maturity = number('cds-maturity');
+        const interval = number('cds-interval'); // payments per year
+        const continuous = document.getElementById('cds-compounding').value === 'continuous';
+        const delta = 1 / interval;
+        const n = Math.round(maturity * interval);
+
+        if (!(maturity > 0)) throw new Error("Please enter a maturity greater than zero.");
+        if (Math.abs(maturity * interval - n) > 1e-9) {
+          throw new Error("Please enter a maturity that is a whole number of payment periods.");
+        }
+        if (RR < 0 || RR >= 1) throw new Error("Please enter a recovery rate between 0 and 100, 100 excluded.");
+
+        // 2. Yearly default probabilities, each one valid until year T, given no earlier default
+        const segments = [];
+        if (document.getElementById('cds-flat-mode').style.display !== 'none') {
+          segments.push({ until: maturity, pd: number('cds-flat-dp') / 100 });
+        } else {
+          document.querySelectorAll('#cds-pd-table tbody tr').forEach(row => {
+            const until = parseFloat(row.querySelector('.cds-pd-T').value);
+            const pd = parseFloat(row.querySelector('.cds-pd-value').value) / 100;
+            if (until > 0 && !isNaN(pd)) segments.push({ until, pd });
+          });
+          segments.sort((x, y) => x.until - y.until);
+        }
+        if (segments.length === 0 || segments.some(s => !(s.pd >= 0 && s.pd < 1))) {
+          throw new Error("Please enter default probabilities between 0 and 100, 100 excluded.");
+        }
+
+        // 3. Payments at the end of each period, defaults half way through it. The last yearly
+        //    probability also covers later years.
+        const result = Formulas.cdsSpread({ r, recovery: RR, maturity, frequency: interval, segments, continuous });
+        const { periods, payments: buyerPVsum, accrual: accrualPVsum, payoff: sellerPVsum, spread: s, binarySpread: s_binary } = result;
+        const row = (T, probability, coefficient, DF) => ({ T, probability, coefficient, DF, PV: coefficient * DF });
+        const buyerData = periods.map(p => row(p.end, p.alive, delta * p.alive, p.dfEnd));
+        const sellerData = periods.map(p => row(p.middle, p.defaults, (1 - RR) * p.defaults, p.dfMiddle));
+        const accrualData = periods.map(p => row(p.middle, p.defaults, delta / 2 * p.defaults, p.dfMiddle));
+
+        setText('cds-spread', s.toFixed(4));
+        setText('cds-binary-spread', `${s_binary.toFixed(4)} x`);
+
+        // 4. Tables. "unit" is the spread s in the payments that depend on it
+        const table = (title, probability, payment, rows, unit) => `
+          <h4>${title}</h4>
+          <table>
+            <thead><tr><th>Years (T)</th><th>${probability}</th><th>E[payment] (${payment})</th><th>DF</th><th>PV [E(pmt)]</th></tr></thead>
+            <tbody>${rows.map(row => `
+              <tr>
+                <td>${row.T.toFixed(2)}</td>
+                <td>${row.probability.toFixed(4)}</td>
+                <td>${row.coefficient.toFixed(4)}${unit}</td>
+                <td>${row.DF.toFixed(4)}</td>
+                <td>${row.PV.toFixed(4)}${unit}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+        setHTML('cdsCalculationsContent', `
+          ${table('Buyer Payments', 'SP', 'T1×SP×s', buyerData, ' s')}
+          ${table('Seller Payments', 'PD', '(1–RR)×PD', sellerData, '')}
+          ${table('Accrual Payments', 'PD', 'T1×PD×s', accrualData, ' s')}
+          <p>Equation: s × (Buyer PV Sum + Accrual PV Sum) = Seller PV Sum</p>
+          <p>Buyer PV Sum = ${buyerPVsum.toFixed(4)} s</p>
+          <p>Accrual PV Sum = ${accrualPVsum.toFixed(4)} s</p>
+          <p>Seller PV Sum = ${sellerPVsum.toFixed(4)}</p>
+          <p>Thus, s = Seller PV Sum / (Buyer PV Sum + Accrual PV Sum) = ${s.toFixed(4)}</p>
+          <p>Binary CDS Spread (s*) = s / (1 – RR) = ${s_binary.toFixed(4)} x</p>
+        `);
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+  </script>
+</CalculatorPage>

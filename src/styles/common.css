@@ -171,7 +171,6 @@ button.calculate-btn.secondary,
 /* ---------- Charts ---------- */
 .charts-grid { gap: 1.5rem; }
 .charts-grid > * { min-width: 0; }
-#fsGraph { height: auto; }
 .graph-container .chart-wrapper {
   box-sizing: border-box;
   width: 100%;
@@ -183,8 +182,6 @@ button.calculate-btn.secondary,
   overflow: visible;
 }
 .graph-container .chart-wrapper canvas { height: 100% !important; }
-/* The chart already shows its own title */
-.charts-grid h4.chart-title { display: none; }
 .chart-summary { margin: 0.5rem 0 0; font-size: 0.875rem; line-height: 1.5; text-align: center; }
 .chart-note { max-width: 70ch; margin: 1rem 0 0; font-size: 0.875rem; line-height: 1.5; color: #444; }
 
