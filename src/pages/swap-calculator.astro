@@ -1,0 +1,131 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import RateRows from '../components/RateRows.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'swap',
+  title: 'Interest Rate Swap Calculator – Fixed Rate from Yield Curve',
+  description:
+    'Find the fixed rate that makes an interest rate swap worth zero. Enter maturity, payment frequency and yield curve to see every step. Free.',
+  heading: 'Interest Rate Swap Calculator',
+  guide: 'interest rate swaps',
+  about:
+    'Free online calculator to determine the fixed rate of a plain vanilla interest rate swap using a custom yield curve. Includes step-by-step breakdown and formulas.',
+  charts: false
+};
+const fields = [
+  { id: 'notional', label: 'Notional Amount', step: '0.0001' },
+  { id: 'maturity', label: 'Maturity (years)' },
+  { id: 'frequency', label: 'Payment Frequency', options: [['1', 'Annual'], ['2', 'Semi-Annual'], ['4', 'Quarterly']] }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <h3 class="subheading">Yield Curve Input</h3>
+  <RateRows id="variableRatesContainer" button="Add Rate Period" />
+  <button class="calculate-btn" onclick="calculateSwap()">Calculate Swap</button>
+  <Results cards={[{ id: 'fixed-rate', title: 'Fixed Rate', value: '0.0000%' }]} />
+  <Calculations id="swapCalculations" content="swapCalculationsContent" open />
+
+  <script is:inline>
+    function calculateSwap() {
+      try {
+        // Step 1: Read and validate inputs
+        const maturity = number('maturity');
+        const frequency = number('frequency');
+        if (isNaN(maturity) || isNaN(frequency) || maturity <= 0 || frequency <= 0) {
+          throw new Error("Please enter a positive numeric Maturity (years) and Frequency (per year).");
+        }
+
+        if (Math.abs(maturity * frequency - Math.round(maturity * frequency)) > 1e-9) {
+          throw new Error("Please enter a maturity that is a whole number of payment periods.");
+        }
+
+        // Step 2: Build the yield curve from each row, skipping completely blank rows
+        const yieldCurve = Array.from(document.querySelectorAll('.variable-rate-row'))
+          .map(row => {
+            const timeInput = row.querySelector('input.variable-rate-time');
+            const rateInput = row.querySelector('input.variable-rate');
+            const tVal = timeInput?.value.trim();
+            const rVal = rateInput?.value.trim();
+            if (!tVal && !rVal) return null;           // skip empty template rows
+            if (!tVal || !rVal)                       // one field missing
+              throw new Error("Each rate-row must have both Time and Rate filled in.");
+            const time = parseFloat(tVal);
+            const rate = parseFloat(rVal) / 100;
+            if (isNaN(time) || isNaN(rate) || time <= 0) {
+              throw new Error("Invalid Time or Rate in one of the rate rows.");
+            }
+            return { time, rate };
+          })
+          .filter(item => item !== null)
+          .sort((a, b) => a.time - b.time);
+
+        if (yieldCurve.length === 0) {
+          throw new Error("Please provide at least one valid (Time, Rate) entry.");
+        }
+
+        // Step 3: Discount factors, forward rates and fixed rate
+        const { delta, periods, annuity, floating, rate: fixedRate } = Formulas.swapRate({ maturity, frequency, curve: yieldCurve });
+        let html = `
+          <h4>Swap Calculation Details</h4>
+          <p><strong>Inputs:</strong> Maturity = ${maturity} years, Frequency = ${frequency} per year, Δ = ${delta.toFixed(4)}</p>
+          <h5>Yield Curve (sorted):</h5>
+          <ul>
+            ${yieldCurve.map(pt => `<li>Time ${pt.time}y → Rate ${(pt.rate*100).toFixed(4)}%</li>`).join('')}
+          </ul>
+        `;
+
+        html += `<h5>Step 1: Compute Discount Factors (DF<sub>k</sub>)</h5>`;
+        periods.forEach(({ t, rate: r, df }, i) => {
+          const k = i + 1;
+          html += `
+            <div class="calculation-step">
+              <strong>Period ${k}:</strong> t = Δ·k = ${t.toFixed(4)}y<br>
+              Interp. zero rate r(t) = ${ (r*100).toFixed(4) }%<br>
+              DF<sub>${k}</sub> = 1 / (1 + r)<sup>t</sup> = 1 / (1 + ${r.toFixed(4)})<sup>${t.toFixed(4)}</sup> = ${df.toFixed(6)}<br>
+              Weighted DF·Δ = ${ (df * delta).toFixed(6) }
+            </div>
+          `;
+        });
+
+        html += `<h5>Step 2: Compute Forward Rates F<sub>k</sub></h5>`;
+        periods.forEach(({ t, rate: r, df, forward: fwd }, i) => {
+          const k = i + 1;
+          const previous = i > 0 ? periods[i - 1] : null;
+          html += `
+            <div class="calculation-step">
+              <strong>Forward at period ${k}:</strong><br>
+              ${k === 1
+                ? `F<sub>1</sub> = [ (1 + ${r.toFixed(4)})^${t.toFixed(4)} – 1 ] / Δ = ${fwd.toFixed(6)}`
+                : `F<sub>${k}</sub> = [ (1 + ${r.toFixed(4)})^${t.toFixed(4)} / (1 + ${previous.rate.toFixed(4)})^${previous.t.toFixed(4)} – 1 ] / Δ = ${fwd.toFixed(6)}`
+              }<br>
+              Weighted F·DF·Δ = ${(fwd * df * delta).toFixed(6)}
+            </div>
+          `;
+        });
+
+        // Step 5: Sum up and compute fixed swap rate
+        html += `
+          <h5>Step 3: Sum and Compute Fixed Rate</h5>
+          <p>Σ(DF·Δ) = ${annuity.toFixed(6)}</p>
+          <p>Σ(F·DF·Δ) = ${floating.toFixed(6)}</p>
+          <p><strong>Fixed Swap Rate R</strong> = Σ(F·DF·Δ) / Σ(DF·Δ) =
+            ${floating.toFixed(6)} / ${annuity.toFixed(6)}
+            = ${(fixedRate * 100).toFixed(4)}%
+          </p>
+        `;
+
+        // Update DOM
+        setText('fixed-rate', (fixedRate * 100).toFixed(4) + '%');
+        setHTML('swapCalculationsContent', html);
+
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+  </script>
+</CalculatorPage>

@@ -1,0 +1,162 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import Greeks from '../components/Greeks.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'chooser-options',
+  title: 'Chooser Options Calculator – Price & Greeks',
+  description:
+    'Price an option that lets the holder choose call or put on a future date. Enter choice date, maturity and dividend yield to see price and Greeks.',
+  heading: 'Chooser Options Calculator',
+  guide: 'chooser options',
+  about:
+    'Interactive calculator for pricing chooser options using the Black-Scholes framework. Includes long and short versions, Greeks, and payoff graphs.'
+};
+const fields = [
+  { id: 'chooser-spot', label: 'Spot Price (S)', step: '0.0001' },
+  { id: 'chooser-strike', label: 'Strike Price (K)', step: '0.0001' },
+  { id: 'chooser-T2', label: 'Option Maturity (T2)' },
+  { id: 'chooser-T1', label: 'Choice Time (T1)' },
+  { id: 'chooser-rate', label: 'Risk-Free Rate (%)', signed: true },
+  { id: 'chooser-vol', label: 'Volatility (%)' },
+  { id: 'chooser-div', label: 'Dividend Yield (%)', signed: true }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateChooserOption()">Calculate Price</button>
+  <Results
+    cards={[{ id: 'chooser-price', title: 'Long Chooser Price' }, { id: 'chooser-short-price', title: 'Short Chooser Price' }]}
+    sections={[{ id: 'chooserCalculations', name: 'Calculations' }, { id: 'chooserGreeks', name: 'Greeks' }, { id: 'chooserGraph', name: 'Graph' }]}
+  />
+  <Calculations id="chooserCalculations" content="chooserCalculationsContent" />
+  <Greeks
+    id="chooserGreeks"
+    content="chooserGreeksContent"
+    columns={[{ title: 'Long Chooser Greeks', prefix: 'chooser' }, { title: 'Short Chooser Greeks', prefix: 'chooserShort' }]}
+    units="Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. Theta moves the choice date and expiry together."
+  />
+  <PayoffCharts
+    id="chooserGraph"
+    count={1}
+    note="Value of the option today, before the choice, at different spot prices. The dashed line marks the strike."
+  />
+
+  <script is:inline>
+    // Charts of the last calculated prices
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'chooserGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateChooserOption() {
+      try {
+        // Retrieve input values
+        const S = number('chooser-spot');
+        const K = number('chooser-strike');
+        const T2 = number('chooser-T2');
+        const T1 = number('chooser-T1');
+        const r = (number('chooser-rate') || 0) / 100;
+        const sigma = (number('chooser-vol') || 0) / 100;
+        const q = (number('chooser-div') || 0) / 100;
+
+        // Validate inputs
+        if (isNaN(S) || isNaN(K) || isNaN(T2) || isNaN(T1) || isNaN(sigma) ||
+            S <= 0 || K <= 0 || T2 <= 0 || T1 <= 0 || sigma <= 0) {
+          throw new Error("Please enter all values greater than zero.");
+        }
+        if (T1 >= T2) {
+          throw new Error("Choice Time (T1) must be less than Option Maturity (T2).");
+        }
+
+        const inputs = { S, K, T1, T2, r, vol: sigma, q };
+        const {
+          d1, d2, d1Star, d2Star, callPrice, putPrice, adjustedStrike: kStar, price: longChooserPrice
+        } = Formulas.chooser(inputs);
+        const { normalCDF } = Formulas;
+
+        // For a chooser option the premium received when writing (short chooser)
+        // is the same as the long chooser premium.
+        const shortChooserPrice = longChooserPrice;
+
+        setText('chooser-price', longChooserPrice.toFixed(4));
+        setText('chooser-short-price', shortChooserPrice.toFixed(4));
+
+        // Build the calculation steps (including the short chooser steps)
+        const calculations = `
+          <p><strong>Step 1: Call Option Price (Maturity T2)</strong></p>
+          <p>d1 = [ln(${S.toFixed(4)}/${K.toFixed(4)}) + (${r.toFixed(4)} – ${q.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T2.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T2.toFixed(4)}) = ${d1.toFixed(4)}</p>
+          <p>d2 = d1 – ${sigma.toFixed(4)}×√${T2.toFixed(4)} = ${d2.toFixed(4)}</p>
+          <p>N(d1) = ${normalCDF(d1).toFixed(4)} and N(d2) = ${normalCDF(d2).toFixed(4)}</p>
+          <p>Call Price = ${S.toFixed(4)}·e^(–q×${T2.toFixed(4)})·N(d1) – ${K.toFixed(4)}·e^(–r×${T2.toFixed(4)})·N(d2) = ${callPrice.toFixed(4)}</p>
+
+          <p><strong>Step 2: Put Option Price (Maturity T1) with Modified Strike</strong></p>
+          <p>Modified Strike k* = ${K.toFixed(4)}·e^(–(r–q)×(T2–T1)) = ${kStar.toFixed(4)}</p>
+          <p>d1* = [ln(${S.toFixed(4)}/${kStar.toFixed(4)}) + (${r.toFixed(4)} – ${q.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T1.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T1.toFixed(4)}) = ${d1Star.toFixed(4)}</p>
+          <p>d2* = d1* – ${sigma.toFixed(4)}×√${T1.toFixed(4)} = ${d2Star.toFixed(4)}</p>
+          <p>N(–d1*) = ${normalCDF(-d1Star).toFixed(4)} and N(–d2*) = ${normalCDF(-d2Star).toFixed(4)}</p>
+          <p>Put Price = ${kStar.toFixed(4)}·e^(–r×${T1.toFixed(4)})·N(–d2*) – ${S.toFixed(4)}·e^(–q×${T1.toFixed(4)})·N(–d1*) = ${putPrice.toFixed(4)}</p>
+
+          <p><strong>Step 3: Long Chooser Price</strong></p>
+          <p>Long Chooser Price = Call Price + e^(–q×(T2–T1))·max(Put Price, 0)</p>
+          <p>= ${callPrice.toFixed(4)} + e^(–q×(${(T2 - T1).toFixed(4)}))·max(${putPrice.toFixed(4)}, 0) = ${longChooserPrice.toFixed(4)}</p>
+
+          <p><strong>Step 4: Short Chooser Price</strong></p>
+          <p>Short Chooser Price = Long Chooser Price (the premium received when writing the chooser option)</p>
+          <p>= ${shortChooserPrice.toFixed(4)}</p>
+        `;
+        setHTML('chooserCalculationsContent', calculations);
+
+        showChooserGreeks(Formulas.chooserGreeks(inputs));
+
+        const grid = payoffGrid(S, [K]);
+        grid.values = grid.values.filter(x => x > 0);
+        payoffs = [{
+          title: 'Chooser Value Today',
+          name: 'Chooser',
+          summary: `Strike ${K.toFixed(2)} · Choice after ${T1.toFixed(2)} years · Price ${longChooserPrice.toFixed(2)}`,
+          xTitle: 'Spot Price Today',
+          yTitle: 'Option Value',
+          pointTitle: x => `Spot price: ${x.toFixed(2)}`,
+          grid,
+          mark: K,
+          payoff: x => Formulas.chooser({ ...inputs, S: x }).price
+        }];
+
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    }
+
+    function showChooserGreeks(g) {
+      setGreeks('chooser', g);
+      setGreeks('chooserShort', {
+        delta: -g.delta, gamma: -g.gamma, vega: -g.vega, theta: -g.theta, rho: -g.rho
+      });
+      const v = g.v;
+      const n = x => x.toFixed(6);
+      setHTML('chooserGreeksContent', `
+        <p>Each Greek re-prices the option after moving one input up and down:</p>
+        <p>h = ${g.h.toFixed(4)} (price), dσ = ${g.dVol.toFixed(4)} (volatility), dt = ${n(g.dt)} (years), dr = ${g.dr.toFixed(4)} (rate)</p>
+        <h4>Long Chooser</h4>
+        <p><strong>Delta (Δ)</strong> = [Price(S + h) - Price(S - h)] / (2h)<br>
+          = (${n(v.upS)} - ${n(v.downS)}) / (2 × ${g.h.toFixed(4)}) = <strong>${g.delta.toFixed(4)}</strong></p>
+        <p><strong>Gamma (Γ)</strong> = [Price(S + h) - 2 × Price(S) + Price(S - h)] / h²<br>
+          = (${n(v.upS)} - 2 × ${n(v.base)} + ${n(v.downS)}) / ${g.h.toFixed(4)}² = <strong>${g.gamma.toFixed(4)}</strong></p>
+        <p><strong>Vega (ν)</strong> = 0.01 × [Price(σ + dσ) - Price(σ - dσ)] / (2dσ)<br>
+          = 0.01 × (${n(v.upVol)} - ${n(v.downVol)}) / (2 × ${g.dVol.toFixed(4)}) = <strong>${g.vega.toFixed(4)}</strong></p>
+        <p><strong>Theta (θ)</strong> = [Price(T1 - dt, T2 - dt) - Price(T1 + dt, T2 + dt)] / (2dt)<br>
+          = (${n(v.later)} - ${n(v.earlier)}) / (2 × ${n(g.dt)}) = <strong>${g.theta.toFixed(4)}</strong></p>
+        <p><strong>Rho (ρ)</strong> = 0.01 × [Price(r + dr) - Price(r - dr)] / (2dr)<br>
+          = 0.01 × (${n(v.upRate)} - ${n(v.downRate)}) / (2 × ${g.dr.toFixed(4)}) = <strong>${g.rho.toFixed(4)}</strong></p>
+        <h4>Short Chooser</h4>
+        <p>For a short position, each Greek has the opposite sign.</p>
+      `);
+    }
+  </script>
+</CalculatorPage>
