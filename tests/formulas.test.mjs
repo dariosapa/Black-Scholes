@@ -164,6 +164,32 @@ for (const [S, K, T, r, vol, dividends, call, put] of [
     { tolerance: { Price: 5e-4, Theta: 1e-2, other: 1e-3 } });
 }
 
+{
+  // The page opens with this example. The reference for the American put is a finite-difference solution.
+  const page = openCalculator('american');
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  test('American calculator, example already filled in', () => {
+    assert.ok(Math.abs(page.read('aCallPrice') - 10.4506) < 2e-4);
+    assert.ok(Math.abs(page.read('aPutPrice') - 6.0904) < 2e-4);
+    const before = page.document.getElementById('aPremium').textContent;
+    page.run('calculateAmericanOptions');
+    assert.equal(page.document.getElementById('aPremium').textContent, before);
+  });
+  test('American calculator, worked example with two steps', () => {
+    const u = Math.exp(0.2 * Math.sqrt(0.5));
+    const down = 1 - (1 - 1 / u) / (u - 1 / u);
+    const discount = Math.exp(-0.025);
+    const low = 100 / discount / u;
+    const payoff = 100 - low / discount / u;
+    const hold = discount * down * payoff;
+    const exercise = 100 - low;
+    for (const x of [u, 1 / u, 1 - down]) assert.ok(text.includes(x.toFixed(4)), x);
+    for (const x of [low, payoff, hold, exercise, discount * down * Math.max(hold, exercise), discount * down * hold]) {
+      assert.ok(text.includes(x.toFixed(2)), x);
+    }
+  });
+}
+
 // ---------- Exotic options ----------
 
 for (const [S, K, Q, r, T, vol] of [[100, 95, 10, 0.05, 0.75, 0.25], [100, 120, 50, 0.02, 2, 0.4], [100, 100, 1, 0, 0.1, 0.15]]) {

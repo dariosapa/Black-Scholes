@@ -30,16 +30,6 @@ body { color: #000; background: #fff; line-height: normal; }
 .band { padding: 4rem max(1.25rem, calc((100% - 1200px) / 2)); background: var(--background); }
 .band.plain { background: #fff; }
 .band h2 { margin-bottom: 1.25rem; font-size: 2rem; line-height: 1.2; text-wrap: balance; }
-.text { max-width: 760px; margin: 0 auto; line-height: 1.6; }
-.text h3 { margin: 2rem 0 0.75rem; color: var(--primary); font-size: 1.25rem; }
-.text p { margin-bottom: 1rem; }
-.text ul, .text ol { margin-bottom: 1rem; padding-left: 1.5rem; }
-.text li { margin-bottom: 0.5rem; }
-.text a { text-decoration: underline; text-underline-offset: 3px; }
-.formula { margin-bottom: 1rem; padding: 1rem 1.25rem; border-left: 4px solid var(--primary); background: #fff; }
-.formula p { margin: 0.35rem 0; }
-.questions h3 { margin: 1.5rem 0 0.35rem; color: #000; font-size: 1.125rem; }
-.questions p { margin: 0; }
 
 /* ---------- What the site offers ---------- */
 .offer-section { text-align: center; }

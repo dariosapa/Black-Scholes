@@ -3,8 +3,10 @@
 interface Props {
   cards: { id: string; title: string; value?: string }[];
   sections?: { id: string; name: string }[];
+  // One line of text under the results
+  note?: { id: string; text: string };
 }
-const { cards, sections = [] } = Astro.props;
+const { cards, sections = [], note } = Astro.props;
 ---
 <div class:list={['results', { four: cards.length === 4 }]}>
   {cards.map(({ id, title, value = '0.0000' }) => (
@@ -14,6 +16,7 @@ const { cards, sections = [] } = Astro.props;
     </div>
   ))}
 </div>
+{note && <p id={note.id} class="result-note">{note.text}</p>}
 {sections.length > 0 && <div class={`toggle-buttons-${sections.length}`}>
   {sections.map(({ id, name }) => (
     <button class="toggle-btn" aria-expanded="false" aria-controls={id} onclick="toggleSection(this.getAttribute('aria-controls'), this)">Show {name}</button>

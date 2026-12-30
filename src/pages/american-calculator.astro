@@ -15,14 +15,40 @@ const page = {
   heading: 'American Options Calculator',
   guide: 'American options',
   about:
-    'An advanced calculator for pricing American options using dividend-adjusted logic. Includes early exercise analysis and full computation of Greeks.'
+    'Prices American call and put options with discrete dividends on a binomial tree, with the Greeks and the analysis of early exercise.',
+  questions: [
+    {
+      question: 'Which method does the calculator use?',
+      answer: 'A binomial tree with 1,000 steps or more. The last step is priced with Black-Scholes, and the result is combined with a tree of half the steps to remove most of the remaining error.'
+    },
+    {
+      question: 'Is an American option always worth more than a European one?',
+      answer: 'It is never worth less, because it gives the same rights plus one more. The two prices are equal when early exercise has no value, as for a call on a stock without dividends when the interest rate is not negative.'
+    },
+    {
+      question: 'Should I exercise a call early to get the dividend?',
+      answer: 'Only if the dividend is larger than the interest you save by paying the strike later, and the option is deep enough in the money. The right moment is just before the ex-dividend date. In other cases it is better to hold the option or to sell it.'
+    },
+    {
+      question: 'When does it make sense to exercise a put early?',
+      answer: 'When the put is deep in the money. If the stock is close to zero there is little left to gain, while the strike received today earns interest. The higher the rate, the sooner this happens.'
+    },
+    {
+      question: 'How do I enter dividends?',
+      answer: 'Enter the amount of each dividend and the years until the ex-dividend date. For a dividend in three months, enter 0.25. Use Add Dividend for more than one. Dividends after the maturity are ignored.'
+    },
+    {
+      question: 'Can I use it for options on US stocks and ETFs?',
+      answer: 'Yes. Options on single stocks and on most ETFs in the United States are American. Many index options, such as those on the S&P 500 index, are European: for those, use the index options calculator.'
+    }
+  ]
 };
 const fields = [
-  { id: 'aSpot', label: 'Spot Price', step: '0.0001' },
-  { id: 'aStrike', label: 'Strike Price', step: '0.0001' },
-  { id: 'aTime', label: 'Maturity (years)' },
-  { id: 'aRate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'aVol', label: 'Volatility (%)' }
+  { id: 'aSpot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'aStrike', label: 'Strike Price', step: '0.0001', value: '100' },
+  { id: 'aTime', label: 'Maturity (years)', value: '1' },
+  { id: 'aRate', label: 'Risk-Free Rate (%)', signed: true, value: '5' },
+  { id: 'aVol', label: 'Volatility (%)', value: '20' }
 ];
 ---
 <CalculatorPage {...page}>
@@ -31,8 +57,9 @@ const fields = [
   <button class="calculate-btn" onclick="calculateAmericanOptions()">Calculate Price</button>
   <p id="aMessage" class="calculator-message" role="status" hidden></p>
   <Results
-    cards={[{ id: 'aCallPrice', title: 'American Call' }, { id: 'aPutPrice', title: 'American Put' }]}
+    cards={[{ id: 'aCallPrice', title: 'American Call', value: '10.4506' }, { id: 'aPutPrice', title: 'American Put', value: '6.0905' }]}
     sections={[{ id: 'americanCalculations', name: 'Calculations' }, { id: 'americanGreeks', name: 'Greeks' }, { id: 'americanGraph', name: 'Graph' }]}
+    note={{ id: 'aPremium', text: 'Value of early exercise: call 0.0000, put 0.5170' }}
   />
   <Calculations id="americanCalculations" content="americanCalculationsContent" />
   <Greeks
@@ -42,11 +69,59 @@ const fields = [
   />
   <PayoffCharts id="americanGraph" />
 
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How American options are priced</h2>
+      <p>An American option can be exercised on any day until expiry, while a European one can be exercised only at the end. This extra right has a value, and there is no exact formula for it. The calculator finds it with a binomial tree:</p>
+      <ol>
+        <li>It divides the life of the option into short steps. At each step the stock price can go up or down.</li>
+        <li>At expiry the value of the option is known: it is what you get by exercising it.</li>
+        <li>It goes back one step at a time. At each point it compares the value of holding the option with the value of exercising it, and keeps the larger one.</li>
+        <li>The value at the start of the tree is the price today.</li>
+      </ol>
+      <p>Under the prices you see the <strong>value of early exercise</strong>: the difference between the American price and the European price with the same inputs.</p>
+
+      <h3>When early exercise pays</h3>
+      <ul>
+        <li><strong>Call without dividends:</strong> never, if the interest rate is not negative. Holding the option, or selling it, is worth more.</li>
+        <li><strong>Call with dividends:</strong> only just before an ex-dividend date, and only if the dividend D is larger than K (1 − e<sup>−rΔt</sup>), the interest on the strike K until the next dividend or expiry. With a strike of 100, a rate of 5% and one month to expiry, this threshold is 0.42.</li>
+        <li><strong>Put:</strong> at any time, when the stock price has fallen far enough below the strike. From there, the interest on the strike is worth more than what you could still gain by waiting.</li>
+      </ul>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>A stock trades at 100 and pays no dividends. We price an American put with strike 100 and one year to expiry, with a rate of 5% and a volatility of 20%. To follow it by hand, we use a tree with only two steps of six months.</p>
+      <ol>
+        <li><strong>Size of the moves.</strong> u = e<sup>0.2 × √0.5</sup> = 1.1519 and d = 1 / u = 0.8681. The probability of an up move is p = (1 − d) / (u − d) = 0.4647.</li>
+        <li><strong>Stock prices.</strong> At each step the price also grows with the interest rate, by e<sup>0.05 × 0.5</sup> = 1.0253. After six months it is 118.11 or 89.01. After one year it is 139.49, 105.13 or 79.23.</li>
+        <li><strong>Value at expiry.</strong> The put pays only in the last case: 100 − 79.23 = 20.77.</li>
+        <li><strong>After six months, with the stock at 89.01.</strong> Holding is worth 0.9753 × (1 − 0.4647) × 20.77 = 10.84. Exercising is worth 100 − 89.01 = 10.99. Exercising is better, so the put is worth 10.99.</li>
+        <li><strong>Today.</strong> 0.9753 × (1 − 0.4647) × 10.99 = 5.74. The same tree without early exercise gives 5.66.</li>
+      </ol>
+      <p>Two steps are too few for a precise price. With its full tree the calculator gives <strong>6.09</strong> for the American put, against 5.57 for the European one: here the right to exercise early is worth 0.52. The call is worth 10.45 in both cases.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>Constant volatility and interest rate.</strong> In the market both change, and options with different strikes imply different volatilities.</li>
+        <li><strong>Known dividends.</strong> Amounts and dates are treated as certain. The volatility you enter refers to the stock price without the present value of the dividends.</li>
+        <li><strong>No dividend yield.</strong> Dividends are single payments. For an index with a continuous yield and European exercise, use the <a href="/index-options-calculator.html">index options calculator</a>.</li>
+        <li><strong>No trading costs or taxes.</strong> Both can change the moment when exercising is convenient.</li>
+      </ul>
+      <p>The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
+
   <script is:inline>
     // Charts of the last calculated prices
     let payoffs = null;
+    // The page opens with the prices of the example. Its details are calculated when a section is opened.
+    let calculated = false;
 
     function renderSection(id) {
+      if (!calculated) calculateAmericanOptions();
       if (id === 'americanGraph') showPayoffCharts(id, payoffs);
     }
 
@@ -153,6 +228,7 @@ const fields = [
     }
 
     function calculateAmericanOptions() {
+      calculated = true;
       const names = { Delta: 'delta', Gamma: 'gamma', Vega: 'vega', Theta: 'theta', Rho: 'rho' };
       try {
         const S = number('aSpot');
@@ -221,6 +297,8 @@ const fields = [
 
         setText('aCallPrice', call.price.toFixed(4));
         setText('aPutPrice', put.price.toFixed(4));
+        setText('aPremium', 'Value of early exercise: ' + [['call', call], ['put', put]].map(([name, option]) =>
+          `${name} ${Math.max(option.price - option.european, 0).toFixed(4)}`).join(', '));
         setHTML('americanCalculationsContent', steps);
         for (const label in names) {
           // adding 0 avoids showing "-0.0000"
@@ -241,6 +319,7 @@ const fields = [
       } catch (error) {
         payoffs = null;
         document.querySelectorAll('#american-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('aPremium', '');
         setHTML('americanCalculationsContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
         setHTML('americanGreeksContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
         showAmericanMessage(error.message, true);

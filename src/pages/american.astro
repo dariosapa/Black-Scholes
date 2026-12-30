@@ -11,21 +11,7 @@ const page = {
   calculator: 'American Options Calculator',
   about:
     'American-style options: early exercise mechanics, binomial pricing approaches, Greeks, and hedging considerations.',
-  topics: ['American options', 'Binomial option pricing', 'Early exercise', 'Option Greeks'],
-  questions: [
-    {
-      question: 'When is early exercise optimal for American options?',
-      answer: 'Early exercise tends to be optimal for deep-in-the-money American puts and for dividend-paying stocks where exercising a call before the ex-dividend date can capture the dividend.'
-    },
-    {
-      question: 'How are American options priced?',
-      answer: 'They are typically priced with numerical methods such as binomial or trinomial trees, or closed-form approximations like Bjerksund–Stensland.'
-    },
-    {
-      question: 'Do Greeks differ from European options?',
-      answer: 'Yes. The possibility of early exercise changes sensitivities; Delta, Theta and Gamma can behave differently near exercise boundaries and around dividend dates.'
-    }
-  ]
+  topics: ['American options', 'Binomial option pricing', 'Early exercise', 'Option Greeks']
 };
 ---
 <GuidePage {...page}>
@@ -42,7 +28,7 @@ const page = {
       American options offer greater flexibility but introduce pricing complexity. Their main features include:
     </p>
     <ul>
-      <li><strong>Early Exercise:</strong> Can be advantageous for capturing dividends or locking in profits, especially for deep in-the-money put options.</li>
+      <li><strong>Early Exercise:</strong> Can be advantageous for capturing dividends with a call, or for receiving the strike price earlier with a deep in-the-money put.</li>
       <li><strong>Flexibility:</strong> The option holder can exercise the contract at any point up to expiration.</li>
       <li><strong>No Closed-Form Pricing:</strong> Unlike European options, American options usually require numerical methods such as binomial trees, trinomial trees, or approximations like the <strong>Bjerksund-Stensland model</strong>.</li>
       <li><strong>Practical Use:</strong> Common in U.S. equity markets where dividend payments and market timing can make early exercise optimal.</li>
@@ -55,7 +41,7 @@ const page = {
       Pricing American options involves evaluating the possibility of early exercise at every point in time. The most widely used approach is the <strong>binomial tree model</strong>, which simulates potential future prices and optimal exercise decisions at each node.
     </p>
     <p>
-      For non-dividend-paying stocks, American call options are often not exercised early and can be priced similarly to their European counterparts. However, the presence of dividends increases the chance of early exercise.
+      For stocks that pay no dividends, exercising an American call early is never optimal when interest rates are not negative, so its price is the same as that of a European call. Dividends change this: exercising just before an ex-dividend date can be worth it.
     </p>
     <p class="formula">
       <em>Note:</em> Dividends reduce the attractiveness of holding call options, increasing early exercise probability.
@@ -69,8 +55,8 @@ const page = {
     </p>
     <ul>
       <li><strong>Delta:</strong> Measures sensitivity to the underlying price. It may change more sharply near early exercise thresholds.</li>
-      <li><strong>Gamma:</strong> Often higher for deep in-the-money puts, reflecting non-linear price responses.</li>
-      <li><strong>Theta:</strong> Time decay accelerates near ex-dividend dates or early exercise periods.</li>
+      <li><strong>Gamma:</strong> Largest near the strike and close to expiry. Once exercising a put is optimal, its price moves one for one with the stock and gamma drops to zero.</li>
+      <li><strong>Theta:</strong> Measures how the value changes as time passes. Without dividends it is never positive: a longer American option gives every right of a shorter one.</li>
       <li><strong>Vega:</strong> Captures sensitivity to implied volatility, which affects exercise decisions.</li>
       <li><strong>Rho:</strong> Measures sensitivity to interest rates, which can influence the value of early exercise.</li>
     </ul>
@@ -86,7 +72,7 @@ const page = {
   <section>
     <h2>Examples and Applications of American Options</h2>
     <p>
-      For example, an investor holding American call options on a dividend-paying stock might choose to exercise before the ex-dividend date to capture the dividend. Similarly, someone with a deep in-the-money American put may exercise early to lock in intrinsic value before further price drops.
+      For example, an investor holding American call options on a dividend-paying stock might choose to exercise before the ex-dividend date to capture the dividend. Similarly, someone with a deep in-the-money American put may exercise early because there is little left to gain, while the strike price received today earns interest.
     </p>
   </section>
 
