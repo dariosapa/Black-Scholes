@@ -144,6 +144,7 @@ body { color: #000; background: #fff; line-height: normal; }
 }
 
 .registrazione1 {
+  pointer-events: none;
   width: 500px; 
   height: auto; 
 }

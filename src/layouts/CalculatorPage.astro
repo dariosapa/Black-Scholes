@@ -44,13 +44,12 @@ const data = {
   ]
 };
 ---
-<Base title={title} description={description} fontWeights="400;600;800" calculator={slug}>
+<Base title={title} description={description} calculator={slug}>
   <Fragment slot="head">
     <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />
-    {charts && <script is:inline src="https://cdn.jsdelivr.net/npm/chart.js"></script>}
-    <script is:inline src="/formulas.js"></script>
-    <script is:inline src="/common.js"></script>
-    {charts && <script is:inline src="/charts.js"></script>}
+    <script is:inline defer src="/formulas.js"></script>
+    <script is:inline defer src="/common.js"></script>
+    {charts && <script is:inline defer src="/charts.js"></script>}
   </Fragment>
   <main class="container">
     <div id={`${slug}-calculator`} class="calculator">

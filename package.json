@@ -11,6 +11,8 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "7.5.5"
+    "@fontsource-variable/inter": "6.0.2",
+    "astro": "7.5.5",
+    "chart.js": "4.6.4"
   }
 }

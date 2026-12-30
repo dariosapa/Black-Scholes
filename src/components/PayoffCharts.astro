@@ -25,3 +25,12 @@ const {
     <p class="chart-note">{note} Tap or hover over a chart to read the values.</p>
   </div>
 </div>
+
+<script>
+  // Chart.js is needed only by those who open a chart: it starts to load with the first calculation
+  const page = window as { loadChartLibrary?: () => Promise<unknown> };
+  page.loadChartLibrary = () => import('../scripts/chart-library');
+  document.addEventListener('click', event => {
+    if ((event.target as Element).closest('.calculate-btn')) page.loadChartLibrary!().catch(() => {});
+  });
+</script>

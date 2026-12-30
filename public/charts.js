@@ -1,5 +1,5 @@
 // Charts of the calculators, drawn in the component src/components/PayoffCharts.astro.
-// Load it after Chart.js.
+// It uses Chart.js, which the component downloads for the first chart.
 
 // Rounds a step up to 1, 2 or 5 times a power of ten
 function niceStep(value) {
@@ -24,15 +24,6 @@ function payoffGrid(spot, strikes, breakevens = [], jump) {
   for (let i = 0; i <= 100; i++) points.push(min + (max - min) * i / 100);
   const values = [...new Set(points)].filter(x => x >= min && x <= max).sort((a, b) => a - b);
   return { values, tickStep: 2 * step, axis: { type: 'linear', min, max } };
-}
-
-// Defaults for every chart: values can be read by touching anywhere on the chart
-if (window.Chart) {
-  Object.assign(Chart.defaults.interaction, { mode: 'index', axis: 'x', intersect: false });
-  Object.assign(Chart.defaults.elements.point, { radius: 0, hoverRadius: 5 });
-  Object.assign(Chart.defaults.plugins.legend.labels, { usePointStyle: true, pointStyle: 'line' });
-  Chart.defaults.font.family = "'Inter', sans-serif";
-  Chart.defaults.color = '#1E293B';
 }
 
 (function () {
@@ -123,20 +114,30 @@ if (window.Chart) {
   // - xTitle, yTitle and pointTitle (text of a point) when they differ from a profit at expiry.
   window.showPayoffCharts = function (sectionId, charts) {
     const section = document.getElementById(sectionId);
-    const canvases = [...section.querySelectorAll('canvas')];
-    const loaded = typeof Chart !== 'undefined';
-    if (loaded) canvases.forEach(canvas => Chart.getChart(canvas)?.destroy());
-    const ready = Boolean(charts) && loaded;
     const empty = section.querySelector('.charts-empty');
-    empty.hidden = ready;
-    empty.textContent = charts
-      ? 'The charts could not be loaded. Check your connection and reload the page.'
-      : 'Calculate a price to see the charts.';
-    section.querySelector('.charts-content').hidden = !ready;
-    if (!ready) return;
-    charts.forEach((chart, i) => {
-      draw(canvases[i], chart);
-      section.querySelectorAll('.chart-summary')[i].textContent = chart.summary;
+    const content = section.querySelector('.charts-content');
+    const message = text => {
+      empty.textContent = text;
+      empty.hidden = !text;
+      content.hidden = Boolean(text);
+    };
+    section.charts = charts;
+    if (!charts) return message('Calculate a price to see the charts.');
+    const show = () => {
+      if (section.charts !== charts) return; // a newer calculation has taken its place
+      message('');
+      section.querySelectorAll('canvas').forEach((canvas, i) => {
+        Chart.getChart(canvas)?.destroy();
+        draw(canvas, charts[i]);
+      });
+      section.querySelectorAll('.chart-summary').forEach((summary, i) => {
+        summary.textContent = charts[i].summary;
+      });
+    };
+    if (window.Chart) return show();
+    message('Loading the charts…');
+    window.loadChartLibrary().then(show).catch(() => {
+      message('The charts could not be loaded. Check your connection and reload the page.');
     });
   };
 

@@ -1,6 +1,7 @@
 ---
 // Shell of every page: head, cookie banner, top bar and footer.
 // The order of the styles matters: common.css completes and overrides base.css.
+import '../styles/fonts.css';
 import '../styles/base.css';
 import '../styles/common.css';
 import CookieConsent from '../components/CookieConsent.astro';
@@ -11,17 +12,16 @@ import Navbar from '../components/Navbar.astro';
 interface Props {
   title: string;
   description: string;
-  fontWeights?: string;
   // On a calculator or a guide: its name in the address, selected in the menu of the top bar
   calculator?: string;
   guide?: string;
 }
-const { title, description, fontWeights, calculator, guide } = Astro.props;
+const { title, description, calculator, guide } = Astro.props;
 ---
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <Head title={title} description={description} fontWeights={fontWeights} />
+    <Head title={title} description={description} />
     <slot name="head" />
   </head>
   <body>
