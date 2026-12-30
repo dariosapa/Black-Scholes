@@ -57,6 +57,9 @@ button.calculate-btn { margin-top: 1rem; }
 .graph-container { margin-top: 2rem; }
 .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 20px; }
 .charts-grid.single { grid-template-columns: 1fr; }
+/* The chart never becomes wider than its space, not even while the window changes size */
+.chart-wrapper { position: relative; }
+.chart-wrapper canvas { display: block; width: 100% !important; }
 
 @media (max-width: 600px) {
   .container { box-sizing: border-box; max-width: 100%; }
