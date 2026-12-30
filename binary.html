@@ -4,28 +4,24 @@
   <!-- Charset & viewport -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <!-- Primary SEO -->
-  <title>Binary Options – Pricing (Digital Options), Greeks & Risk Management</title>
-  <meta name="description" content="Clear guide to binary (digital) options. Understand all-or-nothing payoffs, Black-Scholes pricing (e^-rT · N(d2)), key Greeks, and practical hedging & risk management." />
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <title>Binary Options – Pricing, Greeks &amp; Risk Management</title>
+  <meta name="description" content="How binary (digital) options work: all-or-nothing payoffs, Black-Scholes pricing, the main Greeks, and why they are hard to hedge." />
   <link rel="canonical" href="https://calculatorblackscholes.com/binary.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="CalculatorBlackScholes.com" />
+  <meta property="og:title" content="Binary Options – Pricing, Greeks &amp; Risk Management" />
+  <meta property="og:description" content="How binary (digital) options work: all-or-nothing payoffs, Black-Scholes pricing, the main Greeks, and why they are hard to hedge." />
+  <meta property="og:url" content="https://calculatorblackscholes.com/binary.html" />
+  <meta property="og:image" content="https://calculatorblackscholes.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Black-Scholes Calculator: option prices, Greeks and payoff charts" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
 
   <!-- (Optional) Legacy keywords for continuity -->
   <meta name="keywords" content="binary options, digital options, cash-or-nothing, option pricing, Black-Scholes binary, Nd2, option Greeks, delta gamma theta vega, risk management, hedging strategies" />
-
-  <!-- Open Graph / Facebook -->
-  <meta property="og:title" content="Binary Options – Pricing (Digital Options), Greeks & Risk Management" />
-  <meta property="og:description" content="Learn how binary (digital) options work: payoffs, pricing via e^-rT · N(d2), Greeks, and real-world hedging strategies." />
-  <meta property="og:type" content="article" />
-  <meta property="og:url" content="https://calculatorblackscholes.com/binary.html" />
-  <meta property="og:site_name" content="Black & Scholes Calculator" />
-  <meta property="og:locale" content="en_US" />
-
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Binary Options – Pricing (Digital Options), Greeks & Risk Management" />
-  <meta name="twitter:description" content="All-or-nothing payoffs, Black-Scholes pricing (e^-rT · N(d2)), Greeks, hedging & risk." />
 
   <!-- Hreflang (self) -->
   <link rel="alternate" href="https://calculatorblackscholes.com/binary.html" hreflang="en" />
@@ -336,7 +332,6 @@
       color: var(--primary);  /* cambia colore on hover se vuoi */
     }
 
-
   @media (max-width: 600px) {
     /* Contenitore principale per sezioni comuni */
     .container {
@@ -477,8 +472,6 @@
     }
   }
 
-
-
   /* Navbar responsiva */
   .navbar {
     display: flex;
@@ -578,7 +571,6 @@
       }
     };
 
-
     // Updates the theory content based on the selected derivative
     function updateTheoryContent(selected) {
       let output = '';
@@ -622,7 +614,6 @@
       }
     });
   </script>
-
 
   </script>
 </head>
@@ -688,7 +679,7 @@
     <!-- Right: Navigation Links -->
     <div class="navbar-right">
       <a href="index.html" class="nav-link">Home</a>
-      <a href="theory-calculator.html" class="nav-link">Calculators</a>
+      <a href="calculators.html" class="nav-link">Calculators</a>
     </div>
   </nav>
   
@@ -696,6 +687,10 @@
     <div id="theory-content">
       <!-- The theory content will be loaded here dynamically -->
     </div>
+    <p class="related-links">
+      <a class="main-link" href="binary-calculator.html">Open the Binary Options Calculator</a>
+      <a href="calculators.html">All calculators</a>
+    </p>
   </main>
   
   <!-- FOOTER -->

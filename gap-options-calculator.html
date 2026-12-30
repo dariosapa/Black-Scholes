@@ -1,25 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gap Options Calculator | Black-Scholes Pricing Tool with Greeks & Charts</title>
-
-  <!-- SEO Meta Tags -->
-  <meta name="description" content="Use this online Gap Option Calculator to compute prices, Greeks, and payoff charts. Supports Black-Scholes pricing with two strike levels (x1, x2)." />
-  <meta name="keywords" content="Gap Options, Gap Option Calculator, Black-Scholes Gap Options, Option Greeks, Payoff Diagram, Gap Call, Gap Put, x1 x2 strike, Exotic Options, Option Pricing Tool" />
-  <link rel="canonical" href="https://www.calculatorblackscholes.com/gap-options-calculator.html" />
-
-  <!-- Open Graph -->
-  <meta property="og:title" content="Gap Option Calculator – Black-Scholes Based Pricing Tool" />
-  <meta property="og:description" content="Calculate the price and Greeks of gap call and put options using our interactive gap option calculator. Visualize payoff charts and step-by-step formulas." />
+  <title>Gap Options Calculator – Price, Greeks &amp; Payoff Charts</title>
+  <meta name="description" content="Price gap calls and puts with two strikes: one triggers the payoff, the other sets its size. See the Greeks, every step and the charts. Free." />
+  <link rel="canonical" href="https://calculatorblackscholes.com/gap-options-calculator.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://www.calculatorblackscholes.com/gap-options-calculator.html" />
-  <meta property="og:image" content="https://www.calculatorblackscholes.com/images/gap-options-og.png" />
-
-  <!-- Twitter Card -->
+  <meta property="og:site_name" content="CalculatorBlackScholes.com" />
+  <meta property="og:title" content="Gap Options Calculator – Price, Greeks &amp; Payoff Charts" />
+  <meta property="og:description" content="Price gap calls and puts with two strikes: one triggers the payoff, the other sets its size. See the Greeks, every step and the charts. Free." />
+  <meta property="og:url" content="https://calculatorblackscholes.com/gap-options-calculator.html" />
+  <meta property="og:image" content="https://calculatorblackscholes.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Black-Scholes Calculator: option prices, Greeks and payoff charts" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Gap Option Calculator – Black-Scholes Based Pricing Tool" />
-  <meta name="twitter:description" content="Compute gap option prices, Greeks and visualize payoff diagrams online. Ideal for students, analysts, and quant developers." />
-  <meta name="twitter:image" content="https://www.calculatorblackscholes.com/images/gap-options-og.png" />
+
+  <meta name="keywords" content="Gap Options, Gap Option Calculator, Black-Scholes Gap Options, Option Greeks, Payoff Diagram, Gap Call, Gap Put, x1 x2 strike, Exotic Options, Option Pricing Tool" />
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
@@ -29,8 +27,9 @@
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.calculatorblackscholes.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Gap Option Calculator", "item": "https://www.calculatorblackscholes.com/gap-options-calculator.html" }
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://calculatorblackscholes.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Calculators", "item": "https://calculatorblackscholes.com/calculators.html" },
+          { "@type": "ListItem", "position": 3, "name": "Gap Options Calculator", "item": "https://calculatorblackscholes.com/gap-options-calculator.html" }
         ]
       },
       {
@@ -38,7 +37,7 @@
         "name": "Gap Option Calculator",
         "applicationCategory": "FinancialApplication",
         "operatingSystem": "All",
-        "url": "https://www.calculatorblackscholes.com/gap-options-calculator.html",
+        "url": "https://calculatorblackscholes.com/gap-options-calculator.html",
         "description": "Free online tool to calculate Gap Call and Gap Put options using the Black-Scholes model with dual strike inputs (x1 and x2), Greeks, and charts.",
         "author": {
           "@type": "Organization",
@@ -721,9 +720,6 @@
       display: block;
     }
 
-
-
-
     @media (max-width: 600px) {
     /* Contenitore principale */
     .container {
@@ -881,9 +877,6 @@
     }
   }
 
-
-
-
     /* Navbar responsiva */
     .navbar {
       display: flex;
@@ -1018,7 +1011,7 @@
   <main class="container">
     <!-- Gap Option Calculator -->
     <div id="gap-options-calculator" class="calculator">
-        <h2>Gap Options Calculator</h2>
+        <h1>Gap Options Calculator</h1>
         <div class="input-grid">
           <div class="input-group">
             <label for="gap-S">Underlying Price (S)</label>
@@ -1119,6 +1112,10 @@
       
     
     </div>
+    <p class="related-links">
+      <a href="gap-options.html">Read the guide: gap options</a>
+      <a href="calculators.html">All calculators</a>
+    </p>
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)

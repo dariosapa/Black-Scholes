@@ -1,25 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Currency Options Calculator – Black-Scholes FX with Foreign Rate</title>
-
-  <!-- SEO Meta Tags -->
-  <meta name="description" content="Calculate currency options with Black-Scholes including foreign interest rates. Get call and put values, Greeks, and FX payoff charts." />
-  <meta name="keywords" content="Currency Options Calculator, FX Option Pricing, Black-Scholes Model, Foreign Interest Rate, Currency Call Put Options, Greeks, FX Derivatives, Eurodollar, Forex Options, Garman-Kohlhagen" />
-  <link rel="canonical" href="https://www.calculatorblackscholes.com/currency-calculator.html" />
-
-  <!-- Open Graph / Facebook -->
-  <meta property="og:title" content="Currency Options Calculator – Black-Scholes FX with Foreign Rate" />
-  <meta property="og:description" content="Free online FX options calculator with Black-Scholes-Garman-Kohlhagen. Supports foreign/domestic rates, Greeks, and charts." />
-  <meta property="og:url" content="https://www.calculatorblackscholes.com/currency-calculator.html" />
-  <meta property="og:image" content="https://www.calculatorblackscholes.com/images/currency-options-og.png" />
+  <title>Currency Options Calculator – FX Price &amp; Greeks</title>
+  <meta name="description" content="Price FX calls and puts with the Garman-Kohlhagen model, using domestic and foreign interest rates. See Greeks, steps and payoff charts." />
+  <link rel="canonical" href="https://calculatorblackscholes.com/currency-calculator.html" />
   <meta property="og:type" content="website" />
-
-  <!-- Twitter Card -->
+  <meta property="og:site_name" content="CalculatorBlackScholes.com" />
+  <meta property="og:title" content="Currency Options Calculator – FX Price &amp; Greeks" />
+  <meta property="og:description" content="Price FX calls and puts with the Garman-Kohlhagen model, using domestic and foreign interest rates. See Greeks, steps and payoff charts." />
+  <meta property="og:url" content="https://calculatorblackscholes.com/currency-calculator.html" />
+  <meta property="og:image" content="https://calculatorblackscholes.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Black-Scholes Calculator: option prices, Greeks and payoff charts" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Currency Options Calculator – FX Pricing with Greeks" />
-  <meta name="twitter:description" content="Compute call and put prices for FX options using Black-Scholes with interest rate differentials. View Greeks and payoff diagrams." />
-  <meta name="twitter:image" content="https://www.calculatorblackscholes.com/images/currency-options-og.png" />
+
+  <meta name="keywords" content="Currency Options Calculator, FX Option Pricing, Black-Scholes Model, Foreign Interest Rate, Currency Call Put Options, Greeks, FX Derivatives, Eurodollar, Forex Options, Garman-Kohlhagen" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json">
@@ -29,9 +27,9 @@
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.calculatorblackscholes.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Calculators", "item": "https://www.calculatorblackscholes.com/calculators.html" },
-          { "@type": "ListItem", "position": 3, "name": "Currency Options Calculator", "item": "https://www.calculatorblackscholes.com/currency-calculator.html" }
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://calculatorblackscholes.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Calculators", "item": "https://calculatorblackscholes.com/calculators.html" },
+          { "@type": "ListItem", "position": 3, "name": "Currency Options Calculator", "item": "https://calculatorblackscholes.com/currency-calculator.html" }
         ]
       },
       {
@@ -39,7 +37,7 @@
         "name": "Currency Options Calculator",
         "applicationCategory": "FinancialApplication",
         "operatingSystem": "All",
-        "url": "https://www.calculatorblackscholes.com/currency-calculator.html",
+        "url": "https://calculatorblackscholes.com/currency-calculator.html",
         "description": "FX options calculator using the Black-Scholes-Garman-Kohlhagen model. Calculates currency call and put prices, Greeks, and payoff charts with foreign/domestic interest rates.",
         "author": {
           "@type": "Organization",
@@ -722,9 +720,6 @@
       display: block;
     }
 
-
-
-
     @media (max-width: 600px) {
     /* Contenitore principale */
     .container {
@@ -882,9 +877,6 @@
     }
   }
 
-
-
-
     /* Navbar responsiva */
     .navbar {
       display: flex;
@@ -1019,7 +1011,7 @@
   <main class="container">
     <!-- Currency Options Calculator -->
     <div id="currency-calculator" class="calculator">
-        <h2>Currency Options Calculator</h2>
+        <h1>Currency Options Calculator</h1>
         <div class="input-grid">
           <div class="input-group">
             <label for="cSpot">Spot Price</label>
@@ -1109,6 +1101,10 @@
       
     
     </div>
+    <p class="related-links">
+      <a href="currency.html">Read the guide: currency options</a>
+      <a href="calculators.html">All calculators</a>
+    </p>
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)

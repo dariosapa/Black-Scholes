@@ -1,25 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>American Options Pricing Calculator – Price, Greeks & Early Exercise</title>
-
-  <!-- SEO Meta Tags -->
-  <meta name="description" content="Calculate American call and put option prices with dividends using our intuitive calculator. Includes Greeks, full calculation steps, and early exercise analysis." />
-  <meta name="keywords" content="American Options Calculator, Early Exercise, Options with Dividends, Binomial Tree, Option Greeks, American Call Put, Option Pricing, Financial Derivatives" />
-  <link rel="canonical" href="https://www.calculatorblackscholes.com/american-calculator.html" />
-
-  <!-- Open Graph / Facebook -->
-  <meta property="og:title" content="American Options Calculator – Binomial Tree with Dividends" />
-  <meta property="og:description" content="Price American options with discrete dividends. Includes Greeks, early exercise logic, and visual payoff charts." />
-  <meta property="og:url" content="https://www.calculatorblackscholes.com/american-calculator.html" />
-  <meta property="og:image" content="https://www.calculatorblackscholes.com/images/american-options-og.png" />
+  <title>American Options Calculator – Price, Greeks, Early Exercise</title>
+  <meta name="description" content="Price American calls and puts with discrete dividends on a binomial tree. See the Greeks, every step and when early exercise is optimal. Free." />
+  <link rel="canonical" href="https://calculatorblackscholes.com/american-calculator.html" />
   <meta property="og:type" content="website" />
-
-  <!-- Twitter Card -->
+  <meta property="og:site_name" content="CalculatorBlackScholes.com" />
+  <meta property="og:title" content="American Options Calculator – Price, Greeks, Early Exercise" />
+  <meta property="og:description" content="Price American calls and puts with discrete dividends on a binomial tree. See the Greeks, every step and when early exercise is optimal. Free." />
+  <meta property="og:url" content="https://calculatorblackscholes.com/american-calculator.html" />
+  <meta property="og:image" content="https://calculatorblackscholes.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Black-Scholes Calculator: option prices, Greeks and payoff charts" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="American Options Pricing Calculator – Early Exercise, Greeks & Charts" />
-  <meta name="twitter:description" content="Interactive calculator for pricing American options with dividends. Calculate Greeks, analyze early exercise conditions, and visualize payoffs." />
-  <meta name="twitter:image" content="https://www.calculatorblackscholes.com/images/american-options-og.png" />
+
+  <meta name="keywords" content="American Options Calculator, Early Exercise, Options with Dividends, Binomial Tree, Option Greeks, American Call Put, Option Pricing, Financial Derivatives" />
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json">
@@ -29,9 +27,9 @@
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.calculatorblackscholes.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Calculators", "item": "https://www.calculatorblackscholes.com/calculators.html" },
-          { "@type": "ListItem", "position": 3, "name": "American Options Calculator", "item": "https://www.calculatorblackscholes.com/american-calculator.html" }
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://calculatorblackscholes.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Calculators", "item": "https://calculatorblackscholes.com/calculators.html" },
+          { "@type": "ListItem", "position": 3, "name": "American Options Calculator", "item": "https://calculatorblackscholes.com/american-calculator.html" }
         ]
       },
       {
@@ -39,7 +37,7 @@
         "name": "American Options Calculator",
         "applicationCategory": "FinancialApplication",
         "operatingSystem": "All",
-        "url": "https://www.calculatorblackscholes.com/american-calculator.html",
+        "url": "https://calculatorblackscholes.com/american-calculator.html",
         "description": "An advanced calculator for pricing American options using dividend-adjusted logic. Includes early exercise analysis and full computation of Greeks.",
         "author": {
           "@type": "Organization",
@@ -734,9 +732,6 @@
       display: block;
     }
 
-
-
-
     @media (max-width: 600px) {
     /* Contenitore principale */
     .container {
@@ -894,9 +889,6 @@
     }
   }
 
-
-
-
     /* Navbar responsiva */
     .navbar {
       display: flex;
@@ -1032,7 +1024,7 @@
     <!-- American Options Calculator -->
 
     <div id="american-calculator" class="calculator">
-        <h2>American Options Calculator</h2>
+        <h1>American Options Calculator</h1>
         <div class="input-grid">
           <div class="input-group">
             <label for="aSpot">Spot Price</label>
@@ -1137,6 +1129,10 @@
       
     
     </div>
+    <p class="related-links">
+      <a href="american.html">Read the guide: American options</a>
+      <a href="calculators.html">All calculators</a>
+    </p>
   <script>
 
    // Plugin per disegnare in grassetto la linea orizzontale a y=0 (già registrato in <head>)

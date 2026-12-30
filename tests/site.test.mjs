@@ -1,0 +1,58 @@
+// Checks what search engines and social networks read: titles, descriptions, addresses,
+// main headings, sharing image, sitemap and links between pages.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const site = 'https://calculatorblackscholes.com/';
+const files = readdirSync(root).filter(f => f.endsWith('.html')).sort();
+const address = file => site + (file === 'index.html' ? '' : file);
+const seen = { title: new Map(), description: new Map() };
+
+for (const file of files) {
+  test(`${file}: head, heading and links`, () => {
+    const html = readFileSync(root + file, 'utf8');
+    const { document } = new JSDOM(html).window;
+    const one = (selector, attribute) => {
+      const found = document.querySelectorAll(selector);
+      assert.equal(found.length, 1, `${selector} appears ${found.length} times`);
+      return attribute ? found[0].getAttribute(attribute) : found[0].textContent;
+    };
+    assert.match(html, /^<!doctype html>/i);
+    assert.equal(document.documentElement.lang, 'en');
+    assert.ok(!html.includes('www.calculatorblackscholes.com'), 'address with www');
+
+    const title = one('head > title');
+    const description = one('meta[name=description]', 'content');
+    assert.ok(title.length <= 60, `title of ${title.length} characters`);
+    assert.ok(description.length <= 155, `description of ${description.length} characters`);
+    for (const [kind, text] of Object.entries({ title, description })) {
+      assert.ok(!seen[kind].has(text), `same ${kind} as ${seen[kind].get(text)}`);
+      seen[kind].set(text, file);
+    }
+    assert.equal(one('link[rel=canonical]', 'href'), address(file));
+    assert.equal(one('meta[property="og:url"]', 'content'), address(file));
+    const image = one('meta[property="og:image"]', 'content');
+    assert.ok(image.startsWith(site) && existsSync(root + image.slice(site.length)), `missing image ${image}`);
+
+    // The guides still write their heading with JavaScript
+    if (!document.getElementById('theory-content')) one('h1');
+    for (const script of document.querySelectorAll('script[type="application/ld+json"]')) JSON.parse(script.textContent);
+
+    const links = [...document.querySelectorAll('a[href]')].map(a => new URL(a.getAttribute('href'), address(file)))
+      .filter(url => url.href.startsWith(site)).map(url => url.pathname.slice(1) || 'index.html');
+    for (const link of links) assert.ok(existsSync(root + link), `broken link to ${link}`);
+    if (file.endsWith('-calculator.html')) assert.ok(links.includes(file.replace('-calculator', '')), 'no link to the guide');
+    if (files.includes(file.replace('.html', '-calculator.html'))) {
+      assert.ok(links.includes(file.replace('.html', '-calculator.html')), 'no link to the calculator');
+    }
+  });
+}
+
+test('The sitemap lists every page once', () => {
+  const listed = [...readFileSync(root + 'sitemap.xml', 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
+  assert.deepEqual(listed.sort(), files.map(address).sort());
+});
