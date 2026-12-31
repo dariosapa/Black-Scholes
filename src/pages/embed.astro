@@ -1,0 +1,88 @@
+---
+import '../styles/calculator.css';
+import InfoPage from '../layouts/InfoPage.astro';
+import Fields from '../components/Fields.astro';
+import '../styles/embed.css';
+
+const title = 'Black-Scholes Widget for Your Website – Free Code';
+const description =
+  'Show a free Black-Scholes calculator inside your page. Choose the starting values, copy one line of code and paste it. No cookies, no registration.';
+const fields = [
+  { id: 'em-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'em-strike', label: 'Strike Price', step: '0.0001', value: '100' },
+  { id: 'em-time', label: 'Maturity (years)', step: '0.0001', value: '1' },
+  { id: 'em-vol', label: 'Volatility (%)', value: '20' },
+  { id: 'em-rate', label: 'Risk-Free Rate (%)', signed: true, value: '5' },
+  { id: 'em-div', label: 'Dividend Yield (%)', signed: true, value: '0' },
+  { id: 'em-greeks', label: 'Greeks', options: [['1', 'Show'], ['0', 'Hide']] as [string, string][] }
+];
+// Size of the widget: a fixed height, because a page cannot know the height of the content of another site
+const HEIGHTS = { greeks: 680, prices: 485 };
+const code = (values: string, height: number) =>
+  `<iframe src="https://calculatorblackscholes.com/widget.html#${values}" title="Black-Scholes calculator" width="100%" height="${height}" style="max-width:480px;border:1px solid #E2E8F0;border-radius:12px" loading="lazy"></iframe>`;
+const start = 'spot=100&amp;strike=100&amp;time=1&amp;vol=20&amp;rate=5&amp;div=0';
+---
+<InfoPage title={title} description={description}>
+  <h1>Put the Calculator on Your Website</h1>
+  <p>Teachers, students and bloggers can show a small Black-Scholes calculator inside their own pages. It gives the price of a call and a put with the Greeks, and it works on phones too.</p>
+
+  <h2>1. Choose the starting values</h2>
+  <p>The calculator opens with these numbers. Your readers can change them.</p>
+  <div id="embed-fields"><Fields fields={fields} /></div>
+
+  <h2>2. Copy the code</h2>
+  <label for="embed-code" class="code-label">Code for your page</label>
+  <textarea id="embed-code" readonly rows="6" spellcheck="false">{code(start, HEIGHTS.greeks)}</textarea>
+  <button class="calculate-btn" id="copy-code">Copy the Code</button>
+  <p id="copy-status" role="status"></p>
+
+  <h2>3. Paste it where you want the calculator</h2>
+  <p>In a page written in HTML, paste it among the paragraphs. In a website builder, use the block for HTML or for embedded code. In WordPress it is called Custom HTML.</p>
+
+  <h2>Preview</h2>
+  <iframe id="embed-preview" src="/widget.html" title="Preview of the calculator" width="100%" height={HEIGHTS.greeks} loading="lazy"></iframe>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li><strong>Free for study and teaching.</strong> You can use the widget on personal, school and course pages, without asking. For any other use, write to us first. The <a href="/terms.html">Terms of Service</a> apply.</li>
+    <li><strong>Keep the link to the source.</strong> It is at the bottom of the widget, and it opens the full calculator with the same values.</li>
+    <li><strong>No cookies.</strong> The widget sets no cookies and shows no banner. The numbers your readers enter stay in their browser.</li>
+    <li><strong>Always up to date.</strong> The widget is loaded from this site, so corrections arrive without changing your page.</li>
+    <li><strong>European options only.</strong> For other products, link to one of the <a href="/calculators.html">other calculators</a>. The button "Copy link with these values" gives you a link that opens with your numbers.</li>
+  </ul>
+  <p>The result is a reference for study and comparison, not financial advice.</p>
+
+  <script is:inline define:vars={{ HEIGHTS, template: code('VALUES', 0) }}>
+    const get = id => document.getElementById(id);
+    const area = get('embed-code');
+    const preview = get('embed-preview');
+
+    // Writes the code again after every change. An empty field keeps the value of the widget.
+    function update() {
+      const values = ['spot', 'strike', 'time', 'vol', 'rate', 'div']
+        .map(name => [name, get(`em-${name}`).value]).filter(([, value]) => value !== '')
+        .map(([name, value]) => `${name}=${value}`);
+      const greeks = get('em-greeks').value === '1';
+      if (!greeks) values.push('greeks=0');
+      const height = greeks ? HEIGHTS.greeks : HEIGHTS.prices;
+      area.value = template.replace('VALUES', values.join('&amp;')).replace('height="0"', `height="${height}"`);
+      preview.height = height;
+      get('copy-status').textContent = '';
+      // "replace" does not add a step to the Back button
+      preview.contentWindow.location.replace(`/widget.html#${values.join('&')}`);
+    }
+    get('embed-fields').addEventListener('input', update);
+
+    get('copy-code').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(area.value);
+        get('copy-status').textContent = 'Code copied. Paste it into your page.';
+      } catch {
+        // The browser does not allow copying: the code is selected, ready for the menu of the browser
+        area.focus();
+        area.select();
+        get('copy-status').textContent = 'The code is selected: copy it from the menu of your browser.';
+      }
+    });
+  </script>
+</InfoPage>
