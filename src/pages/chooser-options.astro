@@ -1,104 +1,130 @@
 ---
 import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
 
 const page = {
   slug: 'chooser-options',
-  title: 'Chooser Options – Pricing, Greeks & Risk Management',
+  title: 'Chooser Options Explained – Choice, Pricing and Greeks',
   description:
-    'How chooser options work: the holder decides later between call and put. Decision date, pricing, Greeks and hedging, with examples.',
-  heading: 'Chooser Options – Complete Guide to Pricing, Greeks, and Risk Management',
+    'How chooser options work: decide later between a call and a put. When to choose which, the exact pricing formula, a comparison with a straddle.',
+  heading: 'Chooser Options Explained: Choice, Pricing and Greeks',
   product: 'Chooser Options',
   calculator: 'Chooser Options Calculator',
   about:
-    'Chooser options explained: decision date, pricing intuition under Black-Scholes, Greeks, and hedging strategies with examples.'
+    'Chooser options explained: how to choose between call and put, exact pricing formula, effect of the choice date, comparison with a straddle, and Greeks.',
+  questions: [
+    {
+      question: 'What is a chooser option?',
+      answer: 'It is an option that lets the holder decide on a future date if it is a call or a put. In the standard version both have the same strike and the same maturity.'
+    },
+    {
+      question: 'How is a chooser option priced?',
+      answer: 'A standard chooser is worth as much as a call until maturity plus a put that ends on the choice date, with an adjusted strike and quantity. Both parts are priced with Black-Scholes, so no simulation is needed.'
+    },
+    {
+      question: 'Is a chooser cheaper than a straddle?',
+      answer: 'Yes, as long as the choice is made before maturity. The holder gives up one of the two options on the choice date, while the holder of a straddle keeps both.'
+    },
+    {
+      question: 'Who buys chooser options?',
+      answer: 'Someone who expects a large move but does not know its direction, and thinks that the direction will be clear by the choice date. An example is a court ruling or an election with a known date.'
+    }
+  ]
 };
 ---
 <GuidePage {...page}>
-  <section id="chooser-options-introduction">
-    <h2>What Are Chooser Options?</h2>
+  <section>
     <p>
-      <strong>Chooser options</strong> are <em>exotic options</em> that grant the holder the right to decide, on a specified
-      <strong>decision date</strong>, whether the contract will become a <strong>call</strong> or a <strong>put</strong> with a common expiration (and usually the same strike).
-      This embedded flexibility makes chooser options useful when market direction is uncertain but volatility or timing can be anticipated.
+      A <strong>chooser option</strong> lets you wait before you decide between a call and a put. You pay one premium today.
+      On the <strong>choice date</strong> you pick one of the two, and from then on you hold a normal European option until maturity.
+      To price one with your own values, use the <a href="/chooser-options-calculator.html">chooser options calculator</a>.
     </p>
   </section>
 
-  <section id="chooser-options-features">
-    <h2>Chooser Option Types and Features</h2>
-    <p>Core components and variations include:</p>
+  <section>
+    <h2>How to choose between the call and the put</h2>
+    <p>
+      The rule is simple: take the one that is worth more on the choice date. In this example the strike is 100 and the choice is made nine months before maturity.
+      The rate is 4%, the volatility is 25% and there are no dividends.
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Stock on the choice date</th><th scope="col">Value of the call</th><th scope="col">Value of the put</th><th scope="col">Choice</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">80</th><td>1.94</td><td>18.98</td><td>Put</td></tr>
+        <tr><th scope="row">90</th><td>5.02</td><td>12.07</td><td>Put</td></tr>
+        <tr><th scope="row">97.04</th><td>8.37</td><td>8.37</td><td>Equal</td></tr>
+        <tr><th scope="row">100</th><td>10.05</td><td>7.10</td><td>Call</td></tr>
+        <tr><th scope="row">110</th><td>16.85</td><td>3.89</td><td>Call</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The choice changes at 97.04, not at the strike. With T1 as the choice date and T2 as the maturity, put-call parity gives this price for any chooser:
+    </p>
+    <p class="formula">K* = K&nbsp;·&nbsp;e<sup>−(r&nbsp;−&nbsp;q)&nbsp;·&nbsp;(T2&nbsp;−&nbsp;T1)</sup></p>
+  </section>
+
+  <section>
+    <h2>How chooser options are priced</h2>
+    <p>
+      Holding the better of the two options is the same as holding the call, plus the right to swap it for the put when the stock is below K*.
+      In the Black-Scholes model this right has the value of a normal put that ends on the choice date:
+    </p>
+    <p class="formula">Chooser = Call(K,&nbsp;T2) + e<sup>−q&nbsp;·&nbsp;(T2&nbsp;−&nbsp;T1)</sup>&nbsp;·&nbsp;Put(K*,&nbsp;T1)</p>
+    <p>
+      The formula is exact when the call and the put have the same strike and maturity. Choosers with different terms, called complex choosers, need a longer formula or a numerical method.
+    </p>
+  </section>
+
+  <section>
+    <h2>How the choice date changes the price</h2>
+    <p>
+      The stock and the strike are at 100 and maturity is in one year, with the same rate and volatility as before. Only the choice date changes:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Choice after</th><th scope="col">Chooser price</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">0 months: the call</th><td>11.84</td></tr>
+        <tr><th scope="row">1 month</th><td>13.12</td></tr>
+        <tr><th scope="row">3 months</th><td>15.01</td></tr>
+        <tr><th scope="row">6 months</th><td>16.96</td></tr>
+        <tr><th scope="row">9 months</th><td>18.47</td></tr>
+        <tr><th scope="row">12 months: the straddle</th><td>19.75</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The longer you can wait, the more you know when you choose, and the more you pay. With an immediate choice you get the better option of today, here the call.
+      With a choice at maturity you always pick the option that pays, which is what a <a href="/straddle.html">straddle</a> does.
+    </p>
+  </section>
+
+  <section>
+    <h2>Greeks before and after the choice</h2>
     <ul>
-      <li><strong>Decision Date (t<sub>d</sub>):</strong> The future date on which the holder chooses call or put.</li>
-      <li><strong>Strike &amp; Expiry:</strong> In a standard chooser, call and put share the same strike <em>K</em> and maturity <em>T</em>;
-        variants may allow different strikes or maturities.</li>
-      <li><strong>European Exercise:</strong> Most choosers are European-style (exercise only at <em>T</em>), simplifying pricing.</li>
-      <li><strong>Use Cases:</strong> Portfolio protection when direction is unclear, monetizing an expected rise in volatility,
-        and timing uncertainty around events (earnings, policy decisions).</li>
+      <li>
+        <strong>Delta</strong> is negative when the stock is low and positive when it is high, because the option is moving towards a put or a call.
+        In the example with a choice after three months, delta today is −0.23 with the stock at 90, 0.26 at 100 and 0.62 at 110.
+      </li>
+      <li><strong>Vega</strong> is higher than that of the call or the put alone. A larger move in either direction helps the holder.</li>
+      <li><strong>Gamma</strong> grows near K* as the choice date approaches, because a small move can change the best choice and so the sign of delta.</li>
+      <li><strong>Theta</strong> is usually negative. Each day that passes also shortens the time left to choose.</li>
     </ul>
+    <p>After the choice, all the Greeks are those of the normal call or put that was chosen.</p>
   </section>
 
-  <section id="chooser-options-pricing">
-    <h2>How Chooser Options Are Priced</h2>
-    <p>
-      Pricing is based on <strong>risk-neutral valuation</strong> under models such as Black–Scholes.
-      Intuitively, the chooser’s value equals the value of the better of a call or put determined at the decision date.
-      Practitioners commonly use:
-    </p>
+  <section>
+    <h2>Risks and practical points</h2>
     <ul>
-      <li><strong>Analytical decompositions:</strong> Express the chooser as a combination of a call and a put plus/minus
-        auxiliary European options (via put–call parity) when model assumptions permit.</li>
-      <li><strong>Numerical methods:</strong> <em>Binomial/trinomial trees</em> or <em>Monte Carlo simulation</em> to capture the decision feature and term structures
-        (rates, dividends) or smile/skew adjustments.</li>
+      <li><strong>You need a large move.</strong> With the stock still near the strike at maturity, you lose most or all of the premium, whatever you chose.</li>
+      <li><strong>The choice can turn out wrong.</strong> If the stock changes direction after the choice date, you hold the option on the wrong side. A straddle does not have this risk.</li>
+      <li><strong>Events are already in the price.</strong> Before a known event the market expects larger moves, so volatility and the premium are higher.</li>
+      <li><strong>Trading is private.</strong> Choosers are usually agreed directly with a bank, so they are harder to sell before maturity.</li>
     </ul>
-    <p>
-      Key inputs: spot price <em>S</em>, strike <em>K</em>, maturity <em>T</em>, decision date <em>t<sub>d</sub></em>, risk-free rate <em>r</em>,
-      dividend/foreign yield <em>q</em> (if applicable), and volatility <em>σ</em>.
-    </p>
+    <p>This page is for study and is not financial advice.</p>
   </section>
 
-  <section id="chooser-options-greeks">
-    <h2>Understanding the Greeks</h2>
-    <p>
-      Sensitivities evolve as the decision date approaches:
-    </p>
-    <ul>
-      <li><strong>Delta:</strong> Often moderates before the decision date, then converges to that of the chosen call/put afterward.</li>
-      <li><strong>Gamma:</strong> Can increase near the decision date as the option’s identity switches discretely.</li>
-      <li><strong>Theta:</strong> Time decay is meaningful prior to the decision and then mirrors the selected plain-vanilla option.</li>
-      <li><strong>Vega:</strong> Typically elevated—higher volatility increases the value of flexibility at the decision date.</li>
-      <li><strong>Rho:</strong> Sensitivity to interest rate changes can affect both the call and put components before the decision date.</li>
-    </ul>
-  </section>
-
-  <section id="chooser-options-hedging">
-    <h2>Risk Management and Hedging</h2>
-    <p>
-      Hedging choosers requires <strong>dynamic adjustments</strong> because pre-decision exposures differ from post-decision exposures.
-      Common approaches:
-    </p>
-    <ul>
-      <li><strong>Pre-decision hedging:</strong> Manage net delta and vega while keeping flexibility intact.</li>
-      <li><strong>Event-focused rebalancing:</strong> Tighten hedges as <em>t<sub>d</sub></em> nears (similar to hedging digital/chooser-like kinks).</li>
-      <li><strong>Post-decision conversion:</strong> Once the choice is made, hedge like the resulting vanilla call or put.</li>
-    </ul>
-    <p>
-      Additional considerations: model risk (vol surface, rates/dividends), liquidity in related vanillas, and execution around the decision date.
-    </p>
-  </section>
-
-  <section id="chooser-options-examples">
-    <h2>Practical Examples and Applications</h2>
-    <p>
-      An investor uncertain about direction into a macro announcement purchases a chooser with decision date shortly after the release.
-      If the outlook turns bullish, they choose a call; if bearish, a put—retaining protection with a single contract while paying one premium.
-    </p>
-  </section>
-
-  <section id="chooser-options-summary">
-    <h2>Summary</h2>
-    <p>
-      Chooser options embed valuable flexibility by deferring the call/put choice to a specified date.
-      Their pricing can be framed via analytical decompositions or robust numerical methods, and their Greeks
-      reflect the approaching decision point. With disciplined hedging, choosers can efficiently handle directional uncertainty.
-    </p>
-  </section>
+  <Questions questions={page.questions} />
 </GuidePage>

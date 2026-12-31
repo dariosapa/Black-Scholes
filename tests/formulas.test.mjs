@@ -349,6 +349,88 @@ for (const [S, K, T1, T2, r, vol, q] of [
   });
 }
 
+{
+  const page = openCalculator('chooser-options');
+  const guide = openCalculator('chooser-options.html');
+  const text = open => open.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const p = { S: 100, K: 100, T1: 0.25, T2: 1, r: 0.04, vol: 0.25, q: 0 };
+  const normal = (type, change) => ref.vanilla(type, { S: 100, K: 100, T: 1, r: 0.04, vol: 0.25, q: 0, ...change });
+  const straddle = normal('call') + normal('put');
+  // Stock price where the call and the put are worth the same on the choice date, found by bisection
+  const turningPoint = ({ K, T1, T2, r, vol, q }) => {
+    let [low, high] = [K / 10, K * 10];
+    for (let i = 0; i < 80; i++) {
+      const S = (low + high) / 2;
+      const o = { S, K, T: T2 - T1, r, vol, q };
+      if (ref.vanilla('call', o) > ref.vanilla('put', o)) high = S; else low = S;
+    }
+    return low;
+  };
+
+  check('Chooser, example already filled in', pairs(page, { Long: { priceId: 'chooser-price', prefix: 'chooser', params: p, price: ref.chooser } },
+    { times: ['T1', 'T2'] }), { tolerance: { Price: 2e-4, Theta: 2e-3, other: 1e-3 } });
+  check('Chooser, example against its definition and the straddle', {
+    Price: [page.read('chooser-price'), ref.chooserByIntegration(p)], Straddle: [page.read('chooser-straddle'), straddle]
+  });
+
+  test('Chooser, price where the choice changes', () => {
+    for (const change of [{}, { r: 0.01, q: 0.05 }, { r: -0.01, T1: 0.6 }]) {
+      const o = { ...p, ...change };
+      const other = openCalculator('chooser-options');
+      other.set({ 'chooser-T1': o.T1, 'chooser-rate': o.r * 100, 'chooser-div': o.q * 100 });
+      other.run('calculateChooserOption');
+      assert.ok(other.document.getElementById('chooser-note').textContent.includes(`above ${turningPoint(o).toFixed(2)} and`));
+    }
+  });
+
+  test('Chooser does not keep old results when an input is missing or the dates are not in order', () => {
+    for (const [wrong, message] of [[{ 'chooser-spot': '' }, /greater than zero/], [{ 'chooser-T1': 1 }, /earlier than the maturity/]]) {
+      const other = openCalculator('chooser-options');
+      other.set(wrong);
+      other.run('calculateChooserOption');
+      assert.equal(other.document.getElementById('message').hidden, false);
+      assert.match(other.document.getElementById('message').textContent, message);
+      assert.equal(other.document.getElementById('chooser-price').textContent, '–');
+      assert.equal(other.window.eval('payoffs'), null);
+    }
+  });
+
+  test('Chooser, worked example', () => {
+    const K = turningPoint(p);
+    const price = ref.chooserByIntegration(p);
+    const [call, put] = [normal('call'), normal('put', { K, T: 0.25 })];
+    for (const number of [
+      `one year to expiry is worth ${call.toFixed(2)}`,
+      `= ${K.toFixed(2)}. Put until`,
+      `three months to expiry is worth ${put.toFixed(2)}`,
+      `${call.toFixed(2)} + ${put.toFixed(2)} = ${price.toFixed(2)}`,
+      `maturity costs ${straddle.toFixed(2)}`,
+      `saves ${(straddle - price).toFixed(2)}`,
+      `below ${(100 - price).toFixed(2)} if`,
+      `above ${(100 + price).toFixed(2)} if`
+    ]) assert.ok(text(page).replace(/\.(?=[A-Z])/g, '. ').includes(number), number);
+  });
+
+  test('Chooser guide: choices, prices by choice date and deltas', () => {
+    const [choices, prices] = [...guide.document.querySelectorAll('.numbers')]
+      .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent)));
+    for (const [S, call, put, choice] of choices) {
+      const values = ['call', 'put'].map(type => normal(type, { S: choice === 'Equal' ? turningPoint(p) : Number(S), T: 0.75 }).toFixed(2));
+      if (choice === 'Equal') assert.equal(S, turningPoint(p).toFixed(2));
+      assert.deepEqual([call, put], values);
+      assert.equal(choice, values[0] === values[1] ? 'Equal' : Number(call) > Number(put) ? 'Call' : 'Put');
+    }
+    for (const [months, price] of prices) {
+      const T1 = parseInt(months) / 12;
+      const expected = T1 === 0 ? Math.max(normal('call'), normal('put')) : T1 === 1 ? straddle : ref.chooserByIntegration({ ...p, T1 });
+      assert.equal(price, expected.toFixed(2), months);
+    }
+    const [low, middle, high] = [90, 100, 110].map(S =>
+      ((ref.chooser({ ...p, S: S + 0.01 }) - ref.chooser({ ...p, S: S - 0.01 })) / 0.02).toFixed(2).replace('-', '−'));
+    assert.ok(text(guide).includes(`delta today is ${low} with the stock at 90, ${middle} at 100 and ${high} at 110`));
+  });
+}
+
 for (const [S, alpha, T1, T2, r, vol, q] of [
   [100, 1, 0.5, 1, 0.05, 0.2, 0], [60, 1.1, 0.25, 1, 0.08, 0.3, 0.04], [100, 0.8, 2, 3, 0.02, 0.35, 0.06]
 ]) {
