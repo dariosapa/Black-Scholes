@@ -328,6 +328,142 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Monte Carlo ----------
+
+{
+  const open = ({ type, S, K, T, vol, r, q, simulations, seed }) => {
+    const page = openCalculator('monte-carlo');
+    page.set({
+      'mc-type': type, 'mc-spot': S, 'mc-strike': K, 'mc-time': T, 'mc-vol': vol * 100, 'mc-rate': r * 100, 'mc-div': q * 100,
+      'mc-count': simulations, 'mc-seed': seed
+    });
+    page.run('calculateMonteCarlo');
+    return page;
+  };
+  const example = { type: 'call', S: 100, K: 105, T: 1, vol: 0.2, r: 0.05, q: 0, simulations: 10000, seed: 1 };
+  const { Formulas } = openCalculator('monte-carlo').window;
+
+  // With a correct standard error, four errors are exceeded less than once in 15,000 simulations
+  for (const p of [
+    example, { ...example, type: 'put', K: 90, T: 2, r: -0.01, q: 0.04, vol: 0.35 },
+    { type: 'call', S: 1.1, K: 1.05, T: 0.5, vol: 0.1, r: 0.03, q: 0.01 }, { type: 'put', S: 4000, K: 4200, T: 0.1, vol: 0.18, r: 0.04, q: 0.015 }
+  ]) {
+    test(`Monte Carlo, ${p.type} S=${p.S} K=${p.K}: a million simulations against the reference`, () => {
+      const page = open({ ...p, simulations: 1000000, seed: 11 });
+      const exact = ref.vanilla(p.type, p);
+      const [low, high] = page.document.getElementById('mc-note').textContent.match(/\d+\.\d+/g).map(Number);
+      const error = (high - low) / 3.92;
+      assert.ok(Math.abs(page.read('mc-price') - exact) < 4 * error, `${page.read('mc-price')} and ${exact}`);
+      assert.ok(error < exact * 0.01);
+      assert.ok(Math.abs(page.read('mc-exact') - exact) < 1e-4);
+    });
+  }
+
+  test('Monte Carlo, the 95% range contains the exact price about 95 times out of 100', () => {
+    const exact = ref.vanilla('call', example);
+    let inside = 0;
+    for (let seed = 0; seed < 1000; seed++) {
+      const { price, error } = Formulas.monteCarlo({ ...example, simulations: 2000, seed });
+      if (Math.abs(price - exact) < 1.96 * error) inside++;
+    }
+    assert.ok(inside > 925 && inside < 972, `${inside} out of 1000`);
+  });
+
+  test('Monte Carlo, average, error and history recalculated from the simulated prices', () => {
+    for (const simulations of [100, 250, 12345]) {
+      const { finals, price, error, history, first, paid } = Formulas.monteCarlo({ ...example, simulations, seed: 3 });
+      const values = [...finals].map(s => (s > 105 ? s - 105 : 0) * Math.exp(-0.05));
+      const average = list => list.reduce((a, b) => a + b, 0) / list.length;
+      const errorOf = list => Math.sqrt(list.reduce((sum, v) => sum + (v - average(list)) ** 2, 0) / (list.length - 1) / list.length);
+      assert.equal(values.length, simulations);
+      assert.ok(Math.abs(price - average(values)) < 1e-9 && Math.abs(error - errorOf(values)) < 1e-9);
+      assert.equal(paid, values.filter(Boolean).length);
+      assert.equal(history.length, 100);
+      assert.equal(history.at(-1).count, simulations);
+      for (const { count, price: then, error: size } of history.filter(x => x.count > 1)) {
+        assert.ok(Math.abs(then - average(values.slice(0, count))) < 1e-9 && Math.abs(size - errorOf(values.slice(0, count))) < 1e-9);
+      }
+      first.forEach((x, i) => {
+        assert.ok(Math.abs(x.price - 100 * Math.exp(0.05 - 0.02 + 0.2 * x.z)) < 1e-9);
+        assert.ok(Math.abs(x.value - values[i]) < 1e-9);
+      });
+    }
+  });
+
+  test('Monte Carlo, the random numbers follow the normal distribution', () => {
+    // logarithm of the final price, brought back to the random number it comes from
+    const { finals } = Formulas.monteCarlo({ ...example, simulations: 400000, seed: 21 });
+    const z = [...finals].map(s => (Math.log(s / 100) - 0.03) / 0.2);
+    const moment = k => z.reduce((sum, x) => sum + x ** k, 0) / z.length;
+    for (const [k, expected, limit] of [[1, 0, 0.007], [2, 1, 0.01], [3, 0, 0.025], [4, 3, 0.065]]) {
+      assert.ok(Math.abs(moment(k) - expected) < limit, `moment ${k}: ${moment(k)}`);
+    }
+    for (const x of [-2, -1, 0, 0.5, 1.5, 2.5]) {
+      assert.ok(Math.abs(z.filter(y => y < x).length / z.length - ref.N(x)) < 0.0035, `share below ${x}`);
+    }
+    const together = z.slice(1).reduce((sum, x, i) => sum + x * z[i], 0) / (z.length - 1);
+    assert.ok(Math.abs(together) < 0.007, `correlation ${together}`);
+  });
+
+  test('Monte Carlo, charts', () => {
+    const [estimate, prices] = open({ ...example, simulations: 200000 }).window.eval('payoffs');
+    assert.equal(estimate.grid.values.length, 100);
+    assert.ok(Math.abs(estimate.lines[1].value(2000) - ref.vanilla('call', example)) < 1e-6);
+    assert.ok(estimate.lines[2].value(2000) < estimate.lines[0].value(2000) && estimate.lines[3].value(2000) > estimate.lines[0].value(2000));
+    const [simulated, exact] = prices.lines.map(line => [...prices.grid.values].map(line.value));
+    const width = prices.grid.values[1] - prices.grid.values[0];
+    exact.forEach((share, i) => {
+      const z = s => (s > 0 ? (Math.log(s / 100) - 0.03) / 0.2 : -9);
+      const x = prices.grid.values[i];
+      assert.ok(Math.abs(share - 100 * (ref.N(z(x + width / 2)) - ref.N(z(x - width / 2)))) < 1e-6);
+      assert.ok(Math.abs(simulated[i] - share) < 0.35, `prices around ${x}`);
+    });
+    for (const line of [simulated, exact]) {
+      const total = line.reduce((a, b) => a + b, 0);
+      assert.ok(total > 99.5 && total < 100.0001, total);
+    }
+  });
+
+  test('Monte Carlo, worked example and static values', () => {
+    const page = openCalculator('monte-carlo');
+    const rows = [...page.document.querySelectorAll('.page-text tbody tr')].map(row => [...row.children].map(cell => cell.textContent));
+    assert.equal(rows.length, 5);
+    for (const [count, price, range] of rows) {
+      const result = Formulas.monteCarlo({ ...example, simulations: Number(count.replaceAll(',', '')) });
+      assert.deepEqual([price, range], [result.price.toFixed(4), `± ${(1.96 * result.error).toFixed(4)}`]);
+    }
+    const text = page.document.querySelector('.page-text').textContent;
+    const exact = ref.vanilla('call', example);
+    assert.ok(text.includes(`exact price is ${exact.toFixed(4)}`));
+    assert.ok(text.includes(`only ${(rows[2][1] - exact).toFixed(4)} from the exact price`));
+    assert.equal(page.document.getElementById('mc-price').textContent, rows[2][1]);
+  });
+
+  test('Monte Carlo, same seed same result, new seed new result', () => {
+    const page = open(example);
+    const price = page.read('mc-price');
+    page.run('simulateAgain');
+    assert.equal(page.document.getElementById('mc-seed').value, '2');
+    assert.notEqual(page.read('mc-price'), price);
+    page.set({ 'mc-seed': 1 });
+    page.run('calculateMonteCarlo');
+    assert.equal(page.read('mc-price'), price);
+  });
+
+  test('Monte Carlo, wrong values are explained', () => {
+    const refused = (values, words) => {
+      const page = open({ ...example, ...values });
+      assert.equal(page.document.getElementById('message').hidden, false);
+      assert.match(page.document.getElementById('message').textContent, words);
+      assert.equal(page.document.getElementById('mc-price').textContent, '–');
+    };
+    refused({ S: 0 }, /greater than zero/);
+    for (const simulations of ['', 99, 1000001, 150.5]) refused({ simulations }, /from 100 to 1000000/);
+    for (const seed of ['', -1, 1.5]) refused({ seed }, /whole number/);
+    assert.match(open({ ...example, K: 1000 }).document.getElementById('mc-note').textContent, /did not pay in any simulation/);
+  });
+}
+
 // ---------- Strategies ----------
 
 {

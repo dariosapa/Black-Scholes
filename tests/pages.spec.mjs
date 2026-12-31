@@ -13,6 +13,7 @@ const SIZES = {
 
 // Example inputs, chosen from the label of each field
 const EXAMPLES = [
+  [/simulations/i, 5000], [/seed/i, 7],
   [/^leg 1 market/i, 9.5], [/^leg 1 strike/i, 93], [/^leg 2 market/i, 2], [/^leg 2 strike/i, 110], [/^leg \d quantity/i, 1],
   [/number of steps/i, 10],   [/shares/i, 50], [/contracts/i, 3], [/market price/i, 14], [/trigger/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
   [/notional|principal/i, 1000000], [/volat/i, 20], [/length/i, 5], [/time to maturity|maturity/i, 1],
@@ -122,6 +123,7 @@ const SHARED_LINKS = {
   'futures-options-calculator.html#foSpot=100&foStrike=95&foTime=1&foRate=5&foVol=20&foDiv=1': ['12.6305', '3.9923'],
   'gap-options-calculator.html#gap-S=100&gap-x1=100&gap-x2=90&gap-r=3&gap-q=1&gap-T=1&gap-vol=30': ['12.0123', '10.0518'],
   'index-options-calculator.html#iSpot=4000&iStrike=4100&iTime=0.5&iRate=4&iVol=18&iDiv=1.5': ['179.2671', '227.9695'],
+  'monte-carlo-calculator.html#mc-type=put&mc-spot=100&mc-strike=95&mc-time=0.75&mc-vol=25&mc-rate=5&mc-div=3&mc-count=20000&mc-seed=5': ['5.2711', '5.4004'],
   'option-strategy-calculator.html#st-strategy=custom&st-spot=100&st-time=0.5&st-vol=30&st-rate=3&st-div=1&st-type1=stock&st-side1=1&st-qty1=1&st-strike1=&st-price1=98&st-type2=put&st-side2=1&st-qty2=1&st-strike2=95&st-price2=5.5&st-type3=call&st-side3=-1&st-qty3=1&st-strike3=110&st-price3=4&st-type4=&st-side4=1&st-qty4=1&st-strike4=&st-price4=': ['99.5000', '10.5000', '4.5000'],
   'straddle-calculator.html#straddle-spot=100&straddle-strike=95&straddle-time=1&straddle-rate=5&straddle-vol=20': ['17.0597', '-17.0597'],
   'swap-calculator.html#notional=1000&maturity=3&frequency=2&rows=1:3,2:3.5,3:4': ['3.9336%'],
@@ -333,8 +335,12 @@ for (const file of pages) {
           // "+ 0" turns -0 into 0
           Chart.getChart(canvas).data.datasets.map(line => [line.label, ...line.data.map(point => Number(point.y.toFixed(6)) + 0)])));
         if (drawn.length) {
-          const chartTable = tables.at(-1).slice(1); // without the title
-          const columns = chartTable[0].slice(1).map((label, i) => [label, ...chartTable.slice(1).map(row => Number(row[i + 1]))]);
+          // charts with different horizontal axes have a table each, at the end of the file
+          const columns = [];
+          for (let t = tables.length - 1; columns.length < drawn.flat().length; t--) {
+            const chartTable = tables[t].slice(1); // without the title
+            columns.unshift(...chartTable[0].slice(1).map((label, i) => [label, ...chartTable.slice(1).map(row => Number(row[i + 1]))]));
+          }
           expect(columns, 'charts in the CSV file').toEqual(drawn.flat());
         }
         await checkSizes('with results');

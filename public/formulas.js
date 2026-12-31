@@ -348,6 +348,67 @@ const Formulas = (() => {
     return values[0];
   }
 
+  // ---------- Monte Carlo simulation ----------
+
+  // Standard normal numbers that depend only on the seed: the same seed gives the same simulation in every
+  // browser. Uniform numbers come from the public domain generator mulberry32, and the method of
+  // Box and Muller turns each pair of them into two normal ones.
+  function normalNumbers(seed) {
+    let state = seed >>> 0;
+    const uniform = () => {
+      state = (state + 0x6D2B79F5) >>> 0;
+      let t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return (((t ^ (t >>> 14)) >>> 0) + 0.5) / 4294967296; // never 0 or 1
+    };
+    let spare = null;
+    return () => {
+      if (spare !== null) {
+        const z = spare;
+        spare = null;
+        return z;
+      }
+      const radius = Math.sqrt(-2 * Math.log(uniform()));
+      const angle = 2 * Math.PI * uniform();
+      spare = radius * Math.sin(angle);
+      return radius * Math.cos(angle);
+    };
+  }
+
+  // Price of a European option as the average of its discounted payoff over many random stock prices at expiry.
+  // "error" is the standard error of the average. "history" has the estimate at 100 moments of the
+  // simulation, "finals" every stock price at expiry, "first" the details of the first five.
+  function monteCarlo({ type, S, K, T, r, vol, q = 0, simulations, seed }) {
+    const next = normalNumbers(seed);
+    const sign = type === 'call' ? 1 : -1;
+    const drift = (r - q - vol * vol / 2) * T;
+    const spread = vol * Math.sqrt(T);
+    const discount = Math.exp(-r * T);
+    const finals = new Float64Array(simulations);
+    const first = [];
+    const history = [];
+    let paid = 0;
+    let mean = 0;
+    let squares = 0; // sum of the squared distances from the mean
+    for (let i = 1; i <= simulations; i++) {
+      const z = next();
+      const price = S * Math.exp(drift + spread * z);
+      const payoff = Math.max(sign * (price - K), 0);
+      const value = discount * payoff;
+      const distance = value - mean;
+      mean += distance / i;
+      squares += distance * (value - mean);
+      finals[i - 1] = price;
+      if (payoff > 0) paid++;
+      if (i <= 5) first.push({ z, price, payoff, value });
+      if (i === Math.round((history.length + 1) * simulations / 100)) {
+        history.push({ count: i, price: mean, error: Math.sqrt(squares / (i - 1) / i) || 0 });
+      }
+    }
+    return { price: mean, error: Math.sqrt(squares / (simulations - 1) / simulations), discount, paid, first, history, finals };
+  }
+
   // ---------- Strategies with several options ----------
 
   // Options with the same expiry, and shares. Each leg has type (call, put or stock), quantity
@@ -643,7 +704,7 @@ const Formulas = (() => {
 
   return {
     normalCDF, normalPDF, blackScholes, secondOrderGreeks, impliedVolatility, futuresPrice, black76, discreteDividends, straddle, binary, gap,
-    strategy, fewestSteps, binomialTree, binomialPrice, chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
+    monteCarlo, strategy, fewestSteps, binomialTree, binomialPrice, chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
     interpolateRate, swapRate, swaption, cdsSpread
   };
 })();

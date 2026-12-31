@@ -1,0 +1,259 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'monte-carlo',
+  title: 'Monte Carlo Option Calculator vs Black-Scholes',
+  description:
+    'Price a call or put with up to a million random simulations and compare it with Black-Scholes. See the error shrink as the simulations grow. Free.',
+  heading: 'Monte Carlo Option Calculator',
+  related: { href: '/theory.html', text: 'Read the guide: vanilla options' },
+  about:
+    'Prices European calls and puts with a Monte Carlo simulation and compares the result with the Black-Scholes formula: standard error, 95% range, convergence chart and distribution of the stock price at expiry.',
+  questions: [
+    {
+      question: 'Why use Monte Carlo if Black-Scholes is exact?',
+      answer: 'For a plain European option there is no need. Simulation is useful for options without a formula, for example when the payoff depends on the average price or on several stocks. Testing it where the exact price is known shows that the method works and how large its error is.'
+    },
+    {
+      question: 'How many simulations are enough?',
+      answer: 'It depends on the error you accept. The error falls with the square root of the number of simulations: to halve it you need four times as many, and for one more correct decimal a hundred times as many.'
+    },
+    {
+      question: 'What is the 95% range?',
+      answer: 'It goes from 1.96 standard errors below the estimate to 1.96 above it. If you repeat the simulation many times with different random numbers, about 95 ranges out of 100 contain the exact price. The other 5 miss it, and this is normal.'
+    },
+    {
+      question: 'What is the random seed?',
+      answer: 'The number that starts the sequence of random numbers. The same seed gives the same result every time, so a calculation can be repeated and shared. A different seed gives a new simulation.'
+    },
+    {
+      question: 'Does the simulation use the expected return of the stock?',
+      answer: 'No. The simulated stock grows on average at the risk-free rate minus the dividend yield, as in Black-Scholes. The price of an option does not depend on your forecast for the stock.'
+    }
+  ]
+};
+const fields = [
+  { id: 'mc-type', label: 'Option Type', options: [['call', 'Call'], ['put', 'Put']] as [string, string][] },
+  { id: 'mc-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'mc-strike', label: 'Strike Price', step: '0.0001', value: '105' },
+  { id: 'mc-time', label: 'Maturity (years)', step: '0.0001', value: '1' },
+  { id: 'mc-vol', label: 'Volatility (%)', value: '20' },
+  { id: 'mc-rate', label: 'Risk-Free Rate (%)', signed: true, value: '5' },
+  { id: 'mc-div', label: 'Dividend Yield (%)', signed: true, value: '0' },
+  { id: 'mc-count', label: 'Number of Simulations', step: '1', value: '10000' },
+  { id: 'mc-seed', label: 'Random Seed', step: '1', value: '1' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateMonteCarlo()">Calculate Price</button>
+  <button class="calculate-btn secondary" onclick="simulateAgain()">Repeat with New Random Numbers</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'mc-price', title: 'Monte Carlo Price', value: '8.0305' }, { id: 'mc-exact', title: 'Black-Scholes Price', value: '8.0214' }]}
+    sections={[{ id: 'mcGraph', name: 'Graphs', open: true }, { id: 'mcCalculations', name: 'Calculations' }]}
+    note={{ id: 'mc-note', text: '95% range: 7.7733 to 8.2877. It contains the exact price.' }}
+  />
+  <PayoffCharts
+    id="mcGraph"
+    count={2}
+    open
+    note="First chart: the estimate after each part of the simulation, with its 95% range. Second chart: how often the simulated stock ends in each interval of prices. The dashed line marks the strike."
+  />
+  <Calculations id="mcCalculations" content="mcCalculationsContent" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How the simulation works</h2>
+      <p>Black-Scholes says how the stock price is distributed at expiry. The formula turns that distribution into a price with calculus. Monte Carlo does the same by trial: it draws many random futures and takes the average.</p>
+      <ol>
+        <li><strong>Draw a random number Z</strong> from the normal distribution.</li>
+        <li><strong>Turn it into a stock price at expiry,</strong> with the formula below.</li>
+        <li><strong>Calculate the payoff</strong> of the option at that price, and discount it to today.</li>
+        <li><strong>Repeat</strong> thousands of times. The average of the discounted payoffs is the price.</li>
+      </ol>
+      <p class="formula">S<sub>T</sub> = S × e<sup>(r − q − ½σ²)T + σ√T × Z</sup></p>
+      <p>S is the spot price, r the risk-free rate, q the dividend yield, σ the volatility and T the maturity in years.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: how fast the error shrinks</h2>
+      <p>The calculator opens with a call on a stock at 100, with strike 105, one year to expiry, a rate of 5% and a volatility of 20%. The exact price is 8.0214. These are the results with seed 1:</p>
+      <table class="iv-table">
+        <thead>
+          <tr><th scope="col">Simulations</th><th scope="col">Price</th><th scope="col">95% range</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>100</td><td>9.1943</td><td>± 2.3446</td></tr>
+          <tr><td>1,000</td><td>8.4826</td><td>± 0.8262</td></tr>
+          <tr><td>10,000</td><td>8.0305</td><td>± 0.2572</td></tr>
+          <tr><td>100,000</td><td>8.0219</td><td>± 0.0813</td></tr>
+          <tr><td>1,000,000</td><td>8.0191</td><td>± 0.0258</td></tr>
+        </tbody>
+      </table>
+      <p>From 10,000 to 1,000,000 simulations the work is a hundred times larger and the range ten times smaller. With 10,000 simulations the estimate is only 0.0091 from the exact price: this is luck, because the range says that errors up to 0.26 are normal. Repeat with new random numbers to see it.</p>
+    </section>
+
+    <section class="text">
+      <h2>How to read the charts</h2>
+      <ul>
+        <li><strong>Estimate by number of simulations:</strong> at the beginning the line moves a lot, then it settles around the Black-Scholes price. The two grey lines are the 95% range, which closes slowly.</li>
+        <li><strong>Stock price at expiry:</strong> the simulated prices against the distribution assumed by Black-Scholes. With few simulations the line is jagged, with many the two lines overlap. The distribution is not symmetrical: a stock can double, but cannot fall below zero.</li>
+      </ul>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>European options.</strong> Only the price at expiry is simulated. For early exercise, see the <a href="/binomial-tree-calculator.html">binomial tree calculator</a>.</li>
+        <li><strong>The same assumptions as Black-Scholes.</strong> Volatility and interest rate are constant, and the price has no sudden jumps. The simulation does not make the model more realistic.</li>
+        <li><strong>Options far out of the money.</strong> Few simulations end with a payoff, so the estimate is less reliable. Increase the simulations.</li>
+        <li><strong>Plain simulation.</strong> Professional software uses techniques that reach the same precision with fewer simulations. Here the method is the simplest one, to show how it works.</li>
+      </ul>
+      <p>For the exact price and the Greeks, use the <a href="/theory-calculator.html">vanilla options calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
+
+  <script is:inline>
+    // Charts of the last simulation
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'mcGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateMonteCarlo() {
+      try {
+        document.getElementById('message').hidden = true;
+        const type = document.getElementById('mc-type').value;
+        const S = number('mc-spot');
+        const K = number('mc-strike');
+        const T = number('mc-time');
+        const vol = number('mc-vol') / 100;
+        const r = (number('mc-rate') || 0) / 100;
+        const q = (number('mc-div') || 0) / 100;
+        const simulations = Number(document.getElementById('mc-count').value);
+        const seed = Number(document.getElementById('mc-seed').value || 'x');
+        if (![S, K, T, vol].every(x => x > 0)) {
+          throw new Error('Please enter spot price, strike, maturity and volatility greater than zero.');
+        }
+        if (!Number.isInteger(simulations) || simulations < 100 || simulations > 1000000) {
+          throw new Error('Please enter a whole number of simulations, from 100 to 1000000.');
+        }
+        if (!Number.isInteger(seed) || seed < 0 || seed > 4294967295) {
+          throw new Error('Please enter a random seed that is a whole number, zero or more.');
+        }
+
+        const inputs = { S, K, T, r, vol, q };
+        const exact = Formulas.blackScholes(inputs)[type].price;
+        const result = Formulas.monteCarlo({ ...inputs, type, simulations, seed });
+        if (![exact, result.price, result.error].every(Number.isFinite)) {
+          throw new Error('These inputs are outside the range the model can handle. Please check them.');
+        }
+
+        const long = S < 10 ? 6 : 4;
+        const n = x => x.toFixed(long);
+        const count = x => x.toLocaleString('en-US');
+        const { price, error, paid } = result;
+        const low = Math.max(price - 1.96 * error, 0);
+        const high = price + 1.96 * error;
+        const contains = exact >= low && exact <= high;
+        setText('mc-price', n(price));
+        setText('mc-exact', n(exact));
+        setText('mc-note', paid === 0
+          ? 'The option did not pay in any simulation. Increase the simulations to have an estimate.'
+          : `95% range: ${n(low)} to ${n(high)}. It ${contains ? 'contains' : 'does not contain'} the exact price${contains ? '' : ': this happens about 5 times out of 100'}.`);
+
+        const rows = result.first.map((x, i) => `<tr><td>${i + 1}</td><td>${x.z.toFixed(4)}</td><td>${n(x.price)}</td><td>${n(x.payoff)}</td><td>${n(x.value)}</td></tr>`);
+        const drift = (r - q - vol * vol / 2) * T;
+        const spread = vol * Math.sqrt(T);
+        setHTML('mcCalculationsContent', `
+          <h4>Step 1: Stock price at expiry</h4>
+          <p><strong>S<sub>T</sub></strong> = S × e<sup>(r − q − ½σ²)T + σ√T × Z</sup></p>
+          <p>(r − q − ½σ²)T = ${drift.toFixed(4)}, σ√T = ${spread.toFixed(4)}</p>
+          <h4>Step 2: The first five simulations</h4>
+          <p>Payoff = ${type === 'call' ? 'max(S<sub>T</sub> − K, 0)' : 'max(K − S<sub>T</sub>, 0)'}. Value = payoff × e<sup>−rT</sup> = payoff × ${result.discount.toFixed(4)}.</p>
+          <table class="auto-table"><thead><tr><th>No.</th><th>Z</th><th>Stock</th><th>Payoff</th><th>Value</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+          <h4>Step 3: Average</h4>
+          <p><strong>Price</strong> = average of the ${count(simulations)} values = ${n(price)}</p>
+          <p>The option paid in ${count(paid)} simulations, ${(100 * paid / simulations).toFixed(2)}% of the total.</p>
+          <h4>Step 4: Error</h4>
+          <p><strong>Standard error</strong> = standard deviation of the values ÷ √${count(simulations)} = ${n(error * Math.sqrt(simulations))} ÷ ${Math.sqrt(simulations).toFixed(2)} = ${n(error)}</p>
+          <p><strong>95% range</strong> = price ± 1.96 × ${n(error)} = ${n(low)} to ${n(high)}</p>
+          <h4>Step 5: Comparison</h4>
+          <p><strong>Difference from Black-Scholes</strong> = ${n(price)} − ${n(exact)} = ${n(price - exact)}</p>
+        `);
+
+        // Chart 1: the estimate at 100 moments of the simulation
+        const moments = new Map(result.history.map(x => [x.count, x]));
+        const at = (x, distance) => Math.max(moments.get(x).price + distance * moments.get(x).error, 0);
+        const grey = '#94A3B8';
+        // Chart 2: share of the simulations in intervals of equal width, which cover almost every price
+        const quantile = z => S * Math.exp(drift + spread * z);
+        const tick = niceStep((quantile(3) - quantile(-3)) / 6);
+        const width = tick / 10;
+        const start = Math.floor(quantile(-3) / tick) * tick;
+        const bins = 10 * Math.ceil((quantile(3) - start) / tick);
+        const shares = new Array(bins).fill(0);
+        result.finals.forEach(x => {
+          const bin = Math.floor((x - start) / width);
+          if (bin >= 0 && bin < bins) shares[bin] += 100 / simulations;
+        });
+        const below = x => (x > 0 ? Formulas.normalCDF((Math.log(x / S) - drift) / spread) : 0);
+        const centers = shares.map((_, i) => Number((start + (i + 0.5) * width).toPrecision(10)));
+        const bin = x => Math.round((x - start) / width - 0.5);
+        const digits = S < 10 ? 4 : 2;
+        payoffs = [{
+          title: 'Estimate by Number of Simulations',
+          summary: `Monte Carlo ${n(price)} · Black-Scholes ${n(exact)}`,
+          xTitle: 'Simulations',
+          yTitle: 'Option Price',
+          pointTitle: x => `${count(x)} simulations`,
+          digits: long,
+          grid: { values: [...moments.keys()], tickStep: niceStep(simulations / 5), axis: { type: 'linear', min: 0, max: simulations } },
+          lines: [
+            { label: 'Monte Carlo', value: x => at(x, 0) }, { label: 'Black-Scholes', value: () => exact },
+            { label: 'Range, low', value: x => at(x, -1.96), color: grey }, { label: 'Range, high', value: x => at(x, 1.96), color: grey }
+          ]
+        }, {
+          title: 'Stock Price at Expiry',
+          summary: `The option paid in ${(100 * paid / simulations).toFixed(2)}% of the simulations`,
+          xTitle: 'Stock Price',
+          yTitle: '% of Simulations',
+          pointTitle: x => `Stock price: ${(x - width / 2).toFixed(digits)} to ${(x + width / 2).toFixed(digits)}`,
+          digits: 2,
+          grid: { values: centers, tickStep: tick, axis: { type: 'linear', min: start, max: start + bins * width } },
+          mark: K,
+          lines: [
+            { label: 'Simulated', value: x => shares[bin(x)] },
+            { label: 'Black-Scholes', value: x => 100 * (below(start + (bin(x) + 1) * width) - below(start + bin(x) * width)) }
+          ]
+        }];
+      } catch (error) {
+        payoffs = null;
+        document.querySelectorAll('#monte-carlo-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('mc-note', '');
+        setHTML('mcCalculationsContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
+      }
+      if (document.getElementById('mcGraph').style.display !== 'none') renderSection('mcGraph');
+    }
+
+    // The next seed gives a new simulation, which the link can still repeat
+    function simulateAgain() {
+      const seed = document.getElementById('mc-seed');
+      const next = Math.floor(Number(seed.value)) + 1;
+      seed.value = String(next > 0 && next <= 4294967295 ? next : 1);
+      calculateMonteCarlo();
+    }
+
+    // The page opens with an example
+    document.addEventListener('DOMContentLoaded', calculateMonteCarlo);
+  </script>
+</CalculatorPage>

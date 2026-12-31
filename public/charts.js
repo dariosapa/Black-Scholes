@@ -48,10 +48,12 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
       ctx.strokeStyle = TEXT;
       ctx.lineWidth = 1.5;
       if (zero >= area.top && zero <= area.bottom) line(area.left, zero, area.right, zero);
-      ctx.strokeStyle = '#64748B';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([5, 4]);
-      line(mark, area.top, mark, area.bottom);
+      if (options.mark !== undefined) {
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 4]);
+        line(mark, area.top, mark, area.bottom);
+      }
       ctx.restore();
     }
   };
@@ -101,7 +103,7 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
 
   // Lines of a chart: the given ones, or the long and short position on the same payoff
   function linesOf({ lines, name, payoff, sides = ['Long', 'Short'] }) {
-    if (lines) return lines.map((line, i) => ({ ...line, color: Object.values(COLORS)[i] }));
+    if (lines) return lines.map((line, i) => ({ color: Object.values(COLORS)[i], ...line }));
     return sides.map(side => ({
       label: `${side} ${name}`,
       color: COLORS[side],
@@ -120,9 +122,10 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
   };
 
   // Draws the charts of a section, or a short message when there is no price yet (charts = null).
-  // Each chart has: title, summary, grid (from payoffGrid), mark (price of the dashed line) and
+  // Each chart has: title, summary, grid (from payoffGrid), mark (price of the dashed line, if any) and
   // - name of the position and payoff (profit of the long position at a price), with sides to draw
-  //   only the long or the short one; or lines, a list of { label, value (function of the price) };
+  //   only the long or the short one; or lines, a list of { label, value (function of the price) },
+  //   with a color from the third line on;
   // - xTitle, yTitle and pointTitle (text of a point) when they differ from a profit at expiry;
   // - digits, the decimals of the values, for small prices such as exchange rates.
   window.showPayoffCharts = function (sectionId, charts) {
