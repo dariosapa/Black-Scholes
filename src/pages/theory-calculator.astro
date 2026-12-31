@@ -8,51 +8,111 @@ import Results from '../components/Results.astro';
 
 const page = {
   slug: 'theory',
-  title: 'Vanilla Options Calculator – Black-Scholes Price & Greeks',
+  title: 'Vanilla Options Calculator – Greeks, Steps & Payoff Charts',
   description:
-    'Price European calls and puts with Black-Scholes and a dividend yield. See delta, gamma, vega, theta and rho, every step and the payoff charts. Free.',
+    'Calculate delta, gamma, vega, theta and rho of European calls and puts, with every step and the payoff charts. Learn to read the Greeks with an example.',
   heading: 'Vanilla Options Calculator',
   guide: 'vanilla options',
   about:
-    'Calculate call and put option prices using the Black-Scholes model. Includes option Greeks and payoff visualization for European vanilla options.',
+    'Computes the price and the Greeks of European call and put options with the Black-Scholes model, with every step and the payoff charts.',
   questions: [
     {
-      question: 'What are vanilla options?',
-      answer: 'Vanilla options are standard European call and put options with a fixed strike and expiry, priced here with the Black-Scholes model.'
+      question: 'What is a vanilla option?',
+      answer: 'A standard call or put with a fixed strike and a fixed expiry, without special conditions. This calculator prices European ones, which can be exercised only at expiry.'
     },
     {
-      question: 'Which inputs do I need for Black-Scholes?',
-      answer: 'Spot price, strike, time to maturity, volatility, risk-free rate and (optionally) dividend yield.'
+      question: 'Is delta the probability that the option ends in the money?',
+      answer: 'It is close to it, but not the same. For a call without dividends delta is N(d1), while the risk-neutral probability of ending in the money is N(d2), which is always lower.'
     },
     {
-      question: 'Does this calculator provide Greeks?',
-      answer: 'Yes. It computes Delta, Gamma, Vega, Theta and Rho for both calls and puts.'
+      question: 'Why do the call and the put have the same gamma and vega?',
+      answer: 'Because of put-call parity. With the same strike and expiry, call minus put is worth the stock minus the discounted strike, adjusted for dividends. That difference has no gamma and does not depend on volatility, so the two options must have the same values.'
+    },
+    {
+      question: 'Can theta be positive?',
+      answer: 'Yes, for some European options. A put deep in the money gains value as time passes, because the strike is closer to being received. The same can happen to a call deep in the money on a stock with a high dividend yield.'
+    },
+    {
+      question: 'How do I get the Greeks of a position?',
+      answer: 'Multiply each Greek by the number of contracts and by the shares in each contract, often 100. For options sold, change the sign. Then add up the results for all the options on the same stock.'
+    },
+    {
+      question: 'How do I hedge the delta?',
+      answer: 'Trade the opposite amount of stock. If you hold calls with a total delta of 44, sell 44 shares. The hedge holds only for small moves: gamma tells you how fast delta changes and how often you need to adjust it.'
     }
   ]
 };
 const fields = [
-  { id: 'spot', label: 'Spot Price', step: '0.0001' },
-  { id: 'strike', label: 'Strike Price', step: '0.0001' },
-  { id: 'time', label: 'Maturity (years)' },
-  { id: 'rate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'vol', label: 'Volatility (%)' },
-  { id: 'div', label: 'Dividend Yield (%)', signed: true }
+  { id: 'spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'strike', label: 'Strike Price', step: '0.0001', value: '105' },
+  { id: 'time', label: 'Maturity (years)', value: '0.5' },
+  { id: 'rate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'vol', label: 'Volatility (%)', value: '25' },
+  { id: 'div', label: 'Dividend Yield (%)', signed: true, value: '2' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculatePrices()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'callPrice', title: 'Call Option' }, { id: 'putPrice', title: 'Put Option' }]}
-    sections={[{ id: 'vanillaCalculations', name: 'Calculations' }, { id: 'vanillaGreeks', name: 'Greeks' }, { id: 'vanillaGraph', name: 'Graph' }]}
+    cards={[{ id: 'callPrice', title: 'Call Option', value: '5.3231' }, { id: 'putPrice', title: 'Put Option', value: '9.2390' }]}
+    sections={[{ id: 'vanillaCalculations', name: 'Calculations' }, { id: 'vanillaGreeks', name: 'Greeks', open: true }, { id: 'vanillaGraph', name: 'Graph' }]}
   />
   <Calculations id="vanillaCalculations" content="calculationsContent" />
   <Greeks
     id="vanillaGreeks"
     content="greeksCalculationsContent"
-    columns={[{ title: 'Call Greeks', prefix: 'call' }, { title: 'Put Greeks', prefix: 'put' }]}
+    open
+    columns={[
+      { title: 'Call Greeks', prefix: 'call', values: ['0.4434', '0.0222', '0.2769', '-7.5964', '0.1951'] },
+      { title: 'Put Greeks', prefix: 'put', values: ['-0.5466', '0.0222', '0.2769', '-5.4597', '-0.3195'] }
+    ]}
   />
   <PayoffCharts id="vanillaGraph" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How to read the Greeks</h2>
+      <p>The price tells you what an option is worth now. The Greeks tell you how that price changes when one input moves and the others stay still. The last two columns show the sign for someone who has bought the option:</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Greek</th><th scope="col">Change in the price when…</th><th scope="col">Call</th><th scope="col">Put</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Delta</th><td>the stock rises by 1</td><td>+</td><td>−</td></tr>
+          <tr><th scope="row">Gamma</th><td>the stock moves by 1: here it is delta that changes</td><td>+</td><td>+</td></tr>
+          <tr><th scope="row">Vega</th><td>volatility rises by 1 percentage point</td><td>+</td><td>+</td></tr>
+          <tr><th scope="row">Theta</th><td>time passes. The value is per year: divide it by 365 for one day</td><td>usually −</td><td>usually −</td></tr>
+          <tr><th scope="row">Rho</th><td>the interest rate rises by 1 percentage point</td><td>+</td><td>−</td></tr>
+        </tbody>
+      </table>
+      <p>Gamma and vega are largest when the stock price is near the strike. As expiry approaches, gamma near the strike grows, while vega shrinks.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: estimate a price change</h2>
+      <p>The calculator opens with a stock at 100, strike 105, six months to expiry, a rate of 4%, a volatility of 25% and a dividend yield of 2%. The call is worth 5.3231. Starting from there, the Greeks give a quick estimate of the new price, which we compare with a full calculation.</p>
+      <ol>
+        <li><strong>The stock rises to 102.</strong> Delta adds 2 × 0.4434 = 0.8868. Gamma adds 0.5 × 0.0222 × 2² = 0.0444. The estimate is 6.2543, and the full calculation gives 6.2541.</li>
+        <li><strong>The stock jumps to 110.</strong> Delta alone gives 5.3231 + 10 × 0.4434 = 9.76. With gamma, 0.5 × 0.0222 × 10² = 1.11 more, the estimate is 10.87. The full calculation gives 10.83: without gamma the error would be more than 1.</li>
+        <li><strong>Volatility rises to 27%.</strong> Vega adds 2 × 0.2769 = 0.5538, so the estimate is 5.8769. The full calculation gives 5.8777.</li>
+        <li><strong>Thirty days pass.</strong> Theta takes away 7.5964 × 30 / 365 = 0.6244, so the estimate is 4.70. The full calculation gives 4.67.</li>
+      </ol>
+      <p>You can check each result: change that input in the calculator and leave the others as they are. For the last one, enter a maturity of 0.4178.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits</h2>
+      <ul>
+        <li><strong>The Greeks are local.</strong> They work well for small moves. After a large one, calculate the price again.</li>
+        <li><strong>One input at a time.</strong> In the market, inputs move together: when a stock falls, its volatility often rises.</li>
+        <li><strong>European options only.</strong> For options that can be exercised earlier, use the <a href="/american-calculator.html">American options calculator</a>.</li>
+        <li><strong>One volatility for every strike.</strong> The market uses different values, so the Greeks of other models can differ from these.</li>
+      </ul>
+      <p>For the formula and the assumptions of the model, see the <a href="/">Black-Scholes calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -64,6 +124,7 @@ const fields = [
 
     function calculatePrices() {
       try {
+        document.getElementById('message').hidden = true;
         // 1. Read inputs and validate
         const S     = number('spot');
         const K     = number('strike');
@@ -73,7 +134,7 @@ const fields = [
         const q     = (number('div') || 0) / 100;
 
         if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
-          throw new Error("Please enter all values (S, K, T, σ) greater than zero.");
+          throw new Error('Please enter a spot price, strike, maturity and volatility greater than zero.');
         }
 
         // 2. Prices and Greeks
@@ -136,8 +197,17 @@ const fields = [
 
         payoffs = callAndPutPayoffs({ center: S, strike: K, call: callPrice, put: putPrice });
       } catch (e) {
-        alert("Error: " + e.message);
+        payoffs = null;
+        document.querySelectorAll('#theory-calculator .price').forEach(el => { el.textContent = '–'; });
+        for (const id of ['calculationsContent', 'greeksCalculationsContent']) {
+          setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
+        }
+        setText('message', e.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps too
+    document.addEventListener('DOMContentLoaded', calculatePrices);
   </script>
 </CalculatorPage>
