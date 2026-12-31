@@ -19,7 +19,7 @@ const { id } = Astro.props;
     <button class="remove-dividend" aria-label="Remove dividend" onclick="this.parentElement.remove()">×</button>
   </div>
 </template>
-<button class="calculate-btn secondary" onclick="addDividendRow()">Add Dividend</button>
+<button class="calculate-btn secondary" data-share-add onclick="addDividendRow()">Add Dividend</button>
 <script is:inline define:vars={{ id }}>
   window.addDividendRow = () => {
     document.getElementById(id).append(document.getElementById('dividendRow').content.cloneNode(true));

@@ -55,14 +55,14 @@ const fields = [
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <div class="toggle-buttons-2 curve-choice">
-    <button class="toggle-btn active" aria-pressed="true" onclick="toggleYieldCurve('flat', this)">Flat Yield Curve</button>
-    <button class="toggle-btn" aria-pressed="false" onclick="toggleYieldCurve('custom', this)">Custom Yield Curve</button>
+    <button class="toggle-btn active" aria-pressed="true" data-share-mode="0" onclick="toggleYieldCurve('flat', this)">Flat Yield Curve</button>
+    <button class="toggle-btn" aria-pressed="false" data-share-mode="1" onclick="toggleYieldCurve('custom', this)">Custom Yield Curve</button>
   </div>
   <div id="flat-yield-curve" class="input-group curve">
     <label for="swaption-rate">Yield Curve Rate (%)</label>
     <input type="number" id="swaption-rate" step="0.0001" value="4" autocomplete="off" />
   </div>
-  <div id="custom-yield-curve" style="display:none">
+  <div id="custom-yield-curve" data-share-panel style="display:none">
     <h3 class="subheading">Interest Rates</h3>
     <RateRows id="customRatesContainer" button="Add Interest Rate" />
   </div>
