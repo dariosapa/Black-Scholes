@@ -1,5 +1,5 @@
 // Opens every page at every screen size, fills in the calculators and checks the layout.
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
@@ -87,6 +87,20 @@ function findProblems({ touch }) {
   return problems;
 }
 
+// Clicks on the button and reads the file: a list of tables, each one a list of rows
+async function downloadCSV(page, separator = ',') {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('.csv-btn').click()]);
+  const text = readFileSync(await download.path(), 'utf8');
+  expect(text.charCodeAt(0), 'mark for UTF-8').toBe(0xFEFF);
+  const field = new RegExp(`("(?:[^"]|"")*"|[^${separator}]*)(${separator}|$)`, 'g');
+  const row = line => [...line.matchAll(field)].filter(m => m[0] || m.index < line.length)
+    .map(m => m[1].replace(/^"|"$/g, '').replaceAll('""', '"'));
+  return {
+    name: download.suggestedFilename(),
+    tables: text.slice(1).trim().split('\r\n\r\n').map(table => table.split('\r\n').map(row))
+  };
+}
+
 // Links as visitors may have saved them. If one of these fails, links already shared have stopped working.
 const SHARED_LINKS = {
   '#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11.6721', '5.4004'],
@@ -132,6 +146,46 @@ test('A link with values that are not numbers changes nothing', async ({ page })
   await page.evaluate(() => { location.hash = 'aSpot=110&rows=2:0.5'; });
   await expect(page.locator('#aSpot')).toHaveValue('110');
   await expect(page.locator('.dividend-row input').first()).toHaveValue('2');
+});
+
+test('CSV file for a language with the decimal comma', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'it-IT' });
+  await stayLocal(context, []);
+  const page = await context.newPage();
+  await page.goto('/american-calculator.html#aSpot=100.5&aStrike=95&aTime=1&aRate=5&aVol=20&rows=2:0.25');
+  await page.locator('#decline-all').click();
+  const { tables: [, inputs, results] } = await downloadCSV(page, ';');
+  expect(inputs[1]).toEqual(['Spot Price', '100,5']);
+  expect(inputs.at(-1)).toEqual(['Years to Dividend 1', '0,25']);
+  const [call] = await page.locator('.results .price').allTextContents();
+  expect(results[1]).toEqual(['American Call', call.replace('.', ',')]);
+  await context.close();
+});
+
+test('No CSV file when the values are wrong or missing', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  const unwanted = [];
+  page.on('dialog', dialog => { unwanted.push(dialog.message()); dialog.dismiss(); });
+  page.on('download', download => unwanted.push(download.suggestedFilename()));
+  for (const file of pages.filter(name => name.endsWith('-calculator.html') || name === 'index.html')) {
+    await page.goto(`/${file}`);
+    if (await page.locator('#decline-all').isVisible()) await page.locator('#decline-all').click();
+    for (const field of await page.locator('.calculator input[type=number]:visible').all()) await field.fill('');
+    await page.locator('.csv-btn').click();
+    await expect(page.locator('.share-status'), file).toHaveText(/^No file saved\. \S/);
+  }
+  expect(unwanted).toEqual([]);
+});
+
+test('The CSV file follows the values on the page, not the last calculation', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.goto('/theory-calculator.html');
+  await page.locator('#decline-all').click();
+  await page.locator('#spot').fill('110');
+  const { tables: [, inputs, results] } = await downloadCSV(page);
+  expect(inputs[1]).toEqual(['Spot Price', '110']);
+  expect(results[1]).toEqual(['Call Option', await page.locator('#callPrice').textContent()]);
+  expect(results[1][1]).not.toBe('5.3231');
 });
 
 for (const file of pages) {
@@ -219,6 +273,25 @@ for (const file of pages) {
           .evaluateAll(all => all.map(input => input.value));
         expect(await inputs(copy), 'values of the shared link').toEqual(await inputs(page));
         await copy.close();
+
+        // the CSV file holds the values, the results and the points of the charts
+        const { name, tables } = await downloadCSV(page);
+        expect(name).toBe(file === 'index.html' ? 'black-scholes-calculator.csv' : file.replace('.html', '.csv'));
+        expect(tables[0][1]).toEqual(['Link', page.url()]);
+        const [, inputTable, resultTable] = tables;
+        const written = await page.locator('.calculator input:not(.share-address):visible, .calculator select:visible')
+          .evaluateAll(all => all.map(field => (field.options ? field.selectedOptions[0].textContent : field.value)));
+        expect(inputTable.slice(1).map(row => row[1]), 'values in the CSV file').toEqual(written);
+        expect(resultTable.slice(1, results.length + 1).map(row => row[1]), 'results in the CSV file')
+          .toEqual(results.map(text => text.trim().replace(/%| x/, '')));
+        const drawn = await page.evaluate(() => [...document.querySelectorAll('main canvas')].map(canvas =>
+          // "+ 0" turns -0 into 0
+          Chart.getChart(canvas).data.datasets.map(line => [line.label, ...line.data.map(point => Number(point.y.toFixed(6)) + 0)])));
+        if (drawn.length) {
+          const chartTable = tables.at(-1).slice(1); // without the title
+          const columns = chartTable[0].slice(1).map((label, i) => [label, ...chartTable.slice(1).map(row => Number(row[i + 1]))]);
+          expect(columns, 'charts in the CSV file').toEqual(drawn.flat());
+        }
         await checkSizes('with results');
       }
 
