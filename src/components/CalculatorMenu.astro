@@ -1,12 +1,16 @@
 ---
 // Menu that opens another calculator, or another guide on the pages of the guides.
+import { productGroups } from '../data/products';
+
 interface Props {
   current: string;
   guides?: boolean;
 }
 const { current, guides = false } = Astro.props;
+const withoutGuide = productGroups.flatMap(group => group.products).filter(p => p.guide === false).map(p => p.slug);
 const options = [
   ['theory', 'Vanilla Options'],
+  ['implied-volatility', 'Implied Volatility'],
   ['futures', 'Futures & Forwards'],
   ['futures-options', 'Options on Futures/Forwards'],
   ['discrete-div', 'Options with Discrete Dividends'],
@@ -21,7 +25,7 @@ const options = [
   ['chooser-options', 'Chooser Options'],
   ['straddle', 'Straddle Strategy'],
   ['forward-start-options', 'Forward Start Options']
-];
+].filter(([slug]) => !guides || !withoutGuide.includes(slug));
 ---
 <div class="calculator-selector">
   <select id="derivativeType" aria-label={guides ? 'Choose a guide' : 'Choose a calculator'}>

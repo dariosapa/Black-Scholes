@@ -1,0 +1,222 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'implied-volatility',
+  title: 'Implied Volatility Calculator – From Option Price to IV',
+  description:
+    'Enter the market price of a European call or put and find its implied volatility, with the expected move of the stock, every step and a chart. Free.',
+  heading: 'Implied Volatility Calculator',
+  related: { href: '/theory.html', text: 'Read the guide: vanilla options' },
+  about:
+    'Finds the volatility that makes the Black-Scholes price of a European call or put equal to its market price, with the expected move until expiry, every step and a chart.',
+  questions: [
+    {
+      question: 'Which option price should I enter?',
+      answer: 'The middle between the bid and the ask price, at a time when the market is open. The last traded price can be hours old, while the stock price has moved in the meantime, and the result would be wrong.'
+    },
+    {
+      question: 'Why does the calculator say that the price is too low?',
+      answer: 'Because no volatility can give that price. With the values of the example but a strike of 60, a European call is worth at least 40.35, even if the stock never moves. A lower quote is usually old, or the interest rate and the dividend are not right.'
+    },
+    {
+      question: 'Is a high implied volatility good or bad?',
+      answer: 'Neither. It means that options are expensive because the market expects large moves, for example before earnings. It helps those who sell options and costs those who buy them, but it does not say in which direction the stock will go.'
+    },
+    {
+      question: 'Do the call and the put have the same implied volatility?',
+      answer: 'With the same strike and expiry they should, because of put-call parity. If the results are far apart, check the dividend yield and the interest rate, or use options that trade more often.'
+    },
+    {
+      question: 'What is the difference between implied and historical volatility?',
+      answer: 'Historical volatility measures how much the stock moved in the past. Implied volatility comes from the price of the option, so it shows what the market expects until expiry.'
+    },
+    {
+      question: 'Can I use it for American options?',
+      answer: 'It is a good approximation for calls on stocks without dividends, where early exercise has no value. For puts, and for calls just before a dividend, the result is a little too high, because part of the price pays for the right to exercise early.'
+    }
+  ]
+};
+const fields = [
+  { id: 'iv-type', label: 'Option Type', options: [['call', 'Call'], ['put', 'Put']] as [string, string][] },
+  { id: 'iv-price', label: 'Market Price of the Option', step: '0.0001', value: '3' },
+  { id: 'iv-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'iv-strike', label: 'Strike Price', step: '0.0001', value: '105' },
+  { id: 'iv-time', label: 'Maturity (years)', step: '0.0001', value: '0.25' },
+  { id: 'iv-rate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'iv-div', label: 'Dividend Yield (%)', signed: true, value: '1' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateImpliedVolatility()">Calculate Volatility</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'iv-result', title: 'Implied Volatility', value: '23.7073%' }, { id: 'iv-move', title: 'Expected Move', value: '11.8537' }]}
+    sections={[{ id: 'ivCalculations', name: 'Calculations' }, { id: 'ivGraph', name: 'Graph' }]}
+    note={{ id: 'iv-note', text: 'With a price 0.01 higher, the implied volatility would be 23.76%.' }}
+  />
+  <Calculations id="ivCalculations" content="ivCalculationsContent" />
+  <PayoffCharts
+    id="ivGraph"
+    count={1}
+    note="Black-Scholes price of the option for different volatilities. The dashed line marks the implied volatility, where the model gives the market price."
+  />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>What implied volatility is</h2>
+      <p>The Black-Scholes formula needs five numbers that you can look up and one that nobody knows: how much the stock will move until expiry. The market gives its answer through the price of the option. <strong>Implied volatility</strong> is the volatility that makes the formula return exactly that price.</p>
+      <p>It lets you compare options that have different strikes and expiries. A price of 3 can be cheap for one option and expensive for another, while volatilities are all on the same scale: percent per year.</p>
+      <p>The second result, the <strong>expected move</strong>, turns the volatility into the size of a typical change of the stock price until expiry:</p>
+      <div class="formula">
+        <p><strong>Expected move</strong> = S × σ × √T</p>
+      </div>
+      <p>In the model, the stock ends within this distance from its price today about two times out of three.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>There is no formula that gives the volatility directly, so it is found by trying. The calculator opens with a call that costs 3. The stock is at 100, the strike is 105 and expiry is in three months. The rate is 4% and the dividend yield is 1%.</p>
+      <ol>
+        <li><strong>First attempt: 20%.</strong> The model gives 2.3002, less than 3. The volatility must be higher.</li>
+        <li><strong>How much higher?</strong> Vega is 0.1863: each percentage point of volatility adds about 0.1863 to the price. The missing 0.6998 is worth 0.6998 / 0.1863 = 3.76 points.</li>
+        <li><strong>Second attempt: 23.76%.</strong> The model gives 3.0093, already very close.</li>
+        <li><strong>Next attempts.</strong> Repeating the correction leads to 23.71%, where the model gives 3.0000.</li>
+      </ol>
+      <p>The calculator works in the same way, but it chooses its first attempt with a rule that never fails, even for unusual options. For this reason its attempts are different from these.</p>
+      <p>The expected move is 100 × 0.2371 × √0.25 = 11.85. You can check the result with the <a href="/theory-calculator.html">vanilla options calculator</a>: a volatility of 23.7073% gives a call price of 3.</p>
+      <p>With the same option, these prices correspond to these volatilities:</p>
+      <table class="iv-table">
+        <thead>
+          <tr><th scope="col">Price of the call</th><th scope="col">Implied volatility</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">1</th><td>12.68%</td></tr>
+          <tr><th scope="row">2</th><td>18.38%</td></tr>
+          <tr><th scope="row">3</th><td>23.71%</td></tr>
+          <tr><th scope="row">4</th><td>28.89%</td></tr>
+          <tr><th scope="row">5</th><td>34.01%</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>Options deep in the money.</strong> Almost all of their price does not depend on volatility, so an error of one cent can move the result by several points. The line under the results shows how much. The option on the other side, with the same strike, is a better choice.</li>
+        <li><strong>Very cheap options and short expiries.</strong> The smallest price step of the market is large compared with the price, so the result is only a rough figure.</li>
+        <li><strong>European exercise.</strong> Options on single stocks are often American. For them, compare with the <a href="/american-calculator.html">American options calculator</a>.</li>
+        <li><strong>One option, one volatility.</strong> Options on the same stock with other strikes or expiries have other implied volatilities. This is normal: the real market does not follow the model exactly.</li>
+        <li><strong>Not a forecast.</strong> The price of an option also pays its seller for the risk, so implied volatility is often higher than the moves that follow.</li>
+      </ul>
+      <p>The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
+
+  <script is:inline>
+    // Chart of the last calculated volatility
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'ivGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculateImpliedVolatility() {
+      try {
+        document.getElementById('message').hidden = true;
+        const type = document.getElementById('iv-type').value;
+        const price = number('iv-price');
+        const S = number('iv-spot');
+        const K = number('iv-strike');
+        const T = number('iv-time');
+        const r = (number('iv-rate') || 0) / 100;
+        const q = (number('iv-div') || 0) / 100;
+        if (![price, S, K, T].every(x => x > 0)) {
+          throw new Error('Please enter an option price, spot price, strike and maturity greater than zero.');
+        }
+
+        const inputs = { type, S, K, T, r, q };
+        const { limits, vol, trials } = Formulas.impliedVolatility({ ...inputs, price });
+        // prices below 1, as for exchange rates, need more decimals
+        const digits = price < 1 ? 6 : 4;
+        if (vol === null && price <= limits.low * (1 + 1e-9) + 1e-9) {
+          throw new Error(`The price is too low. With these values a European ${type} is worth more than ${limits.low.toFixed(digits)}, whatever the volatility.`);
+        }
+        if (vol === null) {
+          throw new Error(`The price is too high. With these values a European ${type} is always worth less than ${limits.high.toFixed(digits)}.`);
+        }
+
+        const move = S * vol * Math.sqrt(T);
+        const percent = x => `${(100 * x).toFixed(4)}%`;
+        setText('iv-result', percent(vol));
+        setText('iv-move', move.toFixed(S < 10 ? 6 : 4));
+
+        // How much the result depends on a small change of the price: one cent, or less for exchange rates
+        const power = S >= 10 ? -2 : Math.min(-2, Math.floor(Math.log10(price)) - 2);
+        const cent = 10 ** power;
+        const higher = Formulas.impliedVolatility({ ...inputs, price: price + cent }).vol;
+        setText('iv-note', higher === null ? '' :
+          `With a price ${cent.toFixed(-power)} higher, the implied volatility would be ${(100 * higher).toFixed(2)}%.`);
+
+        const symbols = type === 'call'
+          ? ['S e<sup>−qT</sup> − K e<sup>−rT</sup>', 'S e<sup>−qT</sup>']
+          : ['K e<sup>−rT</sup> − S e<sup>−qT</sup>', 'K e<sup>−rT</sup>'];
+        const difference = x => (Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x).toFixed(digits);
+        setHTML('ivCalculationsContent', `
+          <h4>Step 1: Check the price</h4>
+          <p>A European ${type} is worth more than max(${symbols[0]}, 0) = ${limits.low.toFixed(digits)} and less than ${symbols[1]} = ${limits.high.toFixed(digits)}. The market price ${price.toFixed(digits)} is between the two.</p>
+          <h4>Step 2: Try a volatility and correct it</h4>
+          <p>Each attempt prices the option with the Black-Scholes formula. The difference from the market price, together with vega, gives the next attempt.</p>
+          <table>
+            <thead><tr><th>Attempt</th><th>Volatility (%)</th><th>Model price</th><th>Difference</th><th>Vega</th></tr></thead>
+            <tbody>${trials.map((trial, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td>${(100 * trial.vol).toFixed(4)}</td>
+                <td>${trial.price.toFixed(digits)}</td>
+                <td>${difference(trial.price - price)}</td>
+                <td>${trial.vega.toFixed(digits)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+          <p><strong>Implied volatility</strong> = ${percent(vol)}</p>
+          <h4>Step 3: Expected move until expiry</h4>
+          <p>S × σ × √T = ${S.toFixed(4)} × ${vol.toFixed(6)} × √${T.toFixed(4)} = ${move.toFixed(S < 10 ? 6 : 4)}</p>
+        `);
+
+        const grid = payoffGrid(100 * vol, [100 * vol], [], undefined, 1);
+        grid.values = grid.values.filter(x => x > 0);
+        const name = type === 'call' ? 'Call' : 'Put';
+        payoffs = [{
+          title: `${name} Price by Volatility`,
+          summary: `Implied volatility ${(100 * vol).toFixed(2)}% · Market price ${price.toFixed(digits)}`,
+          xTitle: 'Volatility (%)',
+          yTitle: 'Option Price',
+          pointTitle: x => `Volatility: ${x.toFixed(2)}%`,
+          digits,
+          grid,
+          mark: 100 * vol,
+          lines: [
+            { label: `Model ${name} Price`, value: x => Formulas.blackScholes({ ...inputs, vol: x / 100 })[type].price },
+            { label: 'Market Price', value: () => price }
+          ]
+        }];
+      } catch (error) {
+        payoffs = null;
+        document.querySelectorAll('#implied-volatility-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('iv-note', '');
+        setHTML('ivCalculationsContent', '<p class="empty-note">Calculate a volatility to see the steps.</p>');
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
+      }
+    }
+
+    // The page opens with an example: write its steps too
+    document.addEventListener('DOMContentLoaded', calculateImpliedVolatility);
+  </script>
+</CalculatorPage>

@@ -148,7 +148,7 @@ const data = {
           <li><strong>Strike price (K):</strong> the price at which the option lets you buy or sell the stock.</li>
           <li><strong>Maturity (T):</strong> the time left, in years. Six months are 0.5.</li>
           <li><strong>Risk-free rate (r):</strong> the annual interest rate for the same period, continuously compounded.</li>
-          <li><strong>Volatility (σ):</strong> how much the stock price tends to move in a year. It is the only input you have to estimate, and a small change moves the result noticeably.</li>
+          <li><strong>Volatility (σ):</strong> how much the stock price tends to move in a year. It is the only input you have to estimate, and a small change moves the result noticeably. The <a href="/implied-volatility-calculator.html">implied volatility calculator</a> finds the value used by the market.</li>
           <li><strong>Dividend yield (q):</strong> the annual dividends as a percentage of the price. Use 0 if there are none.</li>
         </ul>
 
@@ -208,7 +208,7 @@ const data = {
         <div class="offer-item">
           <Image src={theoryGuide} alt="" class="foto15" width={220} />
           <h3 class="offer-item-title">Learn the theory</h3>
-          <p class="offer-item-text">Every calculator has a guide that explains the product, how it is priced and how it is used.</p>
+          <p class="offer-item-text">A guide for each product explains what it is, how it is priced and how it is used.</p>
         </div>
       </div>
     </section>
@@ -236,10 +236,10 @@ const data = {
             <div>
               <h3>{group.title}</h3>
               <ul>
-                {group.products.map(({ slug, name }) => (
+                {group.products.map(({ slug, name, guide }) => (
                   <li>
                     <a href={`/${slug}-calculator.html`}>{name}</a>
-                    <a href={`/${slug}.html`} class="guide" aria-label={`${name} guide`}>Guide</a>
+                    {guide !== false && <a href={`/${slug}.html`} class="guide" aria-label={`${name} guide`}>Guide</a>}
                   </li>
                 ))}
               </ul>

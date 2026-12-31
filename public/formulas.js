@@ -69,6 +69,44 @@ const Formulas = (() => {
     };
   }
 
+  // Volatility that gives a European option the price seen in the market.
+  // The price without its intrinsic value on the forward is the price of the out-of-the-money option
+  // on the other side, which keeps its precision when the option is deep in the money. It depends
+  // only on x = |ln(F/K)| and on s = vol x sqrt(T). Newton's method starts from the inflection point
+  // s = sqrt(2x). Above it, it always converges. Below it, the logarithm of the price is almost a
+  // straight line in 1/s^2, so a few steps on these two quantities are enough.
+  // Returns "limits" (lowest and highest possible price), "vol" (null outside the limits) and "trials".
+  function impliedVolatility({ type, price, S, K, T, r, q = 0 }) {
+    const w = type === 'call' ? 1 : -1;
+    const pvS = S * Math.exp(-q * T);
+    const pvK = K * Math.exp(-r * T);
+    const intrinsic = Math.max(w * (pvS - pvK), 0);
+    const limits = { low: intrinsic, high: type === 'call' ? pvS : pvK };
+    const scale = Math.sqrt(pvS * pvK);
+    const x = Math.abs(Math.log(pvS / pvK));
+    const target = (price - intrinsic) / scale;
+    const trials = [];
+    if (!(target > 1e-12 && target < Math.exp(-x / 2) * (1 - 1e-12))) return { limits, vol: null, trials };
+
+    const value = s => Math.exp(-x / 2) * normalCDF(s / 2 - x / s) - Math.exp(x / 2) * normalCDF(-s / 2 - x / s);
+    const slope = s => normalPDF(Math.hypot(x / s, s / 2));
+    const sqrtT = Math.sqrt(T);
+    let s = Math.max(Math.sqrt(2 * x), target * Math.sqrt(2 * Math.PI));
+    const below = target < value(s);
+    for (let i = 0; i < 50; i++) {
+      const b = value(s);
+      const db = slope(s);
+      trials.push({ vol: s / sqrtT, price: intrinsic + b * scale, vega: db * scale * sqrtT * 0.01 });
+      const next = below
+        ? 1 / Math.sqrt(1 / (s * s) - 2 * Math.log(target / b) * b / (db * s ** 3))
+        : s + (target - b) / db;
+      const done = Math.abs(next - s) <= 1e-10 * s || Math.abs(target - b) <= 4e-16 + 1e-13 * target;
+      s = next;
+      if (done) break;
+    }
+    return { limits, vol: s / sqrtT, trials };
+  }
+
   // Fair futures or forward price
   function futuresPrice({ S, T, r, q = 0 }) {
     return S * Math.exp((r - q) * T);
@@ -493,7 +531,7 @@ const Formulas = (() => {
   }
 
   return {
-    normalCDF, normalPDF, blackScholes, futuresPrice, black76, discreteDividends, straddle, binary, gap,
+    normalCDF, normalPDF, blackScholes, impliedVolatility, futuresPrice, black76, discreteDividends, straddle, binary, gap,
     chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
     interpolateRate, swapRate, swaption, cdsSpread
   };
