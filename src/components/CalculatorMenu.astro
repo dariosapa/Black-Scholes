@@ -10,6 +10,7 @@ const { current, guides = false } = Astro.props;
 const withoutGuide = productGroups.flatMap(group => group.products).filter(p => p.guide === false).map(p => p.slug);
 const options = [
   ['theory', 'Vanilla Options'],
+  ['greeks', 'Option Greeks'],
   ['implied-volatility', 'Implied Volatility'],
   ['futures', 'Futures & Forwards'],
   ['futures-options', 'Options on Futures/Forwards'],

@@ -65,6 +65,12 @@ th, td { padding: 8px; border: 1px solid #ddd; text-align: center; }
 th { background: var(--background); }
 .calculations table * { overflow-wrap: normal; }
 
+/* Greeks in rows, on the home page and in the Greeks calculator */
+.greeks-table { display: table; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.greeks-table tbody th { color: var(--primary); }
+.greeks-table.position { table-layout: auto; }
+.greeks-table.position th { white-space: normal; }
+
 /* ---------- Charts ---------- */
 .graph-container { margin-top: 2rem; }
 .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 20px; }
