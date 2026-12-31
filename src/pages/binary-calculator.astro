@@ -14,26 +14,54 @@ const page = {
   heading: 'Binary Options Calculator',
   guide: 'binary options',
   about:
-    'Free tool to calculate binary options pricing and Greeks using the Black-Scholes model. Includes payoff charts and detailed formula breakdowns.'
+    'Free tool to calculate binary options pricing and Greeks using the Black-Scholes model. Includes payoff charts and detailed formula breakdowns.',
+  questions: [
+    {
+      question: 'What is the difference between cash-or-nothing and asset-or-nothing?',
+      answer: 'If the option ends in the money, a cash-or-nothing option pays the fixed amount Q, while an asset-or-nothing option pays the value of the stock on that day. In all other cases both pay nothing.'
+    },
+    {
+      question: 'Does the price show the probability of winning?',
+      answer: 'Almost. For a call, dividing the price by Q × e^(−rT) gives N(d2), the probability of ending above the strike in the model. It assumes that the stock grows at the risk-free rate, so it is a tool for pricing and not a forecast.'
+    },
+    {
+      question: 'Why are the call and the put together worth less than Q?',
+      answer: 'Because one of the two always pays Q, but only at expiry. Together they are worth Q discounted to today: in the example 9.80 instead of 10.'
+    },
+    {
+      question: 'Can higher volatility lower the price?',
+      answer: 'Yes. When a binary option is well in the money, more volatility means more ways to lose the payoff and no way to increase it. A normal option always gains from higher volatility.'
+    },
+    {
+      question: 'How do I include a dividend yield?',
+      answer: 'Enter S × e^(−qT) as the underlying price, where q is the dividend yield. With a price of 100, a yield of 2% and six months to expiry, enter 99.0050: the cash call of the example falls from 3.93 to 3.72.'
+    },
+    {
+      question: 'Can I use it for options that pay as soon as a price is touched?',
+      answer: 'No. This calculator looks only at the price at expiry. Options that pay when a level is touched, called one-touch, are worth more and need a different formula.'
+    }
+  ]
 };
 const fields = [
-  { id: 'binary-S', label: 'Underlying Price (S)', step: '0.0001' },
-  { id: 'binary-K', label: 'Strike Price (K)', step: '0.0001' },
-  { id: 'binary-Q', label: 'Cash Payoff (Q)' },
-  { id: 'binary-r', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'binary-T', label: 'Maturity (years)' },
-  { id: 'binary-vol', label: 'Volatility (%)' }
+  { id: 'binary-S', label: 'Underlying Price (S)', step: '0.0001', value: '100' },
+  { id: 'binary-K', label: 'Strike Price (K)', step: '0.0001', value: '105' },
+  { id: 'binary-Q', label: 'Cash Payoff (Q)', value: '10' },
+  { id: 'binary-r', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'binary-T', label: 'Maturity (years)', value: '0.5' },
+  { id: 'binary-vol', label: 'Volatility (%)', value: '25' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateBinaryOption()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
     cards={[
-      { id: 'cash-call-price', title: 'Cash Call' }, { id: 'cash-put-price', title: 'Cash Put' },
-      { id: 'asset-call-price', title: 'Asset Call' }, { id: 'asset-put-price', title: 'Asset Put' }
+      { id: 'cash-call-price', title: 'Cash Call', value: '3.9287' }, { id: 'cash-put-price', title: 'Cash Put', value: '5.8732' },
+      { id: 'asset-call-price', title: 'Asset Call', value: '47.0317' }, { id: 'asset-put-price', title: 'Asset Put', value: '52.9683' }
     ]}
     sections={[{ id: 'binaryCalculations', name: 'Calculations' }, { id: 'binaryGreeks', name: 'Greeks' }, { id: 'binaryGraph', name: 'Graph' }]}
+    note={{ id: 'binary-note', text: 'In the model, the stock ends above the strike with a probability of 40.08%.' }}
   />
   <Calculations id="binaryCalculations" content="binaryCalculationsContent" />
   <Greeks
@@ -42,15 +70,54 @@ const fields = [
     groups={[
       {
         title: 'Cash Options Greeks',
-        columns: [{ title: 'Cash Call Greeks', prefix: 'cashCall' }, { title: 'Cash Put Greeks', prefix: 'cashPut' }]
+        columns: [{ title: 'Cash Call Greeks', prefix: 'cashCall', values: ['0.2143', '0.0009', '0.0113', '-0.9824', '0.0875'] }, { title: 'Cash Put Greeks', prefix: 'cashPut', values: ['-0.2143', '-0.0009', '-0.0113', '1.3744', '-0.1365'] }]
       },
       {
         title: 'Asset Options Greeks',
-        columns: [{ title: 'Asset Call Greeks', prefix: 'assetCall' }, { title: 'Asset Put Greeks', prefix: 'assetPut' }]
+        columns: [{ title: 'Asset Call Greeks', prefix: 'assetCall', values: ['2.7208', '0.0320', '0.3998', '-18.9977', '1.1253'] }, { title: 'Asset Put Greeks', prefix: 'assetPut', values: ['-1.7208', '-0.0320', '-0.3998', '18.9977', '-1.1253'] }]
       }
     ]}
   />
   <PayoffCharts id="binaryGraph" count={4} />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How binary options are priced</h2>
+      <p>A binary option, also called a digital option, has only two outcomes at expiry: it pays, or it does not. Which one depends only on the side of the strike where the stock ends, not on the distance from it. In the Black-Scholes model all four types have an exact formula:</p>
+      <div class="formula">
+        <p><strong>Cash call</strong> = Q e<sup>−rT</sup> N(d2)</p>
+        <p><strong>Cash put</strong> = Q e<sup>−rT</sup> N(−d2)</p>
+        <p><strong>Asset call</strong> = S N(d1)</p>
+        <p><strong>Asset put</strong> = S N(−d1)</p>
+      </div>
+      <p>N(d2) is the probability that the stock ends above the strike in the model. So the price of a cash call is the payoff, times the probability of receiving it, discounted to today.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>The calculator opens with a stock at 100, strike 105, a payoff of 10, six months to expiry, a rate of 4% and a volatility of 25%.</p>
+      <ol>
+        <li><strong>Probability.</strong> d2 = −0.2513, so the stock ends above 105 with probability N(d2) = 0.4008.</li>
+        <li><strong>Discount.</strong> A payment in six months is worth e<sup>−0.04 × 0.5</sup> = 0.9802 of its amount.</li>
+        <li><strong>Cash call.</strong> 10 × 0.9802 × 0.4008 = 3.93.</li>
+        <li><strong>Cash put.</strong> 10 × 0.9802 × (1 − 0.4008) = 5.87. The two prices add up to 9.80, because one of the two options always pays 10.</li>
+      </ol>
+      <h3>From binary options to a normal call</h3>
+      <p>A normal call gives you the stock and takes the strike from you when it ends in the money. This is one asset call, minus 105 cash calls that pay 1 each: 47.03 − 105 × 0.3929 = 5.78. The <a href="/theory-calculator.html">vanilla options calculator</a> gives the same price.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One volatility for every strike.</strong> A binary option is very sensitive to how volatility changes from one strike to the next. In the market this can move the price by a lot.</li>
+        <li><strong>No dividends.</strong> The questions below explain how to include a dividend yield.</li>
+        <li><strong>European exercise.</strong> Only the price at expiry counts, not the path to get there.</li>
+        <li><strong>Greeks near the strike.</strong> Just before expiry they change very fast, and a hedge based on them can fail.</li>
+        <li><strong>Fair value, not an offer.</strong> Platforms that sell binary options set their own payouts, usually worse than the fair ones. In many countries they cannot be sold to retail clients.</li>
+      </ul>
+      <p>The <a href="/binary.html">guide to binary options</a> covers hedging, payouts and the rules in different countries. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -62,6 +129,7 @@ const fields = [
 
     function calculateBinaryOption() {
       try {
+        document.getElementById('message').hidden = true;
         const S = number('binary-S');
         const K = number('binary-K');
         const Q = number('binary-Q');
@@ -71,7 +139,7 @@ const fields = [
 
         if (isNaN(S) || isNaN(K) || isNaN(Q) || isNaN(T) || isNaN(vol) ||
             S <= 0 || K <= 0 || Q <= 0 || T <= 0 || vol <= 0) {
-          throw new Error("Please enter all values greater than zero");
+          throw new Error('Please enter an underlying price, strike, cash payoff, maturity and volatility greater than zero.');
         }
 
         const { d1, d2, d1Time, d2Time, cashCall, cashPut, assetCall, assetPut } = Formulas.binary({ S, K, T, r, vol, Q });
@@ -86,12 +154,14 @@ const fields = [
         setText('asset-call-price', assetCallPrice.toFixed(4));
         setText('asset-put-price', assetPutPrice.toFixed(4));
 
+        setText('binary-note', `In the model, the stock ends above the strike with a probability of ${(100 * normalCDF(d2)).toFixed(2)}%.`);
+
         const calcDetails = `
           <p><strong>d1</strong> = [ln(${S.toFixed(4)}/${K.toFixed(4)}) + (${r.toFixed(4)} + 0.5×${vol.toFixed(4)}²)×${T.toFixed(4)}] / (${vol.toFixed(4)}×√${T.toFixed(4)}) = ${d1.toFixed(4)}</p>
           <p><strong>d2</strong> = d1 - ${vol.toFixed(4)}×√${T.toFixed(4)} = ${d2.toFixed(4)}</p>
           <h4>Cash-or-Nothing Options:</h4>
-          <p><strong>Cash Call</strong> = Q × e^(-rT) × N(d2) = ${Q.toFixed(4)} × e^(-${(r*T).toFixed(4)}) × ${normalCDF(d2).toFixed(4)} = ${cashCallPrice.toFixed(4)}</p>
-          <p><strong>Cash Put</strong> = Q × e^(-rT) × N(-d2) = ${Q.toFixed(4)} × e^(-${(r*T).toFixed(4)}) × ${normalCDF(-d2).toFixed(4)} = ${cashPutPrice.toFixed(4)}</p>
+          <p><strong>Cash Call</strong> = Q × e<sup>-rT</sup> × N(d2) = ${Q.toFixed(4)} × e<sup>${(-r*T).toFixed(4)}</sup> × ${normalCDF(d2).toFixed(4)} = ${cashCallPrice.toFixed(4)}</p>
+          <p><strong>Cash Put</strong> = Q × e<sup>-rT</sup> × N(-d2) = ${Q.toFixed(4)} × e<sup>${(-r*T).toFixed(4)}</sup> × ${normalCDF(-d2).toFixed(4)} = ${cashPutPrice.toFixed(4)}</p>
           <h4>Asset-or-Nothing Options:</h4>
           <p><strong>Asset Call</strong> = S × N(d1) = ${S.toFixed(4)} × ${normalCDF(d1).toFixed(4)} = ${assetCallPrice.toFixed(4)}</p>
           <p><strong>Asset Put</strong> = S × N(-d1) = ${S.toFixed(4)} × ${normalCDF(-d1).toFixed(4)} = ${assetPutPrice.toFixed(4)}</p>
@@ -142,8 +212,18 @@ const fields = [
           chart('Asset Put', assetPutPrice, x => (x <= K ? x : 0))
         ];
       } catch (error) {
-        alert("Error: " + error.message);
+        payoffs = null;
+        document.querySelectorAll('#binary-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('binary-note', '');
+        for (const id of ['binaryCalculationsContent', 'binaryGreeksContent']) {
+          setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
+        }
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateBinaryOption);
   </script>
 </CalculatorPage>

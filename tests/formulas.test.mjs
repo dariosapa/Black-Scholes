@@ -236,6 +236,86 @@ for (const [S, K, Q, r, T, vol] of [[100, 95, 10, 0.05, 0.75, 0.25], [100, 120, 
   check(`Binary S=${S} K=${K} Q=${Q} r=${r} T=${T} vol=${vol}`, pairs(page, positions));
 }
 
+{
+  const page = openCalculator('binary');
+  const guide = openCalculator('binary.html');
+  const text = open => open.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const p = { S: 100, K: 105, Q: 10, r: 0.04, T: 0.5, vol: 0.25 };
+  const cash = (type, change) => ref.binary('cash', type, { ...p, ...change });
+  const normal = K => ref.vanilla('call', { S: 100, K, T: 0.5, r: 0.04, vol: 0.25, q: 0 });
+  const delta = change => ref.greeks(x => ref.binary('cash', 'call', x), { ...p, ...change }).Delta;
+  const discount = Math.exp(-0.02);
+  const chance = cash('call') / 10 / discount;
+
+  const positions = {};
+  for (const kind of ['cash', 'asset']) for (const type of ['Call', 'Put']) {
+    positions[`${kind} ${type}`] = {
+      priceId: `${kind}-${type.toLowerCase()}-price`, prefix: kind + type, params: p, price: x => ref.binary(kind, type.toLowerCase(), x)
+    };
+  }
+  check('Binary, example already filled in', pairs(page, positions));
+
+  test('Binary, probability agrees with counting the outcomes', () => {
+    let above = 0;
+    const steps = 400000;
+    for (let i = 0; i < steps; i++) {
+      const z = -8 + 16 * (i + 0.5) / steps;
+      if (100 * Math.exp((0.04 - 0.25 ** 2 / 2) * 0.5 + 0.25 * Math.sqrt(0.5) * z) > 105) above += Math.exp(-z * z / 2);
+    }
+    above *= 16 / steps / Math.sqrt(2 * Math.PI);
+    assert.ok(page.document.getElementById('binary-note').textContent.includes(`probability of ${(100 * above).toFixed(2)}%`));
+  });
+
+  test('Binary does not keep old results when an input is missing', () => {
+    const other = openCalculator('binary');
+    other.set({ 'binary-Q': '' });
+    other.run('calculateBinaryOption');
+    assert.equal(other.document.getElementById('message').hidden, false);
+    assert.equal(other.document.getElementById('cash-call-price').textContent, '–');
+    assert.equal(other.window.eval('payoffs'), null);
+  });
+
+  test('Binary, worked example and answers', () => {
+    const [call, put] = [cash('call'), cash('put')];
+    const asset = ref.binary('asset', 'call', p);
+    for (const number of [
+      `N(d2) = ${chance.toFixed(4)}`,
+      `= ${discount.toFixed(4)} of its amount`,
+      `10 × ${discount.toFixed(4)} × ${chance.toFixed(4)} = ${call.toFixed(2)}`,
+      `(1 − ${chance.toFixed(4)}) = ${put.toFixed(2)}`,
+      `add up to ${(call + put).toFixed(2)}`,
+      `${asset.toFixed(2)} − 105 × ${(call / 10).toFixed(4)} = ${normal(105).toFixed(2)}`,
+      `enter ${(100 * Math.exp(-0.01)).toFixed(4)}`,
+      `falls from ${call.toFixed(2)} to ${(ref.gap('call', { S: 100, x1: 95, x2: 105, T: 0.5, r: 0.04, vol: 0.25, q: 0.02 })
+        - ref.vanilla('call', { S: 100, K: 105, T: 0.5, r: 0.04, vol: 0.25, q: 0.02 })).toFixed(2)}`
+    ]) assert.ok(text(page).includes(number), number);
+  });
+
+  test('Binary guide: payoffs, prices, spreads and deltas', () => {
+    const [payoffs, prices, spreads, deltas] = [...guide.document.querySelectorAll('.numbers')]
+      .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent)));
+    for (const [S, ...row] of payoffs) {
+      const x = Number(S);
+      assert.deepEqual(row.map(Number), [x > 105 ? 10 : 0, x < 105 ? 10 : 0, x > 105 ? x : 0, Math.max(x - 105, 0)]);
+    }
+    for (const [S, ...row] of prices) assert.deepEqual(row, ['call', 'put'].map(type => cash(type, { S: Number(S) }).toFixed(2)));
+    for (const [strikes, number, cost] of spreads) {
+      const [low, high] = strikes.split(' and ').map(Number);
+      assert.equal(low + high, 210);
+      assert.equal(Number(number), 10 / (high - low));
+      assert.equal(cost, (number * (normal(low) - normal(high))).toFixed(3));
+    }
+    const times = [1 / 2, 1 / 12, 1 / 52, 1 / 365];
+    deltas.forEach(([, ...row], i) => assert.deepEqual(row, [95, 105, 115].map(S => delta({ S, T: times[i] }).toFixed(2))));
+    for (const number of [
+      `exact price of ${cash('call').toFixed(3)}`,
+      `from ${cash('call', { S: 95 }).toFixed(2)} to ${cash('call', { S: 95, vol: 0.5 }).toFixed(2)}`,
+      `from ${cash('call', { S: 115 }).toFixed(2)} to ${cash('call', { S: 115, vol: 0.5 }).toFixed(2)}`,
+      `${(100 * 100 / 180).toFixed(1)}% of the time`
+    ]) assert.ok(text(guide).includes(number), number);
+  });
+}
+
 for (const [S, x1, x2, r, q, T, vol] of [
   [100, 95, 95, 0.05, 0.02, 0.75, 0.25], [100, 95, 110, 0.05, 0.02, 0.75, 0.25], [100, 110, 90, 0.03, 0, 1.5, 0.35],
   [100, 95, 110, -0.01, -0.02, 0.75, 0.25]
