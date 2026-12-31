@@ -1,0 +1,320 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'binomial-tree',
+  title: 'Binomial Tree Calculator – See Every Node of an Option',
+  description:
+    'Draw the binomial tree of a call or put, American or European, up to 10 steps. Tap a node to see its calculation and when early exercise is better.',
+  heading: 'Binomial Tree Calculator',
+  related: { href: '/american.html', text: 'Read the guide: American options' },
+  about:
+    'Draws the Cox-Ross-Rubinstein binomial tree of an American or European option, with the stock price, the option value and the exercise decision at every node, and shows how the price changes with the number of steps.',
+  questions: [
+    {
+      question: 'How many steps does a binomial tree need?',
+      answer: 'To understand the method, three or four. For a price to use, a hundred or more. The chart of this page shows how the price settles as the steps increase.'
+    },
+    {
+      question: 'Why does the price jump up and down when I add a step?',
+      answer: 'Because the final prices of the tree fall in different places around the strike. When stock and strike are equal, for example, an even number of steps has a final price exactly at the strike and an odd number does not. The jumps become smaller as the steps increase.'
+    },
+    {
+      question: 'Is p the real probability that the stock goes up?',
+      answer: 'No. It is the probability that makes the stock earn, on average, the risk-free rate. It gives the right price of the option because the option can be copied with shares and cash, whatever you expect the stock to do.'
+    },
+    {
+      question: 'Does the binomial tree give the same price as Black-Scholes?',
+      answer: 'For European options, yes, when the steps are many. With few steps there is a difference, which the calculator shows. For American options there is no exact formula, and a tree is one of the usual methods.'
+    },
+    {
+      question: 'Why is the result different from the American options calculator?',
+      answer: 'That calculator uses 1,000 steps or more and a correction for the remaining error, so its price is the one to use. This page draws a small tree to show how the method works.'
+    }
+  ]
+};
+const fields = [
+  { id: 'bt-type', label: 'Option Type', options: [['put', 'Put'], ['call', 'Call']] as [string, string][] },
+  { id: 'bt-style', label: 'Exercise', options: [['american', 'American'], ['european', 'European']] as [string, string][] },
+  { id: 'bt-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'bt-strike', label: 'Strike Price', step: '0.0001', value: '100' },
+  { id: 'bt-time', label: 'Maturity (years)', step: '0.0001', value: '1' },
+  { id: 'bt-vol', label: 'Volatility (%)', value: '20' },
+  { id: 'bt-rate', label: 'Risk-Free Rate (%)', signed: true, value: '5' },
+  { id: 'bt-div', label: 'Dividend Yield (%)', signed: true, value: '0' },
+  { id: 'bt-steps', label: 'Number of Steps (1 to 10)', step: '1', value: '3' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculateTree()">Calculate Tree</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'bt-price', title: 'Price from This Tree', value: '6.4996' }, { id: 'bt-limit', title: 'Price with 1,000 Steps', value: '6.0896' }]}
+    sections={[{ id: 'btTree', name: 'Tree', open: true }, { id: 'btCalculations', name: 'Calculations' }, { id: 'btGraph', name: 'Graph' }]}
+    note={{ id: 'bt-note', text: 'Exercising early is better in 1 of the 6 boxes before expiry. The European put is worth 5.5735.' }}
+  />
+  <div id="btTree" class="tree" style="display:block;">
+    <div id="bt-drawing" class="tree-scroll"></div>
+    <p id="bt-swipe" class="chart-note" hidden>Scroll the tree sideways to see the other steps.</p>
+    <ul id="bt-legend" class="tree-legend">
+      <li class="paid">Pays at expiry</li>
+      <li class="early">Exercise early</li>
+    </ul>
+    <p class="chart-note">In each box: stock price above, option value below. Tap a box to see its calculation.</p>
+    <div class="tree-detail" aria-live="polite"><p id="bt-detail"></p></div>
+  </div>
+  <Calculations id="btCalculations" content="btCalculationsContent" />
+  <PayoffCharts
+    id="btGraph"
+    count={1}
+    note="Price of the same option with trees of 1 to 100 steps. The dashed line marks the steps of your tree."
+  />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How a binomial tree works</h2>
+      <p>The time to expiry is divided into equal steps. At each step the stock can only do two things: go up, multiplied by u, or go down, multiplied by d. An up move followed by a down move brings the price back, so the branches meet and the tree stays small.</p>
+      <ol>
+        <li><strong>Forward: the stock prices.</strong> From today's price, multiply by u for an up move and by d for a down move.</li>
+        <li><strong>At expiry: the payoff.</strong> In the last column the option is worth what it pays.</li>
+        <li><strong>Backward: the option values.</strong> Each box is the average of the two boxes that follow, weighted with the probability p, and discounted for one step.</li>
+        <li><strong>The choice.</strong> If the option is American, each box also compares this value with what exercising now would pay, and keeps the larger one.</li>
+      </ol>
+      <p class="formula">u = e<sup>σ√Δt</sup>, d = 1 / u, p = (e<sup>(r − q)Δt</sup> − d) / (u − d)</p>
+      <p>Δt is the length of a step, σ the volatility, r the risk-free rate and q the dividend yield. This is the version published by Cox, Ross and Rubinstein in 1979.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: an American put in three steps</h2>
+      <p>The calculator opens with an American put. The stock is at 100, the strike is 100, expiry is in one year, the rate is 5% and the volatility is 20%. Each step lasts four months.</p>
+      <ol>
+        <li><strong>Size of the moves.</strong> u = e<sup>0.2 × √0.3333</sup> = 1.1224 and d = 1 / u = 0.8909. The probability is p = 0.5438, and the discount for one step is 0.9835.</li>
+        <li><strong>At expiry.</strong> The stock ends at 141.40, 112.24, 89.09 or 70.72. The put pays 0, 0, 10.91 or 29.28.</li>
+        <li><strong>After two steps, with the stock at 79.38.</strong> Holding is worth 0.9835 × (0.5438 × 10.91 + 0.4562 × 29.28) = 18.97. Exercising pays 100 − 79.38 = 20.62. Exercising is better, so this box is dark green.</li>
+        <li><strong>After one step, with the stock at 89.09.</strong> Holding is worth 11.87 and exercising pays 10.91. Here it is better to wait.</li>
+        <li><strong>Today.</strong> 0.9835 × (0.5438 × 2.20 + 0.4562 × 11.87) = 6.50, the price of the put.</li>
+      </ol>
+      <p>Without the choice in the dark green box, the same tree gives 6.17: the right to exercise early adds 0.33. With 1,000 steps the price is 6.09, so three steps are enough to see the method, not to trade on the result.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>Few steps.</strong> A tree of up to 10 steps can be read, but its price is approximate. Compare it with the one from 1,000 steps.</li>
+        <li><strong>Dividend yield only.</strong> For dividends paid on known dates, use the <a href="/american-calculator.html">American options calculator</a>, which also gives the Greeks.</li>
+        <li><strong>Constant volatility and interest rate.</strong> Every step has moves of the same size.</li>
+        <li><strong>Low volatility.</strong> If the volatility is very low compared with the interest rate, p would be above 1 or below 0. The calculator then tells you how many steps are needed.</li>
+      </ul>
+      <p>For the exact price of a European option, use the <a href="/theory-calculator.html">vanilla options calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
+
+  <script is:inline>
+    // Chart of the last calculated prices, and the tree on the screen
+    let payoffs = null;
+    let tree = null;
+
+    function renderSection(id) {
+      if (id === 'btGraph') showPayoffCharts(id, payoffs);
+      if (id === 'btTree' && tree) fitTree();
+    }
+
+    // Draws the tree: time goes to the right, higher stock prices are higher up
+    function drawTree() {
+      const { nodes, text } = tree;
+      const steps = nodes.length - 1;
+      const longest = Math.max(...nodes.flat().map(node => Math.max(text(node.price).length, text(node.value).length)));
+      const width = Math.max(64, longest * 8.5 + 14);
+      const height = 44;
+      // small trees use the space of a computer screen, large ones scroll inside their box
+      const room = document.getElementById('bt-drawing').clientWidth || 0;
+      tree.room = room;
+      const column = width + Math.min(72, Math.max(22, (room - 8 - width * (steps + 1)) / steps));
+      const row = 28;
+      const top = 30;
+      const x = i => 4 + i * column;
+      const y = (i, j) => top + (steps - (2 * j - i)) * row;
+      const lines = [];
+      const boxes = [];
+      nodes.forEach((list, i) => list.forEach((node, j) => {
+        if (i < steps) {
+          for (const next of [j, j + 1]) {
+            lines.push(`<line data-from="${i}-${j}" x1="${x(i) + width}" y1="${y(i, j) + height / 2}" x2="${x(i + 1)}" y2="${y(i + 1, next) + height / 2}"/>`);
+          }
+        }
+        const kind = node.early ? ' early' : i === steps && node.value > 0 ? ' paid' : '';
+        const label = `Step ${i}, stock price ${text(node.price)}, option value ${text(node.value)}${node.early ? ', exercise early' : ''}`;
+        boxes.push(`<g class="tree-node${kind}" data-node="${i}-${j}" role="button" tabindex="0" aria-label="${label}">
+          <rect x="${x(i)}" y="${y(i, j)}" width="${width}" height="${height}" rx="8"/>
+          <text x="${x(i) + width / 2}" y="${y(i, j) + 18}">${text(node.price)}</text>
+          <text class="value" x="${x(i) + width / 2}" y="${y(i, j) + 35}">${text(node.value)}</text></g>`);
+      }));
+      const titles = nodes.map((list, i) => `<text x="${x(i) + width / 2}" y="14" font-size="13" text-anchor="middle">${i === 0 ? 'Today' : i === steps ? 'Expiry' : `Step ${i}`}</text>`);
+      const w = x(steps) + width + 4;
+      const h = top + 2 * steps * row + height + 4;
+      setHTML('bt-drawing', `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="group" aria-label="Binomial tree with ${steps} ${steps === 1 ? 'step' : 'steps'}">${titles.join('')}${lines.join('')}${boxes.join('')}</svg>`);
+      document.getElementById('bt-swipe').hidden = !room || w <= room;
+    }
+
+    // Writes the calculation of a box and marks the two boxes it comes from
+    function selectNode(i, j) {
+      const { nodes, type, american, K, p, discount, precise } = tree;
+      const node = nodes[i][j];
+      const drawing = document.getElementById('bt-drawing');
+      drawing.querySelectorAll('.selected, .next').forEach(el => el.classList.remove('selected', 'next'));
+      drawing.querySelector(`[data-node="${i}-${j}"]`).classList.add('selected');
+      drawing.querySelectorAll(`[data-from="${i}-${j}"]`).forEach(line => line.classList.add('next'));
+      const n = precise;
+      const last = i === nodes.length - 1;
+      const pays = type === 'call' ? `${n(node.price)} − ${n(K)}` : `${n(K)} − ${n(node.price)}`;
+      const when = i === 0 ? 'Today' : last ? 'At expiry' : `After ${i} ${i === 1 ? 'step' : 'steps'}`;
+      const lines = [`<strong>${when}, stock price ${n(node.price)}.</strong>`];
+      if (last) {
+        lines.push(node.exercise > 0 ? `The ${type} pays ${pays} = ${n(node.exercise)}.` : `The ${type} pays nothing.`);
+      } else {
+        const [up, down] = [nodes[i + 1][j + 1].value, nodes[i + 1][j].value];
+        lines.push(`Holding: ${discount.toFixed(4)} × (${p.toFixed(4)} × ${n(up)} + ${(1 - p).toFixed(4)} × ${n(down)}) = ${n(node.hold)}.`);
+        if (american) {
+          lines.push(node.exercise > 0 ? `Exercising: ${pays} = ${n(node.exercise)}.` : 'Exercising pays nothing.');
+          lines.push(node.early ? `<strong>Exercising is better: the ${type} is worth ${n(node.value)}.</strong>`
+            : `<strong>${node.hold > node.exercise ? 'Holding is better' : 'There is no gain in exercising now'}: the ${type} is worth ${n(node.value)}.</strong>`);
+        }
+      }
+      setHTML('bt-detail', lines.join('<br>'));
+    }
+
+    function calculateTree() {
+      try {
+        document.getElementById('message').hidden = true;
+        const type = document.getElementById('bt-type').value;
+        const american = document.getElementById('bt-style').value === 'american';
+        const S = number('bt-spot');
+        const K = number('bt-strike');
+        const T = number('bt-time');
+        const vol = number('bt-vol') / 100;
+        const r = (number('bt-rate') || 0) / 100;
+        const q = (number('bt-div') || 0) / 100;
+        const steps = Number(document.getElementById('bt-steps').value);
+        if (![S, K, T, vol].every(x => x > 0)) {
+          throw new Error('Please enter spot price, strike, maturity and volatility greater than zero.');
+        }
+        if (!Number.isInteger(steps) || steps < 1 || steps > 10) {
+          throw new Error('Please enter a whole number of steps, from 1 to 10.');
+        }
+        const inputs = { type, american, S, K, T, r, vol, q };
+        const fewest = Formulas.fewestSteps(inputs);
+        if (steps < fewest) {
+          throw new Error(fewest <= 10
+            ? `With these values the tree needs at least ${fewest} steps. With fewer, the probability of an up move is not between 0 and 1.`
+            : 'The volatility is too low for these interest rates and dividends: a tree of 10 steps would have a probability of an up move that is not between 0 and 1.');
+        }
+
+        const result = Formulas.binomialTree({ ...inputs, steps });
+        const limit = Formulas.binomialPrice({ ...inputs, steps: 1000 });
+        const highest = result.nodes[steps][steps].price;
+        if (![result.price, limit, highest].every(Number.isFinite)) {
+          throw new Error('These inputs are outside the range the model can handle. Please check them.');
+        }
+
+        // decimals in the boxes, so that the numbers stay short, and in the calculations
+        const digits = S < 10 ? 4 : highest < 10000 ? 2 : 0;
+        const long = S < 10 ? 6 : 4;
+        const text = x => x.toFixed(digits);
+        const n = x => x.toFixed(long);
+        tree = { ...result, type, american, K, text, precise: n };
+        setText('bt-price', n(result.price));
+        setText('bt-limit', n(limit));
+
+        const early = result.nodes.flat().filter(node => node.early).length;
+        const exact = Formulas.blackScholes({ S, K, T, r, vol, q })[type].price;
+        setText('bt-note', american
+          ? early ? `Exercising early is better in ${early} of the ${steps * (steps + 1) / 2} ${steps === 1 ? 'box' : 'boxes'} before expiry. The European ${type} is worth ${n(exact)}.`
+            : `In this tree exercising early is never better. The European ${type} is worth ${n(exact)}.`
+          : `The exact price, from Black-Scholes, is ${n(exact)}.`);
+        document.querySelector('#bt-legend .early').hidden = !american;
+        document.getElementById('btTree').classList.remove('empty');
+        drawTree();
+        selectNode(0, 0);
+
+        const { u, d, p, dt, discount, nodes } = result;
+        const [down, up] = nodes[1];
+        const delta = (up.value - down.value) / (up.price - down.price);
+        const choice = node => (node.hold === null ? 'Expiry' : node.early ? 'Exercise' : 'Hold');
+        const rows = nodes.flatMap((list, i) => list.map((node, j) =>
+          `<tr><td>${i}</td><td>${j}</td><td>${n(node.price)}</td><td>${node.hold === null ? '–' : n(node.hold)}</td><td>${n(node.exercise)}</td><td>${n(node.value)}</td>${american ? `<td>${choice(node)}</td>` : ''}</tr>`));
+        setHTML('btCalculationsContent', `
+          <h4>Step 1: Size of the moves</h4>
+          <p><strong>Δt</strong> = T ÷ steps = ${T} ÷ ${steps} = ${dt.toFixed(4)} years</p>
+          <p><strong>u</strong> = e<sup>σ√Δt</sup> = ${u.toFixed(4)}</p>
+          <p><strong>d</strong> = 1 ÷ u = ${d.toFixed(4)}</p>
+          <h4>Step 2: Probability and discount</h4>
+          <p><strong>p</strong> = (e<sup>(r − q)Δt</sup> − d) ÷ (u − d) = ${p.toFixed(4)}</p>
+          <p><strong>Discount for one step</strong> = e<sup>−rΔt</sup> = ${discount.toFixed(4)}</p>
+          <h4>Step 3: Every box of the tree</h4>
+          <p>Stock price = ${S} × u<sup>ups</sup> × d<sup>steps − ups</sup>. Hold = discount × (p × value after an up move + (1 − p) × value after a down move).</p>
+          <table class="tree-table"><thead><tr><th>Step</th><th>Ups</th><th>Stock</th><th>Hold</th><th>Exercise</th><th>Value</th>${american ? '<th>Choice</th>' : ''}</tr></thead><tbody>${rows.join('')}</tbody></table>
+          <h4>Step 4: Shares that copy the option</h4>
+          <p><strong>Delta</strong> = (value up − value down) ÷ (price up − price down) = (${n(up.value)} − ${n(down.value)}) ÷ (${n(up.price)} − ${n(down.price)}) = ${delta.toFixed(4)}</p>
+          <p>For the first step, ${Math.abs(delta).toFixed(4)} shares ${delta < 0 ? 'sold short' : 'bought'} and some cash gain and lose exactly as much as the option.</p>
+        `);
+
+        const counts = Array.from({ length: 100 }, (_, i) => i + 1).filter(x => x >= fewest);
+        const prices = new Map(counts.map(x => [x, Formulas.binomialPrice({ ...inputs, steps: x })]));
+        payoffs = [{
+          title: 'Price by Number of Steps',
+          summary: `${steps} ${steps === 1 ? 'step' : 'steps'}: ${n(result.price)} · 100 steps: ${n(prices.get(100))} · 1,000 steps: ${n(limit)}`,
+          xTitle: 'Number of Steps',
+          yTitle: 'Option Price',
+          pointTitle: x => `${x} ${x === 1 ? 'step' : 'steps'}`,
+          digits: long,
+          grid: { values: counts, tickStep: 20, axis: { type: 'linear', min: 0, max: 100 } },
+          mark: steps,
+          lines: [
+            { label: 'Tree', value: x => prices.get(x) },
+            { label: '1,000 steps', value: () => limit }
+          ]
+        }];
+      } catch (error) {
+        payoffs = null;
+        tree = null;
+        document.querySelectorAll('#binomial-tree-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('bt-note', '');
+        setText('bt-detail', 'Calculate the tree to see its values.');
+        setHTML('bt-drawing', '');
+        document.getElementById('btTree').classList.add('empty');
+        setHTML('btCalculationsContent', '<p class="empty-note">Calculate the tree to see the steps.</p>');
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
+      }
+    }
+
+    // A box of the tree works as a button, also from the keyboard
+    function chooseNode(event) {
+      const box = event.target.closest('.tree-node');
+      if (!box || (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      selectNode(...box.dataset.node.split('-').map(Number));
+    }
+    document.getElementById('bt-drawing').addEventListener('click', chooseNode);
+    document.getElementById('bt-drawing').addEventListener('keydown', chooseNode);
+
+    // The columns of the tree follow the width of the window. A section that was closed has no width:
+    // its tree is drawn again when it opens.
+    function fitTree() {
+      const width = document.getElementById('bt-drawing').clientWidth;
+      if (!tree || !width || width === tree.room) return;
+      const selected = document.querySelector('.tree-node.selected').dataset.node;
+      drawTree();
+      selectNode(...selected.split('-').map(Number));
+    }
+    window.addEventListener('resize', fitTree);
+
+    // The page opens with an example
+    document.addEventListener('DOMContentLoaded', calculateTree);
+  </script>
+</CalculatorPage>

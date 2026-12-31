@@ -71,6 +71,30 @@ th { background: var(--background); }
 .greeks-table.position { table-layout: auto; }
 .greeks-table.position th { white-space: normal; }
 
+/* ---------- Binomial tree ---------- */
+.tree { margin-top: 1.5rem; }
+.tree-scroll { min-height: 240px; overflow-x: auto; }
+.tree.empty > :not(.tree-detail) { display: none; }
+.tree-scroll svg { display: block; margin: 0 auto; }
+.tree line { stroke: #94A3B8; stroke-width: 1.5; }
+.tree line.next { stroke: var(--primary); stroke-width: 3; }
+.tree-node { cursor: pointer; outline: none; }
+.tree-node rect { fill: #fff; stroke: #94A3B8; stroke-width: 1.5; }
+.tree-node text { fill: #000; font-size: 13px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.tree-node .value { fill: var(--primary); font-weight: 700; }
+.tree-node.paid rect { fill: #E1F1EF; }
+.tree-node.early rect { fill: var(--primary); stroke: var(--primary); }
+.tree-node.early text { fill: #fff; }
+.tree-node.selected rect { stroke: #000; stroke-width: 3; }
+.tree-node:focus-visible rect { stroke: #1D4ED8; stroke-width: 4; }
+.tree-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.75rem 0 0; padding: 0; list-style: none; line-height: 1.5; }
+.tree-legend li::before { content: ''; display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.4em; border: 1px solid #64748B; border-radius: 3px; background: #fff; vertical-align: -0.05em; }
+.tree-legend .paid::before { background: #E1F1EF; }
+.tree-legend .early::before { background: var(--primary); }
+.tree-detail { margin-top: 1rem; padding: 1rem; border-left: 4px solid var(--primary); background: var(--background); line-height: 1.6; }
+.tree-detail p { margin: 0; }
+.calculations .tree-table { table-layout: auto; font-variant-numeric: tabular-nums; }
+
 /* ---------- Charts ---------- */
 .graph-container { margin-top: 2rem; }
 .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 20px; }

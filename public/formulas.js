@@ -298,6 +298,56 @@ const Formulas = (() => {
     };
   }
 
+  // ---------- Binomial tree to look at, node by node ----------
+
+  // Fewest steps for which the probability of an up move is between 0 and 1:
+  // |r - q| * dt must be smaller than one move, vol * sqrt(dt).
+  function fewestSteps({ T, r, vol, q = 0 }) {
+    return Math.floor(T * ((r - q) / vol) ** 2) + 1;
+  }
+
+  // Tree of Cox, Ross and Rubinstein for a European or American option. "nodes" has one list for
+  // each step, from the lowest price (no up moves) to the highest. A node has the stock price, the value
+  // of holding the option (null at expiry) and of exercising it, the value of the option, and
+  // "early", true when exercising before expiry is worth more than holding.
+  function binomialTree({ type, american, S, K, T, r, vol, q = 0, steps }) {
+    const dt = T / steps;
+    const u = Math.exp(vol * Math.sqrt(dt));
+    const d = 1 / u;
+    const p = (Math.exp((r - q) * dt) - d) / (u - d);
+    const discount = Math.exp(-r * dt);
+    const nodes = [];
+    for (let i = steps; i >= 0; i--) {
+      nodes[i] = [];
+      for (let j = 0; j <= i; j++) {
+        const price = S * Math.exp((2 * j - i) * vol * Math.sqrt(dt));
+        const exercise = Math.max(type === 'call' ? price - K : K - price, 0);
+        const hold = i === steps ? null : discount * (p * nodes[i + 1][j + 1].value + (1 - p) * nodes[i + 1][j].value);
+        const early = american && hold !== null && exercise > hold + 1e-12 * K;
+        nodes[i].push({ price, hold, exercise, early, value: hold === null || early ? exercise : hold });
+      }
+    }
+    return { dt, u, d, p, discount, nodes, price: nodes[0][0].value };
+  }
+
+  // Price only, without keeping the nodes: for trees with many steps
+  function binomialPrice({ type, american, S, K, T, r, vol, q = 0, steps }) {
+    const dt = T / steps;
+    const move = vol * Math.sqrt(dt);
+    const p = (Math.exp((r - q) * dt) - Math.exp(-move)) / (Math.exp(move) - Math.exp(-move));
+    const discount = Math.exp(-r * dt);
+    const sign = type === 'call' ? 1 : -1;
+    const values = new Float64Array(steps + 1);
+    for (let j = 0; j <= steps; j++) values[j] = Math.max(sign * (S * Math.exp((2 * j - steps) * move) - K), 0);
+    for (let i = steps - 1; i >= 0; i--) {
+      for (let j = 0; j <= i; j++) {
+        values[j] = discount * (p * values[j + 1] + (1 - p) * values[j]);
+        if (american) values[j] = Math.max(values[j], sign * (S * Math.exp((2 * j - i) * move) - K));
+      }
+    }
+    return values[0];
+  }
+
   // ---------- American options with discrete dividends ----------
 
   // Black-Scholes price without dividends. Also handles a strike <= 0, which can
@@ -548,7 +598,7 @@ const Formulas = (() => {
 
   return {
     normalCDF, normalPDF, blackScholes, secondOrderGreeks, impliedVolatility, futuresPrice, black76, discreteDividends, straddle, binary, gap,
-    chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
+    fewestSteps, binomialTree, binomialPrice, chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
     interpolateRate, swapRate, swaption, cdsSpread
   };
 })();

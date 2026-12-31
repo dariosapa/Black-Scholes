@@ -13,7 +13,7 @@ const SIZES = {
 
 // Example inputs, chosen from the label of each field
 const EXAMPLES = [
-  [/shares/i, 50], [/contracts/i, 3], [/market price/i, 14], [/trigger/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
+  [/number of steps/i, 10],   [/shares/i, 50], [/contracts/i, 3], [/market price/i, 14], [/trigger/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
   [/notional|principal/i, 1000000], [/volat/i, 20], [/length/i, 5], [/time to maturity|maturity/i, 1],
   [/dividend yield/i, 2], [/dividend amount/i, 2], [/years to dividend/i, 0.5], [/cash payoff/i, 10],
   [/rate|probability/i, 5], [/years|time/i, 1]
@@ -71,7 +71,7 @@ function findProblems({ touch }) {
     });
   });
 
-  all('.greeks-table th, .greeks-table td').filter(cell => visible(cell) && cell.scrollWidth > cell.clientWidth + 1)
+  all('.greeks-table th, .greeks-table td, .tree-table th, .tree-table td').filter(cell => visible(cell) && cell.scrollWidth > cell.clientWidth + 1)
     .slice(0, 5).forEach(cell => problems.push(`the text of the table cell "${name(cell)}" overflows it`));
 
   if (touch) {
@@ -110,6 +110,7 @@ const SHARED_LINKS = {
   '#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11.6721', '5.4004'],
   'american-calculator.html#aSpot=100&aStrike=95&aTime=1&aRate=5&aVol=20&rows=2:0.25,2:0.75': ['10.8670', '5.1621'],
   'binary-calculator.html#binary-S=100&binary-K=95&binary-Q=20&binary-r=-1&binary-T=1&binary-vol=30': ['10.0009', '10.2001', '61.3190', '38.6810'],
+  'binomial-tree-calculator.html#bt-type=call&bt-style=european&bt-spot=100&bt-strike=95&bt-time=0.75&bt-vol=25&bt-rate=5&bt-div=3&bt-steps=4': ['11.8507', '11.6730'],
   'cds-calculator.html#cds-notional=100&cds-rfr=5&cds-recovery=40&cds-maturity=5&cds-interval=2&cds-compounding=continuous&cds-flat-dp=2': ['0.0122', '0.0203 x'],
   'cds-calculator.html#cds-notional=100&cds-rfr=5&cds-recovery=40&cds-maturity=5&cds-interval=1&cds-compounding=discrete&cds-flat-dp=&rows=1:1,3:2,5:3&mode=1': ['0.0132', '0.0221 x'],
   'chooser-options-calculator.html#chooser-spot=100&chooser-strike=95&chooser-T1=0.5&chooser-T2=2&chooser-rate=3&chooser-vol=30&chooser-div=1': ['24.7434', '32.2121'],
@@ -192,6 +193,22 @@ test('The CSV file follows the values on the page, not the last calculation', as
   expect(inputs[1]).toEqual(['Spot Price', '110']);
   expect(results[1]).toEqual(['Call Option', await page.locator('#callPrice').textContent()]);
   expect(results[1][1]).not.toBe('5.3231');
+});
+
+test('A box of the binomial tree shows its calculation, by click and from the keyboard', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.goto('/binomial-tree-calculator.html');
+  await page.locator('#decline-all').click();
+  const detail = page.locator('#bt-detail');
+  await expect(detail).toContainText('Today, stock price 100.0000.');
+  await page.locator('[data-node="2-0"]').click();
+  await expect(detail).toContainText('Exercising is better: the put is worth 20.6213.');
+  await expect(page.locator('.tree line.next')).toHaveCount(2);
+  await page.locator('[data-node="3-1"]').press('Enter');
+  await expect(detail).toContainText('The put pays 100.0000 − 89.0947 = 10.9053.');
+  // the chosen box stays chosen when the window changes size
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.tree-node.selected')).toHaveAttribute('data-node', '3-1');
 });
 
 for (const file of pages) {

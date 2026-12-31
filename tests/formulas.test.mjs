@@ -328,6 +328,121 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Binomial tree ----------
+
+{
+  // Independent reference: the price of a node from the definition, following every path (no memory of the
+  // nodes already calculated), with the probability found from the average growth of the stock.
+  const byPaths = (p, s, left) => {
+    const pays = Math.max(p.type === 'call' ? s - p.K : p.K - s, 0);
+    if (!left) return pays;
+    const dt = p.T / p.steps;
+    const u = Math.E ** (p.vol * dt ** 0.5);
+    const up = (Math.E ** ((p.r - p.q) * dt) - 1 / u) / (u - 1 / u);
+    const hold = (up * byPaths(p, s * u, left - 1) + (1 - up) * byPaths(p, s / u, left - 1)) / Math.E ** (p.r * dt);
+    return p.american ? Math.max(hold, pays) : hold;
+  };
+  const open = ({ type, american, S, K, T, vol, r, q, steps }) => {
+    const page = openCalculator('binomial-tree');
+    page.set({
+      'bt-type': type, 'bt-style': american ? 'american' : 'european', 'bt-spot': S, 'bt-strike': K, 'bt-time': T,
+      'bt-vol': vol * 100, 'bt-rate': r * 100, 'bt-div': q * 100, 'bt-steps': steps
+    });
+    page.run('calculateTree');
+    return page;
+  };
+  const base = { S: 100, K: 100, T: 1, vol: 0.2, r: 0.05, q: 0, steps: 3 };
+
+  test('Tree, published example (Hull: American put, S=50, K=52, r=5%, vol=30%, two steps of one year)', () => {
+    const page = open({ type: 'put', american: true, S: 50, K: 52, T: 2, vol: 0.3, r: 0.05, q: 0, steps: 2 });
+    assert.equal(page.read('bt-price').toFixed(2), '7.43');
+  });
+
+  for (const p of [
+    { ...base, type: 'put', american: true }, { ...base, type: 'put', american: false },
+    { ...base, type: 'call', american: true, q: 0.08, steps: 10 }, { ...base, type: 'call', american: false, K: 130, T: 2, r: -0.01, steps: 7 },
+    { type: 'put', american: true, S: 1.1, K: 1.2, T: 0.5, vol: 0.1, r: 0.04, q: 0.02, steps: 5 }, { ...base, type: 'put', american: true, steps: 1 }
+  ]) {
+    const name = `Tree, ${p.american ? 'American' : 'European'} ${p.type}, ${p.steps} steps, K=${p.K}`;
+    test(`${name}: every box`, () => {
+      const page = open(p);
+      const u = Math.exp(p.vol * Math.sqrt(p.T / p.steps));
+      const rows = [...page.document.querySelectorAll('.tree-table tbody tr')].map(row => [...row.children].map(cell => cell.textContent));
+      assert.equal(rows.length, (p.steps + 1) * (p.steps + 2) / 2);
+      for (const [step, ups, stock, hold, , value, choice] of rows) {
+        const s = p.S * u ** (2 * ups - step);
+        const expected = byPaths(p, s, p.steps - step);
+        assert.ok(Math.abs(stock - s) < 1e-4 && Math.abs(value - expected) < 1e-4, `step ${step}, ups ${ups}: ${value}, not ${expected}`);
+        const pays = Math.max(p.type === 'call' ? s - p.K : p.K - s, 0);
+        const node = page.document.querySelector(`[data-node="${step}-${ups}"]`);
+        const early = p.american && Number(step) < p.steps && pays > 0 && Math.abs(expected - pays) < 1e-9 && Number(hold) < pays;
+        assert.equal(node.classList.contains('early'), early);
+        if (p.american) assert.equal(choice === 'Exercise', early);
+        assert.ok(Math.abs(node.querySelector('.value').textContent - expected) < 0.0051);
+      }
+      assert.ok(Math.abs(page.read('bt-price') - byPaths(p, p.S, p.steps)) < 1e-4);
+    });
+    test(`${name}: chart`, () => {
+      const [chart] = open(p).window.eval('payoffs');
+      const [tree, limit] = chart.lines;
+      for (const steps of [1, 2, 9, 12]) assert.ok(Math.abs(tree.value(steps) - byPaths({ ...p, steps }, p.S, steps)) < 1e-9);
+      if (!p.american) assert.ok(Math.abs(limit.value() - ref.vanilla(p.type, p)) < 0.01);
+    });
+  }
+
+  test('Tree, 1,000 steps agree with the American options calculator', () => {
+    const american = openCalculator('american');
+    american.set({ aSpot: 100, aStrike: 100, aTime: 1, aRate: 5, aVol: 20 });
+    american.run('calculateAmericanOptions');
+    const price = american.document.querySelectorAll('.results .price')[1].textContent;
+    assert.ok(Math.abs(open({ ...base, type: 'put', american: true }).read('bt-limit') - price) < 0.002);
+  });
+
+  test('Tree, delta copies the option over the first step', () => {
+    const text = open({ ...base, type: 'put', american: true }).document.getElementById('btCalculationsContent').textContent;
+    const p = { ...base, type: 'put', american: true };
+    const u = Math.exp(0.2 * Math.sqrt(1 / 3));
+    const delta = (byPaths(p, 100 * u, 2) - byPaths(p, 100 / u, 2)) / (100 * u - 100 / u);
+    assert.ok(text.includes(`= ${delta.toFixed(4)}`), delta);
+  });
+
+  test('Tree, worked example and static values', () => {
+    const page = openCalculator('binomial-tree');
+    const text = page.document.querySelector('.page-text').textContent.replace(/\s+/g, ' ');
+    const p = { ...base, type: 'put', american: true };
+    const u = Math.exp(0.2 * Math.sqrt(1 / 3));
+    const m = x => x.toFixed(2);
+    const european = byPaths({ ...p, american: false }, 100, 3);
+    for (const part of [
+      `= ${u.toFixed(4)} and d = 1 / u = ${(1 / u).toFixed(4)}`, `ends at ${m(100 * u ** 3)}, ${m(100 * u)}, ${m(100 / u)} or ${m(100 / u ** 3)}`,
+      `pays 0, 0, ${m(100 - 100 / u)} or ${m(100 - 100 / u ** 3)}`, `= ${m(byPaths({ ...p, american: false }, 100 / u ** 2, 1))}. Exercising pays 100 − ${m(100 / u ** 2)} = ${m(100 - 100 / u ** 2)}`,
+      `Holding is worth ${m(byPaths(p, 100 / u, 2))} and exercising pays ${m(100 - 100 / u)}`,
+      `× ${m(byPaths(p, 100 * u, 2))} + 0.4562 × ${m(byPaths(p, 100 / u, 2))}) = ${m(byPaths(p, 100, 3))}`,
+      `gives ${m(european)}`, `adds ${m(byPaths(p, 100, 3) - european)}`, `the price is ${m(page.read('bt-limit'))}`
+    ]) assert.ok(text.includes(part), part);
+  });
+
+  test('Tree refuses values it cannot use, and says how many steps are needed', () => {
+    const page = open({ ...base, type: 'put', american: true });
+    const refuse = (values, words) => {
+      page.set({ 'bt-spot': 100, 'bt-vol': 20, 'bt-steps': 3, ...values });
+      page.run('calculateTree');
+      const message = page.document.getElementById('message');
+      assert.equal(message.hidden, false);
+      assert.match(message.textContent, words);
+      assert.equal(page.document.getElementById('bt-price').textContent, '–');
+      assert.equal(page.document.querySelectorAll('.tree-node').length, 0);
+    };
+    refuse({ 'bt-spot': '' }, /greater than zero/);
+    for (const steps of ['', 0, 11, 2.5]) refuse({ 'bt-steps': steps }, /from 1 to 10/);
+    refuse({ 'bt-vol': 2 }, /at least 7 steps/); // 5% ÷ 2% squared is 6.25
+    refuse({ 'bt-vol': 1 }, /too low/);
+    page.set({ 'bt-vol': 2, 'bt-steps': 7 });
+    page.run('calculateTree');
+    assert.equal(page.document.getElementById('message').hidden, true);
+  });
+}
+
 // ---------- Implied volatility ----------
 
 {
