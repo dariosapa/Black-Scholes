@@ -1,0 +1,262 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'greeks',
+  title: 'Option Greeks Calculator – Position Delta, Gamma, Theta',
+  description:
+    'Greeks of a whole option position: contracts bought or sold, shares to hedge, theta per day, vanna, charm and vomma, with a chart for each Greek.',
+  heading: 'Option Greeks Calculator',
+  related: { href: '/theory.html', text: 'Read the guide: vanilla options' },
+  about:
+    'Computes the Greeks of a position in European calls or puts, bought or sold: delta, gamma, vega, daily theta, rho, vanna, charm and vomma, with the shares needed for a delta hedge and charts by stock price.',
+  questions: [
+    {
+      question: 'What is position delta?',
+      answer: 'It is the delta of one option multiplied by the number of contracts and by the shares in each contract, with the opposite sign if you sold. It tells you how many shares would gain or lose the same amount as your options for a small move.'
+    },
+    {
+      question: 'How many shares are in a contract?',
+      answer: 'Usually 100 for options on US stocks. Index options and options in other markets have their own multiplier, and splits or mergers can change it. The number is in the description of the contract.'
+    },
+    {
+      question: 'Why is theta different from the one of the other calculators?',
+      answer: 'Here it is per calendar day, which is what most trading platforms show. The other calculators of this site give it per year: divide that value by 365 to get this one.'
+    },
+    {
+      question: 'Is it better to have positive or negative gamma?',
+      answer: 'Neither is better. Options you bought have positive gamma: large moves help you, but you lose theta every day. Options you sold are the opposite: you gain theta, and large moves hurt you.'
+    },
+    {
+      question: 'How do I get the Greeks of several options together?',
+      answer: 'Calculate each position, then add the values of the last column, Greek by Greek. This works for options on the same stock. Options on different stocks cannot be added in this way.'
+    },
+    {
+      question: 'What are vanna, charm and vomma for?',
+      answer: 'They tell you how the main Greeks change. Vanna and charm show how the delta hedge moves when volatility changes or a day passes. Vomma shows how vega changes with volatility. They matter for large positions and for hedges kept for several days.'
+    }
+  ]
+};
+const fields = [
+  { id: 'gk-type', label: 'Option Type', options: [['call', 'Call'], ['put', 'Put']] as [string, string][] },
+  { id: 'gk-side', label: 'Position', options: [['1', 'Bought'], ['-1', 'Sold']] as [string, string][] },
+  { id: 'gk-contracts', label: 'Number of Contracts', step: '1', value: '10' },
+  { id: 'gk-size', label: 'Shares per Contract', step: '1', value: '100' },
+  { id: 'gk-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'gk-strike', label: 'Strike Price', step: '0.0001', value: '105' },
+  { id: 'gk-time', label: 'Maturity (years)', step: '0.0001', value: '0.25' },
+  { id: 'gk-vol', label: 'Volatility (%)', value: '24' },
+  { id: 'gk-rate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'gk-div', label: 'Dividend Yield (%)', signed: true, value: '1' }
+];
+// Name, id and values of the example: one option, whole position
+const greeks = [
+  ['Delta', 'Delta', '0.3872', '387.20'],
+  ['Gamma', 'Gamma', '0.0319', '31.85'],
+  ['Vega', 'Vega', '0.1911', '191.10'],
+  ['Theta per day', 'Theta', '-0.0280', '-27.98'],
+  ['Rho', 'Rho', '0.0892', '89.16'],
+  ['Vanna', 'Vanna', '0.006435', '6.44'],
+  ['Charm per day', 'Charm', '-0.001097', '-1.10'],
+  ['Vomma', 'Vomma', '0.000914', '0.91']
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculatePositionGreeks()">Calculate Greeks</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'gk-price', title: 'Option Price', value: '3.0559' }, { id: 'gk-value', title: 'Position Value', value: '3055.89' }]}
+    sections={[{ id: 'gkGreeks', name: 'Greeks', open: true }, { id: 'gkCalculations', name: 'Calculations' }, { id: 'gkGraph', name: 'Graphs' }]}
+    note={{ id: 'gk-note', text: 'To hedge the delta of the position, sell 387.20 shares.' }}
+  />
+  <div id="gkGreeks" style="display:block;">
+    <table class="greeks-table position">
+      <thead>
+        <tr><th scope="col">Greek</th><th scope="col">One option</th><th scope="col">Position</th></tr>
+      </thead>
+      <tbody>
+        {greeks.map(([name, id, one, all]) => (
+          <tr><th scope="row">{name}</th><td id={`gkOne${id}`}>{one}</td><td id={`gkAll${id}`}>{all}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="chart-note greeks-units">Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point. Vanna and vomma: change of delta and vega per 1 percentage point of volatility.</p>
+  </div>
+  <Calculations id="gkCalculations" content="gkCalculationsContent" />
+  <PayoffCharts
+    id="gkGraph"
+    count={5}
+    note="Greeks of one option bought, for different spot prices: today and with a tenth of the time left. The dashed line marks the strike."
+  />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>What the position column tells you</h2>
+      <p>The Greeks of one option are small numbers. Multiplied by your contracts and shares, they become amounts of money that you can compare with what you are ready to lose:</p>
+      <ul>
+        <li><strong>Delta:</strong> gain or loss if the stock rises by 1. It is also the number of shares that behaves like your position.</li>
+        <li><strong>Gamma:</strong> how many shares are added to delta if the stock rises by 1.</li>
+        <li><strong>Vega:</strong> gain or loss if volatility rises by 1 percentage point.</li>
+        <li><strong>Theta:</strong> gain or loss for each day that passes, if nothing else changes.</li>
+        <li><strong>Rho:</strong> gain or loss if the interest rate rises by 1 percentage point.</li>
+      </ul>
+      <p>The last three describe how the first ones change. They are called second-order Greeks:</p>
+      <ul>
+        <li><strong>Vanna:</strong> change of delta if volatility rises by 1 percentage point.</li>
+        <li><strong>Charm:</strong> change of delta for each day that passes.</li>
+        <li><strong>Vomma:</strong> change of vega if volatility rises by 1 percentage point.</li>
+      </ul>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: one day of a position</h2>
+      <p>The calculator opens with 10 call contracts bought, 100 shares each. The stock is at 100, the strike is 105 and expiry is in three months. The next day the stock is at 102 and volatility has fallen from 24% to 23%. The Greeks explain the result:</p>
+      <ol>
+        <li><strong>Delta.</strong> 2 × 387.20 = 774.41.</li>
+        <li><strong>Gamma.</strong> 0.5 × 2² × 31.85 = 63.70.</li>
+        <li><strong>Theta.</strong> One day: −27.98.</li>
+        <li><strong>Vega.</strong> One point less: −191.10.</li>
+      </ol>
+      <p>The sum is 619.02. Pricing the options again with the new values gives a gain of 608.37. Most of the difference comes from vanna, because the stock and volatility moved together: 2 × (−1) × 6.44 = −12.87, which brings the estimate to 606.15.</p>
+      <p>The stock moved in the right direction, but almost a quarter of the gain from delta was lost to lower volatility. This is common after earnings.</p>
+    </section>
+
+    <section class="text">
+      <h2>How to read the charts</h2>
+      <ul>
+        <li><strong>Delta</strong> goes from 0 to 1 for a call, and from −1 to 0 for a put. Near expiry the change is concentrated around the strike.</li>
+        <li><strong>Gamma</strong> has its peak near the strike. As expiry approaches the peak becomes higher and narrower.</li>
+        <li><strong>Vega</strong> also has its peak near the strike, but it shrinks as expiry approaches.</li>
+        <li><strong>Theta</strong> costs most near the strike and close to expiry.</li>
+        <li><strong>Rho</strong> grows as the option goes in the money, and disappears with time.</li>
+      </ul>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>Small moves only.</strong> After a large move, a week or a jump of volatility, calculate again.</li>
+        <li><strong>European options.</strong> American options that could be exercised early have different Greeks: use the <a href="/american-calculator.html">American options calculator</a>.</li>
+        <li><strong>Calendar days.</strong> Theta spreads the loss over 365 days. Some platforms count only trading days, so their value is higher.</li>
+        <li><strong>One volatility.</strong> When the stock moves, the volatility of each option usually moves too, and the real delta can differ from this one.</li>
+      </ul>
+      <p>For the formulas of price and Greeks step by step, use the <a href="/theory-calculator.html">vanilla options calculator</a>. To find the volatility from a market price, use the <a href="/implied-volatility-calculator.html">implied volatility calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
+
+  <script is:inline>
+    // Charts of the last calculated Greeks
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'gkGraph') showPayoffCharts(id, payoffs);
+    }
+
+    function calculatePositionGreeks() {
+      try {
+        document.getElementById('message').hidden = true;
+        const type = document.getElementById('gk-type').value;
+        const side = number('gk-side');
+        const contracts = number('gk-contracts');
+        const size = number('gk-size');
+        const S = number('gk-spot');
+        const K = number('gk-strike');
+        const T = number('gk-time');
+        const vol = number('gk-vol') / 100;
+        const r = (number('gk-rate') || 0) / 100;
+        const q = (number('gk-div') || 0) / 100;
+        if (![contracts, size, S, K, T, vol].every(x => x > 0)) {
+          throw new Error('Please enter contracts, shares per contract, spot price, strike, maturity and volatility greater than zero.');
+        }
+
+        const inputs = { S, K, T, r, vol, q };
+        const { d1, d2, [type]: option } = Formulas.blackScholes(inputs);
+        const second = Formulas.secondOrderGreeks(inputs)[type];
+        const quantity = side * contracts * size;
+        const values = {
+          Delta: option.delta, Gamma: option.gamma, Vega: option.vega, Theta: option.theta / 365, Rho: option.rho,
+          Vanna: second.vanna, Charm: second.charm, Vomma: second.vomma
+        };
+        if (![option.price, ...Object.values(values)].every(Number.isFinite)) {
+          throw new Error('These inputs are outside the range the model can handle. Please check them.');
+        }
+
+        // never "-0.00" when a negative number rounds to zero
+        const fixed = (x, digits) => (Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x).toFixed(digits);
+        const n = x => fixed(x, 4);
+        // second-order Greeks, and all of them for exchange rates, are small: they need more decimals
+        const one = name => fixed(values[name], S < 10 || ['Vanna', 'Charm', 'Vomma'].includes(name) ? 6 : 4);
+        const money = x => fixed(x, 2);
+        for (const name of Object.keys(values)) {
+          setText(`gkOne${name}`, one(name));
+          setText(`gkAll${name}`, money(quantity * values[name]));
+        }
+        setText('gk-price', fixed(option.price, S < 10 ? 6 : 4));
+        setText('gk-value', money(quantity * option.price));
+        const shares = money(Math.abs(quantity * option.delta));
+        setText('gk-note', shares === '0.00' ? 'The delta of the position is close to zero: there is nothing to hedge.'
+          : `To hedge the delta of the position, ${quantity * option.delta > 0 ? 'sell' : 'buy'} ${shares} shares.`);
+
+        const call = type === 'call';
+        setHTML('gkCalculationsContent', `
+          <h4>Step 1: Size of the position</h4>
+          <p>${side > 0 ? '' : '−1 (sold) × '}${contracts} contracts × ${size} shares = ${quantity}</p>
+          <h4>Step 2: d1 and d2</h4>
+          <p><strong>d1</strong> = [ln(S/K) + (r − q + ½σ²)×T] ÷ (σ√T) = ${n(d1)}</p>
+          <p><strong>d2</strong> = d1 − σ√T = ${n(d2)}</p>
+          <h4>Step 3: Greeks of one option</h4>
+          <p><strong>Delta</strong> = ${call ? 'e<sup>−qT</sup> × N(d1)' : '−e<sup>−qT</sup> × N(−d1)'} = ${one('Delta')}</p>
+          <p><strong>Gamma</strong> = e<sup>−qT</sup> × N'(d1) ÷ (Sσ√T) = ${one('Gamma')}</p>
+          <p><strong>Vega</strong> = S × e<sup>−qT</sup> × √T × N'(d1) × 0.01 = ${one('Vega')}</p>
+          <p><strong>Theta per day</strong> = [−S × e<sup>−qT</sup> × N'(d1) × σ ÷ (2√T) ${call
+            ? '− rK × e<sup>−rT</sup> × N(d2) + qS × e<sup>−qT</sup> × N(d1)'
+            : '+ rK × e<sup>−rT</sup> × N(−d2) − qS × e<sup>−qT</sup> × N(−d1)'}] ÷ 365 = ${one('Theta')}</p>
+          <p><strong>Rho</strong> = ${call ? 'K × T × e<sup>−rT</sup> × N(d2)' : '−K × T × e<sup>−rT</sup> × N(−d2)'} × 0.01 = ${one('Rho')}</p>
+          <p><strong>Vanna</strong> = −e<sup>−qT</sup> × N'(d1) × d2 ÷ σ × 0.01 = ${one('Vanna')}</p>
+          <p><strong>Charm per day</strong> = {${call ? 'q × e<sup>−qT</sup> × N(d1)' : '−q × e<sup>−qT</sup> × N(−d1)'} − e<sup>−qT</sup> × N'(d1) × [2(r − q)T − d2σ√T] ÷ (2Tσ√T)} ÷ 365 = ${one('Charm')}</p>
+          <p><strong>Vomma</strong> = Vega × d1 × d2 ÷ σ × 0.01 = ${one('Vomma')}</p>
+          <h4>Step 4: Greeks of the position</h4>
+          <p>Each value × ${quantity}. For example, delta = ${one('Delta')} × ${quantity} = ${money(quantity * option.delta)}, calculated before rounding.</p>
+        `);
+
+        const grid = payoffGrid(S, [K]);
+        grid.values = grid.values.filter(x => x > 0);
+        const at = (x, time) => Formulas.blackScholes({ ...inputs, S: x, T: time })[type];
+        const digits = S < 10 ? 6 : 4;
+        const chart = (name, value) => ({
+          title: `${name} by Spot Price`,
+          summary: `${name} today at ${S.toFixed(S < 10 ? 4 : 2)}: ${fixed(value(option), digits)}`,
+          xTitle: 'Spot Price',
+          yTitle: name,
+          pointTitle: x => `Spot price: ${x.toFixed(S < 10 ? 4 : 2)}`,
+          digits,
+          grid,
+          mark: K,
+          lines: [
+            { label: `${name} today`, value: x => value(at(x, T)) },
+            { label: `${name} near expiry`, value: x => value(at(x, T / 10)) }
+          ]
+        });
+        payoffs = [
+          chart('Delta', g => g.delta), chart('Gamma', g => g.gamma), chart('Vega', g => g.vega),
+          chart('Theta per day', g => g.theta / 365), chart('Rho', g => g.rho)
+        ];
+      } catch (error) {
+        payoffs = null;
+        document.querySelectorAll('#greeks-calculator .price, #greeks-calculator td').forEach(el => { el.textContent = '–'; });
+        setText('gk-note', '');
+        setHTML('gkCalculationsContent', '<p class="empty-note">Calculate the Greeks to see the steps.</p>');
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
+      }
+    }
+
+    // The page opens with an example: write its steps too
+    document.addEventListener('DOMContentLoaded', calculatePositionGreeks);
+  </script>
+</CalculatorPage>

@@ -47,8 +47,12 @@
     const names = ['Delta', 'Gamma', 'Vega', 'Theta', 'Rho'];
     const table = card.querySelector('.greeks-table');
     if (table) {
-      const body = [...table.querySelectorAll('tbody tr')].map(row => [...row.children].slice(1).map(textOf));
-      return [{ head: ['Greek', 'Call', 'Put'], rows: names.map((name, i) => [name, ...body[i]]) }];
+      // names without their Greek letter
+      const rows = [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(textOf))
+        .map(([name, ...values]) => [name.replace(/ [\u0370-\u03FF]$/, ''), ...values]);
+      const note = card.querySelector('.greeks-units');
+      if (note) rows.push(['Units', textOf(note)]);
+      return [{ head: [...table.querySelectorAll('thead th')].map(textOf), rows }];
     }
     const columns = [...card.querySelectorAll('.greeks-column')];
     if (!columns.length) return [];
@@ -81,6 +85,7 @@
         tables.push({ grid: chart.grid, title, head, rows });
         continue;
       }
+      if (same.title !== title) same.title = 'Charts';
       same.head.push(...head.slice(1));
       same.rows.forEach((row, i) => row.push(...rows[i].slice(1)));
     }
