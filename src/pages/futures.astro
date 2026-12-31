@@ -1,114 +1,158 @@
 ---
 import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
 
 const page = {
   slug: 'futures',
-  title: 'Futures and Forwards – Differences, Pricing and Risk',
+  title: 'Futures vs Forwards – Differences, Pricing and Example',
   description:
-    'The key differences between futures and forward contracts, how they are priced, and how they are used for hedging and risk management.',
-  heading: 'Futures and Forwards – Differences, Pricing, and Risk Management',
+    'Futures vs forwards side by side: trading, daily settlement, margin, credit risk and price. With a day-by-day example and advice on which one to use.',
+  heading: 'Futures vs Forwards: Differences, Pricing and Example',
   product: 'Futures & Forwards',
   calculator: 'Futures and Forwards Calculator',
   about:
-    'Understand the key differences between futures and forward contracts, their pricing models, and risk management applications.',
+    'The differences between futures and forward contracts, how both are priced, and an example of daily settlement and margin calls.',
   topics: ['Futures contracts', 'Forward contracts', 'Cost of carry', 'Hedging'],
   questions: [
     {
-      question: 'What is the main difference between a forward and a futures contract?',
-      answer: 'Forwards are OTC, customizable agreements with counterparty risk; futures are standardized, exchange-traded, marked-to-market, and cleared through a clearinghouse.'
+      question: 'What is the main difference between futures and forwards?',
+      answer: 'A future is a standard contract traded on an exchange, with gains and losses paid every day. A forward is a private agreement between two parties, with terms of their choice and usually a single payment at maturity.'
     },
     {
-      question: 'How are forwards and futures priced?',
-      answer: 'Both rely on the cost-of-carry model. The forward price commonly uses F = S · e^(r·T), adjusted for dividends, storage costs or convenience yield where relevant.'
+      question: 'Do futures and forwards have the same price?',
+      answer: 'In theory yes, if the interest rate is constant. When rates change, daily settlement creates a small difference. It is usually negligible for contracts of a few months and can matter for contracts of several years.'
     },
     {
-      question: 'When should I use futures vs forwards for hedging?',
-      answer: 'Use forwards when customization is essential; use futures when you need liquidity, transparency and reduced counterparty risk, accepting margin requirements and daily settlement.'
+      question: 'Do forwards need a margin?',
+      answer: 'It depends on the agreement and on who signs it. Many forwards between financial firms require collateral, while a company that covers an invoice with its bank often uses a credit line.'
+    },
+    {
+      question: 'Can I leave the contract before maturity?',
+      answer: 'With a future you make the opposite trade on the exchange, and the position is closed. With a forward you need the agreement of the other party. You can also sign an opposite forward with someone else, but then you have two contracts and two parties that could default.'
+    },
+    {
+      question: 'What is a contract worth after it has been signed?',
+      answer: 'A forward to buy is worth the fair forward price of today minus the agreed price, discounted to today. A future goes back to zero after each daily settlement, because the gain or loss has already been paid.'
     }
   ]
 };
+const differences = [
+  ['Where it is traded', 'On an exchange', 'Directly between two parties'],
+  ['Terms', 'Standard size and dates', 'Any size, date and asset'],
+  ['Gains and losses', 'Paid every day', 'Usually paid at maturity'],
+  ['Money needed to start', 'Initial margin', 'None, or collateral if agreed'],
+  ['If the other party fails', 'The clearinghouse steps in', 'You bear the loss, less any collateral'],
+  ['Closing early', 'Easy: make the opposite trade', 'Needs the other party'],
+  ['Prices', 'Public', 'Private']
+];
 ---
 <GuidePage {...page}>
   <section>
-    <h2>What Are Futures and Forwards?</h2>
     <p>
-      Futures and forward contracts are fundamental financial derivatives used to manage risk, speculate on price movements, and identify arbitrage opportunities.
-      The key distinction lies in their trading environment: <strong>forward contracts</strong> are negotiated privately in the over-the-counter (OTC) market,
-      while <strong>futures contracts</strong> are standardized agreements traded on regulated exchanges.
+      Futures and forwards do the same job: they fix today the price of a purchase or a sale that takes place on a later date.
+      What changes is how they are traded and when the money moves. <strong>Futures</strong> are standard contracts traded on an exchange and settled every day.
+      <strong>Forwards</strong> are private agreements, usually settled once, at maturity.
+      To find the fair price of either one, use the <a href="/futures-calculator.html">futures and forwards calculator</a>.
     </p>
   </section>
 
   <section>
-    <h2>Key Features of Forward and Futures Contracts</h2>
-    <h3>Forward Contracts</h3>
-    <p>
-      A forward contract is a private agreement between two parties to buy or sell an asset at a predetermined price on a specified future date. Key features include:
-    </p>
-    <ul>
-      <li><strong>Customization:</strong> Terms such as contract size, maturity, and settlement can be freely negotiated.</li>
-      <li><strong>Counterparty Risk:</strong> Since no clearinghouse is involved, each party bears the risk of default by the other.</li>
-      <li><strong>Flexibility:</strong> Particularly useful for hedging tailored exposures or trading less liquid assets.</li>
-    </ul>
-    <h3>Futures Contracts</h3>
-    <p>
-      A futures contract is a standardized agreement traded on an exchange, supported by a clearinghouse that guarantees performance. Features include:
-    </p>
-    <ul>
-      <li><strong>Standardization:</strong> The exchange defines contract terms such as size, delivery months, and asset type.</li>
-      <li><strong>Daily Settlement:</strong> Profits and losses are settled each day through the mark-to-market process.</li>
-      <li><strong>Lower Counterparty Risk:</strong> The clearinghouse mitigates the risk of default.</li>
-      <li><strong>Liquidity:</strong> High trading volumes make it easier to enter and exit positions.</li>
-    </ul>
+    <h2>Futures vs forwards at a glance</h2>
+    <table>
+      <thead>
+        <tr><td></td><th scope="col">Futures</th><th scope="col">Forwards</th></tr>
+      </thead>
+      <tbody>
+        {differences.map(([name, futures, forwards]) => (
+          <tr><th scope="row">{name}</th><td>{futures}</td><td>{forwards}</td></tr>
+        ))}
+      </tbody>
+    </table>
   </section>
 
   <section>
-    <h2>How Are Futures and Forwards Priced?</h2>
+    <h2>Example: the same trade with both contracts</h2>
     <p>
-      Neither futures nor forwards require an upfront cost to enter (apart from transaction costs and margin requirements for futures).
-      Instead, their value comes from the <strong>cost-of-carry model</strong>, which links the forward or futures price to the current spot price,
-      adjusted for factors such as interest rates, dividends, and storage or convenience yields.
+      You agree to buy 1,000 units of an asset at 50.00, with maturity in three days. For the future, the exchange asks for an initial margin of 5,000.
+      If the account falls below the maintenance margin of 4,000, you must bring it back to 5,000. On the last day the asset is at 51.00.
+    </p>
+    <h3>With the future</h3>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Day</th><th scope="col">Futures price</th><th scope="col">Gain or loss</th><th scope="col">You pay in</th><th scope="col">Margin account</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Start</th><td>50.00</td><td>0</td><td>5,000</td><td>5,000</td></tr>
+        <tr><th scope="row">1</th><td>49.40</td><td>−600</td><td>0</td><td>4,400</td></tr>
+        <tr><th scope="row">2</th><td>48.80</td><td>−600</td><td>1,200</td><td>5,000</td></tr>
+        <tr><th scope="row">3</th><td>51.00</td><td>+2,200</td><td>0</td><td>7,200</td></tr>
+      </tbody>
+    </table>
+    <p>
+      On day 2 the loss takes the account to 3,800, below 4,000. You receive a <strong>margin call</strong> and pay in 1,200.
+      At the end you have paid in 6,200 and the account holds 7,200: a gain of 1,000.
+    </p>
+    <h3>With the forward</h3>
+    <p>
+      Without collateral, nothing is paid on days 1 and 2. At maturity you buy at 50.00 what is worth 51.00, and the gain is (51.00 − 50.00) × 1,000 = 1,000.
+    </p>
+    <p>
+      The result is the same, apart from the interest on the margin account. The path is not: with the future you needed 1,200 more on day 2,
+      while with the forward you had to trust the other party until the end.
+    </p>
+  </section>
+
+  <section>
+    <h2>How are futures and forwards priced?</h2>
+    <p>
+      Both prices come from the <strong>cost of carry</strong>: what it costs to buy the asset now and hold it until maturity.
     </p>
     <p class="formula">
-      Forward Price (F) = S · e<sup>(r − q + c)·T</sup>
+      F = S · e<sup>(r − q + c)·T</sup>
     </p>
+    <ul>
+      <li><strong>S</strong> is the spot price of today.</li>
+      <li><strong>r</strong> is the risk-free interest rate.</li>
+      <li><strong>q</strong> is the dividend yield, or the foreign interest rate for a currency.</li>
+      <li><strong>c</strong> is the storage cost minus the convenience yield, for commodities.</li>
+      <li><strong>T</strong> is the time to maturity in years.</li>
+    </ul>
     <p>
-      Where: <br>
-      <strong>S</strong> = current spot price <br>
-      <strong>r</strong> = risk-free interest rate <br>
-      <strong>q</strong> = dividend yield (or foreign risk-free rate in FX contracts) <br>
-      <strong>c</strong> = storage costs minus convenience yield <br>
-      <strong>T</strong> = time to maturity <br>
+      With a spot price of 100, a rate of 5%, a dividend yield of 2% and one year to maturity, the price is 100 · e<sup>0.03</sup> = 103.05 for both contracts.
     </p>
+    <h3>When the two prices differ</h3>
     <p>
-      Forwards and futures share the same theoretical pricing. However, due to <strong>daily settlement</strong>,
-      futures prices may deviate slightly from forwards when interest rates fluctuate.
+      If interest rates change over time, daily settlement matters. Suppose that the asset tends to rise when rates rise.
+      The holder of a future to buy receives the gains when they can be invested at a high rate, and pays the losses when borrowing is cheap.
+      This is an advantage, so the futures price is slightly higher than the forward price. If the asset tends to fall when rates rise, as bonds do, it is slightly lower.
     </p>
   </section>
 
   <section>
-    <h2>Hedging and Risk Management</h2>
+    <h2>Which one should you use?</h2>
+    <ul>
+      <li>
+        <strong>A forward</strong> fits when you need an exact amount and date. A company that will receive 730,000 dollars on 14 May can fix the exchange rate for that sum and that day.
+      </li>
+      <li>
+        <strong>A future</strong> fits when you want to enter and leave quickly, or do not want to depend on one counterparty. A farmer can sell wheat futures before the harvest and buy them back when the wheat is sold.
+      </li>
+    </ul>
     <p>
-      Both forwards and futures are widely applied in <strong>hedging price risk</strong>.
-      Forwards allow companies to lock in customized future prices, though they carry higher counterparty risk.
-      Futures, in contrast, offer liquidity and reduced credit risk, but require margin management and exposure to daily mark-to-market volatility.
+      With a future, the standard size and dates rarely match your needs exactly, so part of the risk remains. It is called <strong>basis risk</strong>.
+      You also need cash ready for margin calls, even when the hedge works as planned.
     </p>
   </section>
 
   <section>
-    <h2>Examples and Real-World Applications</h2>
-    <p>
-      A multinational corporation may use a forward contract to fix an exchange rate for future revenues.
-      A farmer might use futures to hedge against commodity price swings.
-      Traders and institutions also use these derivatives to speculate on expected price movements in markets such as agriculture, energy, and foreign exchange.
-    </p>
+    <h2>Risks to know</h2>
+    <ul>
+      <li><strong>Leverage:</strong> the margin is a small part of the value of the contract, so losses can be larger than the money you paid in.</li>
+      <li><strong>Liquidity:</strong> a position that would gain in the end can be closed early if you cannot meet a margin call.</li>
+      <li><strong>Credit:</strong> a forward with a large gain is worth only as much as the ability of the other party to pay.</li>
+    </ul>
+    <p>This page is for study and is not financial advice.</p>
   </section>
 
-  <section>
-    <h2>Conclusion</h2>
-    <p>
-      Futures and forwards are core instruments in global finance.
-      Forwards provide flexibility and customization in OTC markets, while futures offer transparency, liquidity, and reduced credit risk through exchange trading.
-      A solid grasp of their mechanics, pricing models, and practical applications is essential for effective trading and risk management.
-    </p>
-  </section>
+  <Questions questions={page.questions} />
 </GuidePage>
