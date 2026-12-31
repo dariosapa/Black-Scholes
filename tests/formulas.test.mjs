@@ -685,6 +685,55 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Guide to implied volatility ----------
+
+{
+  const page = openCalculator('implied-volatility.html');
+  const market = { S: 100, T: 0.5, r: 0.04, q: 0.01 };
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const rows = n => [...page.document.querySelectorAll('.numbers')[n].querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent));
+  // the volatility found by halving an interval, with the prices of the reference
+  const implied = (type, K, price) => {
+    let [low, high] = [0.01, 2];
+    for (let i = 0; i < 60; i++) {
+      const vol = (low + high) / 2;
+      if (ref.vanilla(type, { ...market, K, vol }) < price) low = vol; else high = vol;
+    }
+    return low;
+  };
+
+  test('Smile guide: volatilities and prices of the example', () => {
+    assert.equal(rows(0).length, 7);
+    for (const [strike, option, price, vol, flat] of rows(0)) {
+      const [type, K] = [option.toLowerCase(), Number(strike)];
+      assert.equal(vol, `${(100 * implied(type, K, Number(price))).toFixed(1)}%`, `strike ${K}`);
+      assert.equal(flat, ref.vanilla(type, { ...market, K, vol: 0.24 }).toFixed(2), `strike ${K} with 24%`);
+      assert.ok(type === (K < 100 ? 'put' : 'call'));
+    }
+    const points = [...page.document.querySelectorAll('.smile .value')].map(label => `${label.textContent}%`);
+    assert.deepEqual(points, rows(0).map(row => row[3]));
+    const label = page.document.querySelector('.smile svg').getAttribute('aria-label');
+    for (const i of [0, 5, 6]) assert.ok(label.includes(`${rows(0)[i][3]} at strike ${rows(0)[i][0]}`));
+  });
+
+  test('Smile guide: expiries around an event', () => {
+    for (const [expiry, vol] of rows(1)) {
+      const days = parseInt(expiry, 10);
+      assert.equal(vol, `${(100 * Math.sqrt((0.04 * (days - 1) / 365 + 0.0025) / (days / 365))).toFixed(1)}%`, expiry);
+    }
+  });
+
+  test('Smile guide: numbers in the text', () => {
+    const put = (K, vol) => ({ ...market, K, vol });
+    const delta = vol => ref.greeks(p => ref.vanilla('put', p), put(80, vol)).Delta;
+    const [own, flat] = [delta(implied('put', 80, 1.36)), delta(0.24)];
+    assert.ok(text.includes(`a delta of −${Math.abs(own).toFixed(2)} with its own volatility and of −${Math.abs(flat).toFixed(2)} with 24%`), `${own} ${flat}`);
+    assert.ok(text.includes(`${Math.round(-100 * own)} shares to buy instead of ${Math.round(-100 * flat)}`));
+    assert.ok(text.includes(`would be ${(0.67 - ref.vanilla('put', put(70, 0.24))).toFixed(2)} on a price of 0.67`));
+    assert.ok(Math.abs(1.36 / ref.vanilla('put', put(80, 0.24)) - 2.5) < 0.05);
+  });
+}
+
 // ---------- Implied volatility ----------
 
 {
