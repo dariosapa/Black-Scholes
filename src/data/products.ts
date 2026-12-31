@@ -16,6 +16,7 @@ export const productGroups: { title: string; products: Product[] }[] = [
       { slug: 'implied-volatility', name: 'Implied Volatility', summary: 'The volatility behind the market price of an option, and the expected move.', guide: false },
       { slug: 'american', name: 'American Options', summary: 'Early exercise on a binomial tree, with discrete dividends.' },
       { slug: 'binomial-tree', name: 'Binomial Tree', summary: 'A tree you can read node by node, and how it approaches the exact price.', guide: false },
+      { slug: 'monte-carlo', name: 'Monte Carlo', summary: 'The price from thousands of random simulations, next to the Black-Scholes one.', guide: false },
       { slug: 'discrete-div', name: 'Options with Discrete Dividends', summary: 'European options on a stock that pays dividends on known dates.' },
       { slug: 'index-options', name: 'Index Options', summary: 'European options on an index with a dividend yield.' },
       { slug: 'currency', name: 'Currency Options', summary: 'Options on an exchange rate, with domestic and foreign interest rates.' },
