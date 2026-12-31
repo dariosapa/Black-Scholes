@@ -134,7 +134,8 @@ for (const file of pages) {
         }
         await page.getByRole('button', { name: /^Calculate/ }).click();
         for (const button of await page.locator('main .toggle-btn[aria-expanded]').all()) {
-          await button.click();
+          // some pages open with a section already visible
+          if (await button.getAttribute('aria-expanded') === 'false') await button.click();
           await expect(button).toHaveText(/^Hide/);
         }
         // the charts appear when their library has been downloaded
