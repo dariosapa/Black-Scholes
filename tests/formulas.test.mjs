@@ -328,6 +328,112 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Strategies ----------
+
+{
+  const market = { S: 100, T: 0.25, vol: 0.25, r: 0.04, q: 0 };
+  const leg = (type, quantity, K, price) => ({ type, quantity, K, price });
+  const open = (legs, p = market) => {
+    const page = openCalculator('option-strategy');
+    const values = { 'st-spot': p.S, 'st-time': p.T, 'st-vol': p.vol * 100, 'st-rate': p.r * 100, 'st-div': p.q * 100 };
+    for (const n of [1, 2, 3, 4]) {
+      const { type = '', quantity = 1, K = '', price = '' } = legs[n - 1] || {};
+      Object.assign(values, { [`st-type${n}`]: type, [`st-side${n}`]: Math.sign(quantity), [`st-qty${n}`]: Math.abs(quantity), [`st-strike${n}`]: K, [`st-price${n}`]: price });
+    }
+    page.set(values);
+    page.run('calculateStrategy');
+    return page;
+  };
+  // Independent reference: results at expiry read from a fine grid of prices, one leg at a time
+  const value = (type, K, x) => ({ call: x > K ? x - K : 0, put: x < K ? K - x : 0, stock: x })[type];
+  const cases = {
+    'bull call spread': [leg('call', 1, 100), leg('call', -1, 110)], 'bear put spread': [leg('put', 1, 100), leg('put', -1, 90)],
+    straddle: [leg('call', 1, 100), leg('put', 1, 100)], 'short strangle': [leg('put', -1, 95), leg('call', -1, 105)],
+    butterfly: [leg('call', 1, 90), leg('call', -2, 100), leg('call', 1, 110)],
+    'iron condor': [leg('put', 1, 85), leg('put', -1, 95), leg('call', -1, 105), leg('call', 1, 115)],
+    'covered call': [leg('stock', 1), leg('call', -1, 105)], collar: [leg('stock', 1), leg('put', 1, 95), leg('call', -1, 105)],
+    'ratio with market prices': [leg('call', 1, 100, 5.1), leg('call', -3, 112, 1.75)], 'short stock and call': [leg('stock', -1, undefined, 99), leg('call', 1, 104, 3.2)]
+  };
+  for (const [name, legs] of Object.entries(cases)) for (const p of [market, { ...market, r: -0.01, q: 0.03, T: 1 }]) {
+    test(`Strategy, ${name}, T=${p.T}`, () => {
+      const page = open(legs, p);
+      const sum = f => legs.reduce((total, x) => total + x.quantity * f(x), 0);
+      const model = (x, m) => (x.type === 'stock' ? m.S : ref.vanilla(x.type, { ...m, K: x.K }));
+      const cost = sum(x => x.price ?? model(x, p));
+      const profit = s => sum(x => value(x.type, x.K, s)) - cost;
+      const grid = Array.from({ length: 100001 }, (_, i) => i / 100).map(profit); // from 0 to 1000
+      const rising = grid.at(-1) - grid.at(-2);
+      const near = (id, expected) => {
+        const text = page.document.getElementById(id).textContent;
+        if (expected === Infinity) assert.equal(text, 'Unlimited', id);
+        else assert.ok(Math.abs(text - expected) < 2e-4, `${id}: ${text}, not ${expected}`);
+      };
+      near('st-cost', cost);
+      near('st-profit', rising > 1e-6 ? Infinity : Math.max(...grid));
+      near('st-loss', rising < -1e-6 ? Infinity : -Math.min(...grid));
+      const crossings = grid.flatMap((y, i) => (i && Math.sign(y + 1e-9) !== Math.sign(grid[i - 1] + 1e-9) ? [i / 100] : []));
+      const written = (page.document.getElementById('st-note').textContent.match(/expiry: ([^A-Z]*)\. /)?.[1] || '').split(/ and |, /).filter(Boolean).map(Number);
+      assert.equal(written.length, crossings.length, `breakevens ${written}, not ${crossings}`);
+      crossings.forEach((x, i) => assert.ok(Math.abs(written[i] - x) < 0.0102, `${written[i]}, not ${x}`));
+
+      const greeks = legs.map(x => (x.type === 'stock' ? { Delta: 1, Gamma: 0, Vega: 0, Theta: 0, Rho: 0 } : ref.greeks(m => ref.vanilla(x.type, m), { ...p, K: x.K })));
+      for (const g of GREEKS) near(`st${g}`, legs.reduce((total, x, i) => total + x.quantity * greeks[i][g], 0) / (g === 'Theta' ? 365 : 1));
+
+      const [chart] = page.window.eval('payoffs');
+      for (const s of [70, 95, 100, 111]) {
+        assert.ok(Math.abs(chart.lines[0].value(s) - profit(s)) < 1e-6);
+        assert.ok(Math.abs(chart.lines[1].value(s) - (sum(x => model(x, { ...p, S: s })) - cost)) < 1e-6);
+      }
+      legs.forEach(x => assert.ok(!x.K || chart.grid.values.includes(x.K)));
+    });
+  }
+
+  test('Strategy, the list fills in legs around the spot price', () => {
+    const page = openCalculator('option-strategy');
+    const choose = (strategy, spot) => {
+      page.set({ 'st-spot': spot, 'st-strategy': strategy });
+      page.run('fillStrategy');
+      return [1, 2, 3, 4].map(n => ['type', 'side', 'qty', 'strike'].map(x => page.document.getElementById(`st-${x}${n}`).value).join(' ')).filter(x => !x.startsWith(' '));
+    };
+    assert.deepEqual(choose('butterfly', 4030), ['call 1 1 3600', 'call -1 2 4000', 'call 1 1 4400']);
+    assert.deepEqual(choose('collar', 37), ['stock 1 1 ', 'put 1 1 36', 'call -1 1 40']);
+    assert.deepEqual(choose('strangle', 1.1), ['put 1 1 1.05', 'call 1 1 1.15']);
+    for (const option of page.document.getElementById('st-strategy').options) {
+      if (option.value === 'custom') continue;
+      choose(option.value, 100);
+      assert.equal(page.document.getElementById('message').hidden, true, option.value);
+    }
+  });
+
+  test('Strategy, worked example and static values', () => {
+    const page = openCalculator('option-strategy');
+    const [a, b] = [100, 110].map(K => ref.vanilla('call', { ...market, K }));
+    const n = x => x.toFixed(2);
+    const text = page.document.querySelector('.page-text').textContent.replace(/\s+/g, ' ');
+    for (const part of [
+      `strike 100 costs ${n(a)}`, `brings in ${n(b)}`, `${n(a)} − ${n(b)} = ${n(a - b)}`, `10 − ${n(a - b)} = ${n(10 - a + b)}`,
+      `100 + ${n(a - b)} = ${n(100 + a - b)}`, `breakeven would be ${n(100 + a)}`, `risk about ${Math.round(100 * (a - b))} to gain at most ${Math.round(100 * (10 - a + b))}`
+    ]) assert.ok(text.includes(part), part);
+    assert.equal(page.document.getElementById('st-cost').textContent, (a - b).toFixed(4));
+  });
+
+  test('Strategy, wrong or missing values are explained', () => {
+    const refused = (legs, words, p) => {
+      const page = open(legs, p);
+      assert.match(page.document.getElementById('message').textContent, words);
+      assert.equal(page.document.getElementById('message').hidden, false);
+      assert.equal(page.document.getElementById('st-cost').textContent, '–');
+      assert.equal(page.window.eval('payoffs'), null);
+    };
+    refused([], /at least one leg/);
+    refused([leg('call', 1, '')], /strike greater than zero in leg 1/);
+    refused([leg('call', 1, 100), { ...leg('put', 1, 90), quantity: 0 }], /quantity greater than zero in leg 2/);
+    refused([leg('call', 1, 100, -2)], /cannot be negative/);
+    refused([leg('call', 1, 100)], /volatility greater than zero/, { ...market, vol: 0 });
+    assert.match(open([leg('call', 1, 100, 1), leg('call', -1, 110, 12)]).document.getElementById('st-note').textContent, /never loses/);
+  });
+}
+
 // ---------- Binomial tree ----------
 
 {
@@ -367,7 +473,7 @@ for (const [S, K, T, r, vol, q] of [
     test(`${name}: every box`, () => {
       const page = open(p);
       const u = Math.exp(p.vol * Math.sqrt(p.T / p.steps));
-      const rows = [...page.document.querySelectorAll('.tree-table tbody tr')].map(row => [...row.children].map(cell => cell.textContent));
+      const rows = [...page.document.querySelectorAll('.auto-table tbody tr')].map(row => [...row.children].map(cell => cell.textContent));
       assert.equal(rows.length, (p.steps + 1) * (p.steps + 2) / 2);
       for (const [step, ups, stock, hold, , value, choice] of rows) {
         const s = p.S * u ** (2 * ups - step);

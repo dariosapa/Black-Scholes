@@ -104,7 +104,7 @@
     }
     const message = card.querySelector('.calculator-message.error:not([hidden])');
     const prices = [...card.querySelectorAll('.results .price')].map(textOf);
-    if (!problem && prices.some(text => !/\d/.test(text))) {
+    if (!problem && prices.some(text => !/\d|Unlimited/.test(text))) {
       problem = message ? textOf(message) : 'Please check the values.';
     }
     return problem;

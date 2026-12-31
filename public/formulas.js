@@ -348,6 +348,51 @@ const Formulas = (() => {
     return values[0];
   }
 
+  // ---------- Strategies with several options ----------
+
+  // Options with the same expiry, and shares. Each leg has type (call, put or stock), quantity
+  // (negative when sold), K, and price, or null to use the model: Black-Scholes, or the spot price for shares.
+  // Everything is per share. "profit" is the result at expiry, "today" the result if the position
+  // is closed now at another stock price, both after the cost. maxProfit and maxLoss can be Infinity.
+  function strategy({ legs, S, T, r, vol, q = 0 }) {
+    const share = { delta: 1, gamma: 0, vega: 0, theta: 0, rho: 0 };
+    const model = (leg, spot) => (leg.type === 'stock' ? { ...share, price: spot }
+      : blackScholes({ S: spot, K: leg.K, T, r, vol, q })[leg.type]);
+    const total = value => legs.reduce((sum, leg) => sum + leg.quantity * value(leg), 0);
+    const pays = (leg, x) => (leg.type === 'stock' ? x : Math.max(leg.type === 'call' ? x - leg.K : leg.K - x, 0));
+
+    const prices = legs.map(leg => leg.price ?? model(leg, S).price);
+    const cost = legs.reduce((sum, leg, i) => sum + leg.quantity * prices[i], 0);
+    const payoff = x => total(leg => pays(leg, x));
+    const profit = x => payoff(x) - cost;
+    const today = x => total(leg => model(leg, x).price) - cost;
+    const greeks = Object.fromEntries(Object.keys(share).map(name => [name, total(leg => model(leg, S)[name])]));
+
+    // The profit is made of straight lines that meet at the strikes: its highest and lowest values are at
+    // a strike, at zero, or without limit when the last line keeps rising or falling.
+    const strikes = [...new Set(legs.filter(leg => leg.type !== 'stock').map(leg => leg.K))].sort((a, b) => a - b);
+    const corners = [0, ...strikes];
+    const values = corners.map(profit);
+    const slope = total(leg => (leg.type === 'put' ? 0 : 1));
+    const flat = Math.abs(slope) < 1e-9;
+    const maxProfit = !flat && slope > 0 ? Infinity : Math.max(...values);
+    const maxLoss = !flat && slope < 0 ? Infinity : -Math.min(...values);
+
+    const zero = 1e-9 * S;
+    const breakevens = [];
+    corners.forEach((x, i) => {
+      const value = values[i];
+      if (Math.abs(value) < zero) {
+        if (x > 0) breakevens.push(x);
+      } else if (i === corners.length - 1) {
+        if (!flat && value * slope < 0) breakevens.push(x - value / slope);
+      } else if (Math.abs(values[i + 1]) >= zero && value * values[i + 1] < 0) {
+        breakevens.push(x + (corners[i + 1] - x) * value / (value - values[i + 1]));
+      }
+    });
+    return { prices, cost, payoff, profit, today, greeks, strikes, slope: flat ? 0 : slope, maxProfit, maxLoss, breakevens };
+  }
+
   // ---------- American options with discrete dividends ----------
 
   // Black-Scholes price without dividends. Also handles a strike <= 0, which can
@@ -598,7 +643,7 @@ const Formulas = (() => {
 
   return {
     normalCDF, normalPDF, blackScholes, secondOrderGreeks, impliedVolatility, futuresPrice, black76, discreteDividends, straddle, binary, gap,
-    fewestSteps, binomialTree, binomialPrice, chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
+    strategy, fewestSteps, binomialTree, binomialPrice, chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
     interpolateRate, swapRate, swaption, cdsSpread
   };
 })();

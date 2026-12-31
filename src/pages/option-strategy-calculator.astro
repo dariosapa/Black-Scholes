@@ -1,0 +1,337 @@
+---
+import CalculatorPage from '../layouts/CalculatorPage.astro';
+import Calculations from '../components/Calculations.astro';
+import Fields from '../components/Fields.astro';
+import PayoffCharts from '../components/PayoffCharts.astro';
+import Results from '../components/Results.astro';
+
+const page = {
+  slug: 'option-strategy',
+  title: 'Option Strategy Calculator – Profit, Loss, Breakevens',
+  description:
+    'Profit and loss chart of spreads, strangles, butterflies, iron condors, covered calls and your own strategies, with breakevens and Greeks. Free.',
+  heading: 'Option Strategy Calculator',
+  related: { href: '/straddle.html', text: 'Read the guide: straddle' },
+  about:
+    'Combines up to four options or shares with the same expiry and shows cost, maximum profit, maximum loss, breakevens, Greeks and the profit and loss chart, at expiry and today.',
+  questions: [
+    {
+      question: 'What does a negative net cost mean?',
+      answer: 'That you receive money when you open the position, because the options you sell are worth more than the ones you buy. It is called a credit. You keep it, but you take on the risk of the options you sold.'
+    },
+    {
+      question: 'Do I have to enter the market prices?',
+      answer: 'No. If a price is empty, the calculator uses the Black-Scholes price with your volatility. If you enter the prices you see in the market, cost, profit, loss and breakevens are the ones of your real trade.'
+    },
+    {
+      question: 'Why is the loss sometimes unlimited?',
+      answer: 'If you sell more calls than you own in calls and shares, every further rise of the stock costs you money, and there is no highest price for a stock. A bought call at a higher strike puts a limit to the loss.'
+    },
+    {
+      question: 'How do I turn the results into money?',
+      answer: 'The results are for quantities of one share. Multiply them by the shares in a contract, usually 100 for options on US stocks. In a covered call, quantity 1 of stock and 1 of call means 100 shares for each contract.'
+    },
+    {
+      question: 'Can I combine options with different expiries?',
+      answer: 'Not on this page. When the first option of a calendar spread expires, the other one still has a value that depends on the volatility of that day, so there is no fixed payoff to draw.'
+    }
+  ]
+};
+const strategies = [
+  ['bull-call', 'Bull Call Spread'], ['bear-put', 'Bear Put Spread'], ['straddle', 'Straddle'], ['strangle', 'Strangle'],
+  ['butterfly', 'Butterfly'], ['iron-condor', 'Iron Condor'], ['covered-call', 'Covered Call'],
+  ['protective-put', 'Protective Put'], ['collar', 'Collar'], ['custom', 'Your Own']
+] as [string, string][];
+const fields = [
+  { id: 'st-strategy', label: 'Strategy', options: strategies },
+  { id: 'st-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'st-time', label: 'Maturity (years)', step: '0.0001', value: '0.25' },
+  { id: 'st-vol', label: 'Volatility (%)', value: '25' },
+  { id: 'st-rate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'st-div', label: 'Dividend Yield (%)', signed: true, value: '0' }
+];
+// The first strategy is the example: type, side and strike of each leg
+const legs = [['call', '1', '100'], ['call', '-1', '110'], ['', '1', ''], ['', '1', '']];
+const types = [['', 'None'], ['call', 'Call'], ['put', 'Put'], ['stock', 'Stock']];
+const sides = [['1', 'Buy'], ['-1', 'Sell']];
+const greeks = [['Delta', 'Delta'], ['Gamma', 'Gamma'], ['Vega', 'Vega'], ['Theta per day', 'Theta'], ['Rho', 'Rho']];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <div id="st-legs" class="legs">
+    {legs.map(([type, side, strike], i) => {
+      const n = i + 1;
+      return (
+        <fieldset class="leg">
+          <legend>Leg {n}</legend>
+          <div class="leg-fields">
+            <div class="input-group">
+              <label for={`st-type${n}`}>Type</label>
+              <select id={`st-type${n}`} aria-label={`Leg ${n} Type`}>{types.map(([value, text]) => <option value={value} selected={value === type}>{text}</option>)}</select>
+            </div>
+            <div class="input-group" data-used hidden={!type}>
+              <label for={`st-side${n}`}>Position</label>
+              <select id={`st-side${n}`} aria-label={`Leg ${n} Position`}>{sides.map(([value, text]) => <option value={value} selected={value === side}>{text}</option>)}</select>
+            </div>
+            <div class="input-group" data-used hidden={!type}>
+              <label for={`st-qty${n}`}>Quantity</label>
+              <input type="number" inputmode="decimal" id={`st-qty${n}`} aria-label={`Leg ${n} Quantity`} step="1" value="1" autocomplete="off" />
+            </div>
+            <div class="input-group" data-strike hidden={!type}>
+              <label for={`st-strike${n}`}>Strike</label>
+              <input type="number" inputmode="decimal" id={`st-strike${n}`} aria-label={`Leg ${n} Strike`} step="0.0001" value={strike} autocomplete="off" />
+            </div>
+            <div class="input-group" data-used hidden={!type}>
+              <label for={`st-price${n}`}>Market Price</label>
+              <input type="number" inputmode="decimal" id={`st-price${n}`} aria-label={`Leg ${n} Market Price`} step="0.0001" placeholder="Optional" autocomplete="off" />
+            </div>
+          </div>
+        </fieldset>
+      );
+    })}
+  </div>
+  <p class="legs-note">All the options have the same expiry. Without a market price, an option is priced with Black-Scholes and the stock at the spot price.</p>
+  <button class="calculate-btn" onclick="calculateStrategy()">Calculate Strategy</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'st-cost', title: 'Net Cost', value: '3.5544' }, { id: 'st-profit', title: 'Maximum Profit', value: '6.4456' }, { id: 'st-loss', title: 'Maximum Loss', value: '3.5544' }]}
+    sections={[{ id: 'stGraph', name: 'Graph', open: true }, { id: 'stGreeks', name: 'Greeks' }, { id: 'stCalculations', name: 'Calculations' }]}
+    note={{ id: 'st-note', text: 'Breakeven at expiry: 103.5544. Results are per share.' }}
+  />
+  <PayoffCharts
+    id="stGraph"
+    count={1}
+    open
+    note="Profit or loss per share, after the cost of the position. The line of today uses Black-Scholes. The dashed line marks the spot price."
+  />
+  <div id="stGreeks" style="display:none;">
+    <table class="greeks-table position">
+      <thead>
+        <tr><th scope="col">Greek</th><th scope="col">Whole strategy</th></tr>
+      </thead>
+      <tbody>
+        {greeks.map(([name, id]) => <tr><th scope="row">{name}</th><td id={`st${id}`}>–</td></tr>)}
+      </tbody>
+    </table>
+    <p class="chart-note greeks-units">Per share. Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point.</p>
+  </div>
+  <Calculations id="stCalculations" content="stCalculationsContent" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>Which strategy does what</h2>
+      <p>Choose a strategy from the list and the calculator fills in the legs around the spot price. Then change them as you like.</p>
+      <h3>If you expect a direction</h3>
+      <ul>
+        <li><strong>Bull call spread:</strong> buy a call, sell one with a higher strike. You pay less than for the call alone, and give up the gain above the second strike.</li>
+        <li><strong>Bear put spread:</strong> buy a put, sell one with a lower strike. It is the same idea for a fall.</li>
+      </ul>
+      <h3>If you expect a large move, but not its direction</h3>
+      <ul>
+        <li><strong>Straddle:</strong> buy a call and a put with the same strike.</li>
+        <li><strong>Strangle:</strong> buy a put below the spot price and a call above it. It costs less than a straddle and needs a larger move.</li>
+      </ul>
+      <h3>If you expect the price to stay where it is</h3>
+      <ul>
+        <li><strong>Butterfly:</strong> buy a call below, sell two in the middle, buy one above. It costs little and pays most if the stock ends at the middle strike.</li>
+        <li><strong>Iron condor:</strong> sell a put and a call around the spot price, buy a put and a call further away. You receive money at the start, and the bought options limit the loss.</li>
+      </ul>
+      <h3>If you own the stock</h3>
+      <ul>
+        <li><strong>Covered call:</strong> sell a call on your shares. You collect its price and give up the gain above the strike.</li>
+        <li><strong>Protective put:</strong> buy a put. Below its strike you stop losing.</li>
+        <li><strong>Collar:</strong> do both. The call you sell pays for part of the put, or for all of it.</li>
+      </ul>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: a bull call spread</h2>
+      <p>The calculator opens with a stock at 100 and options that expire in three months, with a volatility of 25% and a rate of 4%.</p>
+      <ol>
+        <li><strong>Cost.</strong> The call with strike 100 costs 5.47. Selling the call with strike 110 brings in 1.92. The net cost is 5.47 − 1.92 = 3.55.</li>
+        <li><strong>Below 100.</strong> Both calls expire worthless. You lose what you paid, 3.55, and never more.</li>
+        <li><strong>Above 110.</strong> The first call gains exactly what the second one loses. You receive 110 − 100 = 10, so the profit stops at 10 − 3.55 = 6.45.</li>
+        <li><strong>Breakeven.</strong> 100 + 3.55 = 103.55.</li>
+      </ol>
+      <p>With the first call alone the breakeven would be 105.47. The spread needs a smaller rise and risks less money, in exchange for a limit to the gain. With contracts of 100 shares, you risk about 355 to gain at most 645.</p>
+    </section>
+
+    <section class="text">
+      <h2>How to read the chart</h2>
+      <ul>
+        <li><strong>At expiry:</strong> straight lines that bend at each strike. Where they cross zero there is a breakeven.</li>
+        <li><strong>Today:</strong> what you would gain or lose by closing the position now, if the stock were suddenly at another price. As time passes this curve moves towards the line at expiry.</li>
+      </ul>
+      <p>With market prices different from the Black-Scholes ones, the curve of today does not cross zero at the spot price: the distance is what you paid above or below the model.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One expiry.</strong> Calendar and diagonal spreads are not covered.</li>
+        <li><strong>One volatility.</strong> In the market each strike has its own. Enter the market prices to have the real cost.</li>
+        <li><strong>European exercise.</strong> With American options, the ones you sold can be exercised against you before expiry, for example just before a dividend.</li>
+        <li><strong>No commissions, taxes or margin.</strong> With four legs, commissions and the difference between bid and ask prices can take a large part of the profit.</li>
+        <li><strong>Dividends on shares.</strong> The profit at expiry of a position with stock does not include the dividends you receive.</li>
+      </ul>
+      <p>To study a straddle in detail, use the <a href="/straddle-calculator.html">straddle calculator</a>. For a single option, use the <a href="/theory-calculator.html">vanilla options calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
+
+  <script is:inline>
+    // Chart of the last calculated strategy
+    let payoffs = null;
+
+    function renderSection(id) {
+      if (id === 'stGraph') showPayoffCharts(id, payoffs);
+    }
+
+    // Legs of the known strategies: type, quantity (negative when sold) and distance of the strike from
+    // the spot price, in steps of about 5%
+    const STRATEGIES = {
+      'bull-call': [['call', 1, 0], ['call', -1, 2]],
+      'bear-put': [['put', 1, 0], ['put', -1, -2]],
+      straddle: [['call', 1, 0], ['put', 1, 0]],
+      strangle: [['put', 1, -1], ['call', 1, 1]],
+      butterfly: [['call', 1, -2], ['call', -2, 0], ['call', 1, 2]],
+      'iron-condor': [['put', 1, -3], ['put', -1, -1], ['call', -1, 1], ['call', 1, 3]],
+      'covered-call': [['stock', 1], ['call', -1, 1]],
+      'protective-put': [['stock', 1], ['put', 1, -1]],
+      collar: [['stock', 1], ['put', 1, -1], ['call', -1, 1]]
+    };
+    const LEGS = [1, 2, 3, 4];
+    const field = (name, n) => document.getElementById(`st-${name}${n}`);
+
+    // Only the fields that a leg needs are visible
+    function showLegFields() {
+      LEGS.forEach(n => {
+        const type = field('type', n).value;
+        const leg = field('type', n).closest('.leg');
+        leg.querySelectorAll('[data-used]').forEach(group => { group.hidden = !type; });
+        leg.querySelector('[data-strike]').hidden = !type || type === 'stock';
+      });
+    }
+
+    function fillStrategy() {
+      const legs = STRATEGIES[document.getElementById('st-strategy').value];
+      if (!legs) return;
+      const S = number('st-spot') > 0 ? number('st-spot') : 100;
+      // the closest to 5% of the price among 1, 2, 5 and their multiples by ten
+      const power = 10 ** Math.floor(Math.log10(S * 0.05));
+      const away = m => Math.abs(Math.log(m * power / (S * 0.05)));
+      const step = [1, 2, 5, 10].reduce((best, m) => (away(m) < away(best) ? m : best)) * power;
+      const middle = Math.round(S / step) * step;
+      LEGS.forEach(n => {
+        const [type, quantity, distance] = legs[n - 1] || ['', 1];
+        field('type', n).value = type;
+        field('side', n).value = String(Math.sign(quantity));
+        field('qty', n).value = String(Math.abs(quantity));
+        field('strike', n).value = distance === undefined ? '' : String(Number((middle + distance * step).toPrecision(8)));
+        field('price', n).value = '';
+      });
+      calculateStrategy();
+    }
+
+    function calculateStrategy() {
+      try {
+        document.getElementById('message').hidden = true;
+        showLegFields();
+        const S = number('st-spot');
+        const T = number('st-time');
+        const vol = number('st-vol') / 100;
+        const r = (number('st-rate') || 0) / 100;
+        const q = (number('st-div') || 0) / 100;
+        if (![S, T, vol].every(x => x > 0)) {
+          throw new Error('Please enter spot price, maturity and volatility greater than zero.');
+        }
+        const used = LEGS.filter(n => field('type', n).value);
+        if (!used.length) throw new Error('Please choose the type of at least one leg.');
+        const legs = used.map(n => {
+          const type = field('type', n).value;
+          const quantity = number(`st-qty${n}`);
+          const K = type === 'stock' ? null : number(`st-strike${n}`);
+          const written = field('price', n).value;
+          if (!(quantity > 0)) throw new Error(`Please enter a quantity greater than zero in leg ${n}.`);
+          if (type !== 'stock' && !(K > 0)) throw new Error(`Please enter a strike greater than zero in leg ${n}.`);
+          if (written !== '' && !(Number(written) >= 0)) throw new Error(`The market price of leg ${n} cannot be negative. Choose Sell if you receive it.`);
+          return { n, type, K, quantity: quantity * number(`st-side${n}`), price: written === '' ? null : Number(written) };
+        });
+
+        const result = Formulas.strategy({ legs, S, T, r, vol, q });
+        const { cost, maxProfit, maxLoss, breakevens, strikes, greeks, slope } = result;
+        if (![cost, result.today(S), ...Object.values(greeks)].every(Number.isFinite)) {
+          throw new Error('These inputs are outside the range the model can handle. Please check them.');
+        }
+
+        // never "-0.00" when a negative number rounds to zero
+        const fixed = (x, digits) => (Math.abs(x) < 0.5 * 10 ** -digits ? 0 : x).toFixed(digits);
+        const long = S < 10 ? 6 : 4;
+        const n = x => fixed(x, long);
+        const limit = x => (x === Infinity ? 'Unlimited' : n(Math.max(x, 0)));
+        setText('st-cost', n(cost));
+        setText('st-profit', limit(maxProfit));
+        setText('st-loss', limit(maxLoss));
+        const list = breakevens.map(n).join(breakevens.length === 2 ? ' and ' : ', ');
+        const sentences = [breakevens.length ? `${breakevens.length > 1 ? 'Breakevens' : 'Breakeven'} at expiry: ${list}.`
+          : maxLoss <= 0 ? 'At these prices the position never loses: check them.'
+            : maxProfit <= 0 ? 'At these prices the position never gains: check them.' : 'There is no breakeven.'];
+        if (Number(n(cost)) < 0) sentences.push(`You receive ${n(-cost)} when you open the position.`);
+        sentences.push('Results are per share.');
+        setText('st-note', sentences.join(' '));
+
+        const values = { Delta: greeks.delta, Gamma: greeks.gamma, Vega: greeks.vega, Theta: greeks.theta / 365, Rho: greeks.rho };
+        for (const [name, value] of Object.entries(values)) setText(`st${name}`, n(value));
+
+        const name = { call: 'Call', put: 'Put', stock: 'Stock' };
+        const rows = legs.map((leg, i) => `<tr><td>${leg.n}</td><td>${name[leg.type]}</td><td>${leg.K ?? '–'}</td><td>${leg.quantity}</td><td>${n(result.prices[i])}</td><td>${n(leg.quantity * result.prices[i])}</td></tr>`);
+        const prices = [...new Set([0, ...strikes, ...breakevens])].sort((a, b) => a - b);
+        const outcomes = prices.map(x => `<tr><td>${n(x)}</td><td>${n(result.payoff(x))}</td><td>${n(result.profit(x))}</td></tr>`);
+        const last = strikes.length ? `Above ${strikes.at(-1)}` : 'At every price';
+        setHTML('stCalculationsContent', `
+          <h4>Step 1: Cost of the position</h4>
+          <p>Cost of a leg = quantity × price. The quantity is negative for what you sell.</p>
+          <table class="auto-table"><thead><tr><th>Leg</th><th>Type</th><th>Strike</th><th>Qty</th><th>Price</th><th>Cost</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+          <p><strong>Net cost</strong> = ${n(cost)}</p>
+          <h4>Step 2: Profit at expiry</h4>
+          <p>A call pays max(S − K, 0), a put pays max(K − S, 0), the stock is worth S. Profit = payoff − net cost.</p>
+          <table class="auto-table"><thead><tr><th>Stock</th><th>Payoff</th><th>Profit</th></tr></thead><tbody>${outcomes.join('')}</tbody></table>
+          <h4>Step 3: Limits</h4>
+          <p>Between these prices the profit is a straight line. ${last} it ${slope === 0 ? 'does not change' : `${slope > 0 ? 'rises' : 'falls'} by ${fixed(Math.abs(slope), 4).replace(/\.?0+$/, '')} for each 1 of the stock, without limit`}.</p>
+          <p><strong>Maximum profit</strong> = ${limit(maxProfit)}</p>
+          <p><strong>Maximum loss</strong> = ${limit(maxLoss)}</p>
+        `);
+
+        const digits = S < 10 ? 4 : 2;
+        const grid = payoffGrid(S, strikes, breakevens, undefined, 0.3);
+        grid.values = grid.values.filter(x => x > 0);
+        payoffs = [{
+          title: 'Profit or Loss by Stock Price',
+          summary: `Net cost ${fixed(cost, digits)} · Maximum profit ${maxProfit === Infinity ? 'unlimited' : fixed(Math.max(maxProfit, 0), digits)} · Maximum loss ${maxLoss === Infinity ? 'unlimited' : fixed(Math.max(maxLoss, 0), digits)}`,
+          xTitle: 'Stock Price',
+          pointTitle: x => `Stock price: ${x.toFixed(digits)}`,
+          digits,
+          grid,
+          mark: S,
+          lines: [{ label: 'At expiry', value: result.profit }, { label: 'Today', value: result.today }]
+        }];
+      } catch (error) {
+        payoffs = null;
+        document.querySelectorAll('#option-strategy-calculator .price, #stGreeks td').forEach(el => { el.textContent = '–'; });
+        setText('st-note', '');
+        setHTML('stCalculationsContent', '<p class="empty-note">Calculate the strategy to see the steps.</p>');
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
+      }
+      if (document.getElementById('stGraph').style.display !== 'none') renderSection('stGraph');
+    }
+
+    document.getElementById('st-strategy').addEventListener('change', fillStrategy);
+    document.getElementById('st-legs').addEventListener('input', () => {
+      document.getElementById('st-strategy').value = 'custom';
+      showLegFields();
+    });
+
+    // The page opens with an example
+    document.addEventListener('DOMContentLoaded', calculateStrategy);
+  </script>
+</CalculatorPage>

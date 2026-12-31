@@ -5,13 +5,15 @@ interface Props {
   id: string;
   count?: number;
   note?: string;
+  // Visible when the page opens
+  open?: boolean;
 }
 const {
-  id, count = 2,
+  id, count = 2, open = false,
   note = 'Profit or loss if the option is held to expiry, after the premium. The dashed line marks the strike.'
 } = Astro.props;
 ---
-<div id={id} class="graph-container" style="display:none;">
+<div id={id} class:list={['graph-container', { first: open }]} style={`display:${open ? 'block' : 'none'};`}>
   <p class="empty-note charts-empty"></p>
   <div class="charts-content" hidden>
     <div class:list={['charts-grid', { single: count === 1 }]}>

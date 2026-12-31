@@ -14,6 +14,17 @@ sub { font-size: 0.8em; line-height: 1; vertical-align: sub; }
 .curve { margin: 1rem 0; }
 .subheading { margin: 1rem 0; color: var(--primary); }
 
+/* ---------- Legs of a strategy ---------- */
+.legs { display: grid; gap: 1rem; margin: 0 0 2rem; }
+.leg { min-width: 0; margin: 0; padding: 0.75rem 1rem 1rem; border: 1px solid #E2E8F0; border-radius: 8px; background: var(--background); }
+.leg legend { padding: 0 0.4rem; color: var(--primary); font-weight: 700; }
+.leg-fields { display: grid; grid-template-columns: 1.1fr 1fr 0.8fr 1fr 1.2fr; gap: 0.75rem; align-items: end; }
+.leg .input-group input, .leg .input-group select { background: #fff; }
+.legs-note { margin: -0.75rem 0 1.5rem; font-size: 0.875rem; line-height: 1.5; color: #444; }
+@media (max-width: 860px) {
+  .leg-fields { grid-template-columns: 1fr 1fr; }
+}
+
 /* ---------- Buttons ---------- */
 button.calculate-btn, .toggle-btn { width: 100%; border: none; border-radius: 8px; background: var(--primary); color: #fff; cursor: pointer; transition: all 0.3s; }
 button.calculate-btn { margin-top: 1rem; }
@@ -93,10 +104,12 @@ th { background: var(--background); }
 .tree-legend .early::before { background: var(--primary); }
 .tree-detail { margin-top: 1rem; padding: 1rem; border-left: 4px solid var(--primary); background: var(--background); line-height: 1.6; }
 .tree-detail p { margin: 0; }
-.calculations .tree-table { table-layout: auto; font-variant-numeric: tabular-nums; }
+.calculations .auto-table { table-layout: auto; font-variant-numeric: tabular-nums; }
 
 /* ---------- Charts ---------- */
 .graph-container { margin-top: 2rem; }
+/* Open from the start: it keeps the space of its chart while the library loads */
+.graph-container.first { min-height: 460px; }
 .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 20px; }
 .charts-grid.single { grid-template-columns: 1fr; }
 /* The chart never becomes wider than its space, not even while the window changes size */

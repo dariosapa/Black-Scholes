@@ -257,7 +257,7 @@ const fields = [
           <p><strong>Discount for one step</strong> = e<sup>−rΔt</sup> = ${discount.toFixed(4)}</p>
           <h4>Step 3: Every box of the tree</h4>
           <p>Stock price = ${S} × u<sup>ups</sup> × d<sup>steps − ups</sup>. Hold = discount × (p × value after an up move + (1 − p) × value after a down move).</p>
-          <table class="tree-table"><thead><tr><th>Step</th><th>Ups</th><th>Stock</th><th>Hold</th><th>Exercise</th><th>Value</th>${american ? '<th>Choice</th>' : ''}</tr></thead><tbody>${rows.join('')}</tbody></table>
+          <table class="auto-table"><thead><tr><th>Step</th><th>Ups</th><th>Stock</th><th>Hold</th><th>Exercise</th><th>Value</th>${american ? '<th>Choice</th>' : ''}</tr></thead><tbody>${rows.join('')}</tbody></table>
           <h4>Step 4: Shares that copy the option</h4>
           <p><strong>Delta</strong> = (value up − value down) ÷ (price up − price down) = (${n(up.value)} − ${n(down.value)}) ÷ (${n(up.price)} − ${n(down.price)}) = ${delta.toFixed(4)}</p>
           <p>For the first step, ${Math.abs(delta).toFixed(4)} shares ${delta < 0 ? 'sold short' : 'bought'} and some cash gain and lose exactly as much as the option.</p>
