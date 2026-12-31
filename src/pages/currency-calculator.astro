@@ -14,32 +14,102 @@ const page = {
   heading: 'Currency Options Calculator',
   guide: 'currency options',
   about:
-    'FX options calculator using the Black-Scholes-Garman-Kohlhagen model. Calculates currency call and put prices, Greeks, and payoff charts with foreign/domestic interest rates.'
+    'FX options calculator using the Black-Scholes-Garman-Kohlhagen model. Calculates currency call and put prices, Greeks, and payoff charts with foreign/domestic interest rates.',
+  questions: [
+    {
+      question: 'Which currency is domestic and which is foreign?',
+      answer: 'The foreign currency is the one you buy or sell, and it comes first in the pair. The domestic currency is the one used to express the price. In EUR/USD at 1.10, one euro costs 1.10 dollars: the euro is foreign and the dollar is domestic, wherever you live.'
+    },
+    {
+      question: 'In which currency is the price?',
+      answer: 'In the domestic currency, for one unit of the foreign one. Multiply it by the size of the contract to get the total cost. To express the cost in the foreign currency, divide it by the spot rate.'
+    },
+    {
+      question: 'Why are there two interest rates?',
+      answer: 'Because each currency earns its own rate. The foreign rate works like the dividend yield of a stock: whoever holds the foreign currency receives it, while whoever holds the option does not.'
+    },
+    {
+      question: 'Is a call on the euro the same as a put on the dollar?',
+      answer: 'Yes, in the EUR/USD pair. The right to buy 100,000 euros at 1.12 is the right to sell 112,000 dollars at the same rate. The two names describe the same contract.'
+    },
+    {
+      question: 'Can I use it for pairs such as USD/JPY?',
+      answer: 'Yes. Enter the rate as it is quoted, for example 150 yen for one dollar. The dollar is then the foreign currency and the yen the domestic one, so the price is in yen for one dollar.'
+    },
+    {
+      question: 'What does rho measure here?',
+      answer: 'The effect of the domestic interest rate. A currency option also reacts to the foreign rate, in the opposite direction. You find that value at the end of the Greeks calculations.'
+    }
+  ]
 };
 const fields = [
-  { id: 'cSpot', label: 'Spot Price', step: '0.0001' },
-  { id: 'cStrike', label: 'Strike Price', step: '0.0001' },
-  { id: 'cTime', label: 'Maturity (years)' },
-  { id: 'cRate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'cVol', label: 'Volatility (%)' },
-  { id: 'fcRate', label: 'Foreign Currency Rate (%)', signed: true }
+  { id: 'cSpot', label: 'Spot Exchange Rate (S)', step: '0.0001', value: '1.10' },
+  { id: 'cStrike', label: 'Strike Exchange Rate (K)', step: '0.0001', value: '1.12' },
+  { id: 'cRate', label: 'Domestic Interest Rate (%)', signed: true, value: '4' },
+  { id: 'fcRate', label: 'Foreign Interest Rate (%)', signed: true, value: '2.5' },
+  { id: 'cTime', label: 'Maturity (years)', value: '0.5' },
+  { id: 'cVol', label: 'Volatility (%)', value: '8' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateCurrencyPrices()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'cCallPrice', title: 'Call Option' }, { id: 'cPutPrice', title: 'Put Option' }]}
+    cards={[{ id: 'cCallPrice', title: 'Call Option', value: '0.019323' }, { id: 'cPutPrice', title: 'Put Option', value: '0.030810' }]}
     sections={[{ id: 'currencyCalculations', name: 'Calculations' }, { id: 'currencyGreeks', name: 'Greeks' }, { id: 'currencyGraph', name: 'Graph' }]}
+    note={{ id: 'cNote', text: 'For 100,000 units of the foreign currency, the call costs 1,932.35 and the put 3,081.04. Forward rate: 1.1083.' }}
   />
   <Calculations id="currencyCalculations" content="currencyCalculationsContent" />
   <Greeks
     id="currencyGreeks"
     content="currencyGreeksCalculationsContent"
-    columns={[{ title: 'Call Greeks', prefix: 'cCall' }, { title: 'Put Greeks', prefix: 'cPut' }]}
+    columns={[
+      { title: 'Call Greeks', prefix: 'cCall', values: ['0.4319', '6.2534', '0.003027', '-0.030567', '0.002279'] },
+      { title: 'Put Greeks', prefix: 'cPut', values: ['-0.5556', '6.2534', '0.003027', '-0.013813', '-0.003210'] }
+    ]}
     units="Delta per 1 of the exchange rate, gamma per 1 squared, vega and rho (domestic rate) per 1 percentage point, theta per year."
   />
   <PayoffCharts id="currencyGraph" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How currency options are priced</h2>
+      <p>A currency option gives the right to buy (call) or sell (put) a foreign currency at a fixed rate on a future date. The Garman-Kohlhagen model prices it like Black-Scholes, with two interest rates instead of one:</p>
+      <div class="formula">
+        <p><strong>Call</strong> = S e<sup>−r<sub>f</sub>T</sup> N(d1) − K e<sup>−rT</sup> N(d2)</p>
+        <p><strong>Put</strong> = K e<sup>−rT</sup> N(−d2) − S e<sup>−r<sub>f</sub>T</sup> N(−d1)</p>
+      </div>
+      <p>Here r is the domestic rate and r<sub>f</sub> the foreign one. Together they set the <strong>forward rate</strong>, the fair exchange rate for a future date:</p>
+      <div class="formula">
+        <p><strong>F</strong> = S e<sup>(r − r<sub>f</sub>) × T</sup></p>
+      </div>
+      <p>The currency with the higher interest rate is cheaper in the forward market than today. This is why the call and the put with the strike at the spot rate usually have different prices.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: a call on the euro</h2>
+      <p>The calculator opens with EUR/USD at 1.10, a strike of 1.12 and six months to expiry. The dollar rate is 4%, the euro rate is 2.5% and the volatility is 8%. These are example values, not market data.</p>
+      <ol>
+        <li><strong>Forward rate.</strong> 1.10 × e<sup>(0.04 − 0.025) × 0.5</sup> = 1.1083. The strike is above it, so the call is out of the money.</li>
+        <li><strong>Terms of the formula.</strong> d1 = −0.1577 and d2 = −0.2142, so N(d1) = 0.4374 and N(d2) = 0.4152.</li>
+        <li><strong>Price for one euro.</strong> With the formula above, the call is worth 0.0193 dollars.</li>
+        <li><strong>Price of the contract.</strong> For 100,000 euros the cost is 1,932 dollars, or 1,932 / 1.10 = 1,757 euros.</li>
+      </ol>
+      <p>You can check the result with put-call parity. The call minus the put must be equal to the discounted difference between the forward rate and the strike: e<sup>−0.02</sup> × (1.1083 − 1.12) = −0.0115. The two prices give 0.0193 − 0.0308 = −0.0115.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One volatility for every strike.</strong> The currency market quotes a different volatility for each strike, often higher far from the forward rate.</li>
+        <li><strong>No sudden jumps.</strong> Exchange rates can jump when a central bank stops defending a level, as the Swiss one did in January 2015.</li>
+        <li><strong>European exercise.</strong> For an option that can be exercised earlier, the price can be higher.</li>
+        <li><strong>Rates with continuous compounding.</strong> A rate paid once a year has to be converted with ln(1 + rate). For short maturities the difference is small.</li>
+      </ul>
+      <p>To see which option protects an importer or an exporter, read the <a href="/currency.html">guide to currency options</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -51,6 +121,7 @@ const fields = [
 
     function calculateCurrencyPrices() {
       try {
+        document.getElementById('message').hidden = true;
         // 1. Read inputs and validate
         const S     = number('cSpot');
         const K     = number('cStrike');
@@ -60,7 +131,7 @@ const fields = [
         const sigma = (number('cVol') || 0) / 100;  // volatility
 
         if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
-          throw new Error("Please enter all values (S, K, T, σ) greater than zero");
+          throw new Error('Please enter a spot rate, strike, maturity and volatility greater than zero.');
         }
 
         // 2. Compute d1 and d2
@@ -71,9 +142,13 @@ const fields = [
         const { delta: callDelta, theta: callTheta, rho: callRho, gamma, vega } = callOption;
         const { delta: putDelta, theta: putTheta, rho: putRho } = putOption;
 
-        // 5. Render numeric prices
-        setText('cCallPrice', call.toFixed(4));
-        setText('cPutPrice',  put.toFixed(4));
+        // 5. Render numeric prices. Rates such as 1.10 need more decimals than a stock price
+        const digits = S < 10 ? 6 : 4;
+        setText('cCallPrice', call.toFixed(digits));
+        setText('cPutPrice',  put.toFixed(digits));
+        const amount = x => (x * 100000).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const forward = Formulas.futuresPrice({ S, T, r, q: rf });
+        setText('cNote', `For 100,000 units of the foreign currency, the call costs ${amount(call)} and the put ${amount(put)}. Forward rate: ${forward.toFixed(S < 0.1 ? 6 : 4)}.`);
 
         // 6. Build “Calculations” HTML
         const steps = `
@@ -89,28 +164,28 @@ const fields = [
 
           <h4>Step 2: Call & Put Prices</h4>
           <p><strong>Call</strong> = S e<sup>−r<sub>f</sub>T</sup>N(d1) − K e<sup>−rT</sup>N(d2)</p>
-          <p>= ${S.toFixed(4)}×e<sup>−${(rf*T).toFixed(4)}</sup>×N(${d1.toFixed(4)}) 
-            − ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
-            = ${call.toFixed(4)}</p>
+          <p>= ${S.toFixed(4)}×e<sup>${(-rf*T).toFixed(4)}</sup>×N(${d1.toFixed(4)}) 
+            − ${K.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
+            = ${call.toFixed(digits)}</p>
           <p><strong>Put</strong> = K e<sup>−rT</sup>N(−d2) − S e<sup>−r<sub>f</sub>T</sup>N(−d1)</p>
-          <p>= ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
-            − ${S.toFixed(4)}×e<sup>−${(rf*T).toFixed(4)}</sup>×N(−${d1.toFixed(4)})
-            = ${put.toFixed(4)}</p>
+          <p>= ${K.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${(-d2).toFixed(4)}) 
+            − ${S.toFixed(4)}×e<sup>${(-rf*T).toFixed(4)}</sup>×N(${(-d1).toFixed(4)})
+            = ${put.toFixed(digits)}</p>
         `;
         setHTML('currencyCalculationsContent', steps);
 
         // 7. Render numeric Greeks
         setText('cCallDelta', callDelta.toFixed(4));
         setText('cCallGamma', gamma.toFixed(4));
-        setText('cCallVega',  vega.toFixed(4));
-        setText('cCallTheta', callTheta.toFixed(4));
-        setText('cCallRho',   callRho.toFixed(4));
+        setText('cCallVega',  vega.toFixed(digits));
+        setText('cCallTheta', callTheta.toFixed(digits));
+        setText('cCallRho',   callRho.toFixed(digits));
 
         setText('cPutDelta', putDelta.toFixed(4));
         setText('cPutGamma', gamma.toFixed(4));
-        setText('cPutVega',  vega.toFixed(4));
-        setText('cPutTheta', putTheta.toFixed(4));
-        setText('cPutRho',   putRho.toFixed(4));
+        setText('cPutVega',  vega.toFixed(digits));
+        setText('cPutTheta', putTheta.toFixed(digits));
+        setText('cPutRho',   putRho.toFixed(digits));
 
         // 8. Build “Greeks” HTML
         const greekSteps = `
@@ -118,19 +193,33 @@ const fields = [
           <p><strong>Δ<sub>Call</sub></strong> = e<sup>−r<sub>f</sub>T</sup>N(d1) = ${callDelta.toFixed(4)}</p>
           <p><strong>Δ<sub>Put</sub></strong>  = e<sup>−r<sub>f</sub>T</sup>[N(d1)−1] = ${putDelta.toFixed(4)}</p>
           <p><strong>Γ</strong>        = e<sup>−r<sub>f</sub>T</sup>φ(d1)/(Sσ√T) = ${gamma.toFixed(4)}</p>
-          <p><strong>ν</strong>        = e<sup>−r<sub>f</sub>T</sup>S√Tφ(d1)×0.01 = ${vega.toFixed(4)}</p>
-          <p><strong>θ<sub>Call</sub></strong> = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) − rK e<sup>−rT</sup>N(d2) + r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(d1)] = ${callTheta.toFixed(4)}</p>
-          <p><strong>θ<sub>Put</sub></strong>  = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) + rK e<sup>−rT</sup>N(−d2) − r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(−d1)] = ${putTheta.toFixed(4)}</p>
-          <p><strong>ρ<sub>Call</sub></strong> = K T e<sup>−rT</sup>N(d2)×0.01 = ${callRho.toFixed(4)}</p>
-          <p><strong>ρ<sub>Put</sub></strong>  = −K T e<sup>−rT</sup>N(−d2)×0.01 = ${putRho.toFixed(4)}</p>
+          <p><strong>ν</strong>        = e<sup>−r<sub>f</sub>T</sup>S√Tφ(d1)×0.01 = ${vega.toFixed(digits)}</p>
+          <p><strong>θ<sub>Call</sub></strong> = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) − rK e<sup>−rT</sup>N(d2) + r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(d1)] = ${callTheta.toFixed(digits)}</p>
+          <p><strong>θ<sub>Put</sub></strong>  = [−(Sσφ(d1)e<sup>−r<sub>f</sub>T</sup>)/(2√T) + rK e<sup>−rT</sup>N(−d2) − r<sub>f</sub>S e<sup>−r<sub>f</sub>T</sup>N(−d1)] = ${putTheta.toFixed(digits)}</p>
+          <p><strong>ρ<sub>Call</sub></strong> = K T e<sup>−rT</sup>N(d2)×0.01 = ${callRho.toFixed(digits)}</p>
+          <p><strong>ρ<sub>Put</sub></strong>  = −K T e<sup>−rT</sup>N(−d2)×0.01 = ${putRho.toFixed(digits)}</p>
+          <p><strong>ρ foreign, Call</strong> = −T S Δ<sub>Call</sub>×0.01 = ${(-T * S * callDelta * 0.01).toFixed(digits)}</p>
+          <p><strong>ρ foreign, Put</strong>  = −T S Δ<sub>Put</sub>×0.01 = ${(-T * S * putDelta * 0.01).toFixed(digits)}</p>
         `;
         setHTML('currencyGreeksCalculationsContent', greekSteps);
-        payoffs = callAndPutPayoffs({ center: S, strike: K, call, put, prefix: 'Currency' });
+        payoffs = callAndPutPayoffs({
+          center: S, strike: K, call, put, prefix: 'Currency', xTitle: 'Exchange Rate at Expiry', digits: S < 10 ? 4 : 2,
+          // exchange rates move less than stocks: show about three standard deviations
+          width: Math.min(0.5, Math.max(0.1, 3 * sigma * Math.sqrt(T)))
+        });
       } catch (error) {
-        alert("Error: " + error.message);
         payoffs = null;
-        document.querySelectorAll('.price').forEach(el => { el.textContent = '0.0000'; });
+        document.querySelectorAll('#currency-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('cNote', '');
+        for (const id of ['currencyCalculationsContent', 'currencyGreeksCalculationsContent']) {
+          setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
+        }
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateCurrencyPrices);
   </script>
 </CalculatorPage>
