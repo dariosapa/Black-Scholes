@@ -441,6 +441,74 @@ for (const [S, alpha, T1, T2, r, vol, q] of [
     pairs(page, callPut(ref.forwardStart, { S, alpha, T1, T2, r, vol, q }, (t, x) => `fs${t}${x}`), { times: ['T1', 'T2'] }));
 }
 
+{
+  const page = openCalculator('forward-start-options');
+  const guide = openCalculator('forward-start-options.html');
+  const text = open => open.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const p = { S: 100, alpha: 1, T1: 0.5, T2: 1.5, r: 0.04, vol: 0.25, q: 0.02 };
+  const normal = (type, change) => ref.vanilla(type, { S: 100, K: 100, T: 1, r: 0.04, vol: 0.25, q: 0.02, ...change });
+
+  check('Forward start, example already filled in',
+    pairs(page, callPut(ref.forwardStart, p, (t, x) => `fs${t}${x}`), { times: ['T1', 'T2'] }));
+
+  test('Forward start, price of the same option starting today', () => {
+    const note = open => open.document.getElementById('fs-note').textContent;
+    const expected = o => ['call', 'put'].map(type => ref.vanilla(type, { S: o.S, K: o.alpha * o.S, T: o.T2 - o.T1, r: o.r, vol: o.vol, q: o.q }).toFixed(4));
+    const [call, put] = expected(p);
+    assert.ok(note(page).includes(`call would cost ${call} and the put ${put}`), note(page));
+    const other = openCalculator('forward-start-options');
+    other.set({ fsS: 60, fsX: 110, fsStart: 0.25, fsTime: 1 });
+    other.run('calculateForwardStartOptions');
+    const [call2, put2] = expected({ ...p, S: 60, alpha: 1.1, T1: 0.25, T2: 1 });
+    assert.ok(note(other).includes(`call would cost ${call2} and the put ${put2}`), note(other));
+  });
+
+  test('Forward start does not keep old results when an input is missing or the dates are not in order', () => {
+    for (const [wrong, message] of [[{ fsS: '' }, /greater than zero/], [{ fsTime: 0.5 }, /later than the option start/]]) {
+      const other = openCalculator('forward-start-options');
+      other.set(wrong);
+      other.run('calculateForwardStartOptions');
+      assert.equal(other.document.getElementById('message').hidden, false);
+      assert.match(other.document.getElementById('message').textContent, message);
+      assert.equal(other.document.getElementById('fsCallPrice').textContent, '–');
+      assert.equal(other.window.eval('payoffs'), null);
+    }
+  });
+
+  test('Forward start, worked example and answers', () => {
+    const call = normal('call');
+    for (const number of [
+      `one year to expiry is worth ${call.toFixed(4)}`,
+      `= ${Math.exp(-0.01).toFixed(4)}`,
+      `${call.toFixed(4)} × ${Math.exp(-0.01).toFixed(4)} = ${ref.forwardStart('call', p).toFixed(2)}`,
+      `one year and a half, costs ${normal('call', { T: 1.5 }).toFixed(2)}`,
+      `strike is 125 and the call is worth ${normal('call', { S: 125, K: 125 }).toFixed(2)}`,
+      `strike is 80 and the call is worth ${normal('call', { S: 80, K: 80 }).toFixed(2)}`,
+      `this is ${call.toFixed(2)}% of the stock price`,
+      `= ${(100 * Math.sqrt(0.25 ** 2 * 1.5 - 0.2 ** 2 * 0.5)).toFixed(2)}%`
+    ]) assert.ok(text(page).includes(number), number);
+  });
+
+  test('Forward start guide: strikes, Greeks and series of options', () => {
+    const [strikes, sensitivities, series] = [...guide.document.querySelectorAll('.numbers')]
+      .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent.replace('−', '-'))));
+    for (const [S, strike, call, share] of strikes) {
+      const value = normal('call', { S: Number(S), K: Number(S) });
+      assert.deepEqual([strike, call, share], [S, value.toFixed(2), `${(100 * value / S).toFixed(2)}%`]);
+    }
+    const forward = ref.greeks(x => ref.forwardStart('call', x), p, { times: ['T1', 'T2'] });
+    const vanilla = ref.greeks(x => ref.vanilla('call', x), { S: 100, K: 100, T: 1.5, r: 0.04, vol: 0.25, q: 0.02 });
+    assert.equal(sensitivities.length, 5);
+    for (const [name, a, b] of sensitivities) {
+      assert.ok(Math.abs(a - forward[name]) < 6e-5 && Math.abs(b - vanilla[name]) < 6e-5, name);
+    }
+    const prices = [0, 0.25, 0.5, 0.75].map(T1 => T1 ? ref.forwardStart('call', { ...p, T1, T2: T1 + 0.25 }) : normal('call', { T: 0.25 }));
+    const total = prices.reduce((sum, x) => sum + x);
+    assert.deepEqual(series.map(row => row[1]), [...prices, total].map(x => x.toFixed(2)));
+    assert.ok(text(guide).includes(`single call for the whole year costs ${normal('call').toFixed(2)}`));
+  });
+}
+
 test('Forward start, textbook value 4.4064 (S=60, strike 110%, T1=0.25, T2=1, r=8%, vol=30%, q=4%)', () => {
   const p = { S: 60, alpha: 1.1, T1: 0.25, T2: 1, r: 0.08, vol: 0.3, q: 0.04 };
   assert.ok(Math.abs(ref.forwardStart('call', p) - 4.4064) < 1e-4);
@@ -693,8 +761,7 @@ for (const [name, run, fields, prices, profits] of [
 for (const [name, values, run, message] of [
   ['swap', { maturity: 1.3, frequency: 2 }, 'calculateSwap', /whole number of payment periods/],
   ['swaption', { 'swaption-L': 100, 'swaption-Sk': 5, 'swaption-vol': 20, 'swaption-T': 1, 'swaption-n': 1.3, 'swaption-m': 2 }, 'calculateSwaption', /whole number of payment periods/],
-  ['cds', { 'cds-rfr': 5, 'cds-recovery': 100, 'cds-maturity': 5, 'cds-interval': 1, 'cds-flat-dp': 2 }, 'calculateCDS', /recovery rate/],
-  ['forward-start-options', { fsS: 100, fsX: 100, fsStart: 1, fsTime: 1, fsRate: 5, fsVol: 20 }, 'calculateForwardStartOptions', /later than the option start/]
+  ['cds', { 'cds-rfr': 5, 'cds-recovery': 100, 'cds-maturity': 5, 'cds-interval': 1, 'cds-flat-dp': 2 }, 'calculateCDS', /recovery rate/]
 ]) {
   test(`${name} refuses ${JSON.stringify(values)}`, () => {
     const page = openCalculator(name);
