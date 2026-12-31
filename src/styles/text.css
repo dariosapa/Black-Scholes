@@ -6,10 +6,17 @@
 .text ul, .text ol { margin: 0 0 1rem; padding-left: 1.5rem; }
 .text li { margin-bottom: 0.5rem; }
 .text a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+/* Tables of text: they fit the screen instead of scrolling */
+.text table { display: table; margin: 0 0 1rem; font-size: 1rem; table-layout: auto; white-space: normal; }
+.text td:nth-child(2) { text-align: left; }
 .formula { margin-bottom: 1rem; padding: 1rem 1.25rem; border-left: 4px solid var(--primary); background: #fff; }
 .formula p { margin: 0.35rem 0; }
 .questions h3 { margin: 1.5rem 0 0.35rem; color: #000; font-size: 1.125rem; }
 .questions p { margin: 0; }
 @media (max-width: 900px) {
   .text h2 { font-size: 1.6rem; }
+}
+@media (max-width: 600px) {
+  .text table { font-size: 0.875rem; }
+  .text th, .text td { padding: 8px 6px; }
 }

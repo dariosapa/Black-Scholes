@@ -4,6 +4,8 @@
 interface Column {
   title: string;
   prefix: string;
+  // Delta, gamma, vega, theta and rho shown when the page opens
+  values?: string[];
 }
 interface Props {
   id: string;
@@ -11,24 +13,26 @@ interface Props {
   columns?: Column[];
   groups?: { title?: string; columns: Column[] }[];
   units?: string;
+  // Visible when the page opens. The button of the section needs "open" too, in Results.astro
+  open?: boolean;
 }
 const {
-  id, content, columns = [], groups = [{ columns }],
+  id, content, columns = [], groups = [{ columns }], open = false,
   units = 'Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.'
 } = Astro.props;
 const greeks = [['Delta', 'Δ'], ['Gamma', 'Γ'], ['Vega', 'ν'], ['Theta', 'θ'], ['Rho', 'ρ']];
 ---
-<div id={id} class="calculations" style="display:none;">
+<div id={id} class="calculations" style={`display:${open ? 'block' : 'none'};`}>
   {groups.map(({ title, columns }) => (
     <div class={title && 'greeks-category'}>
       {title && <h4>{title}</h4>}
       <div class="greeks-columns">
-        {columns.map(({ title, prefix }) => (
+        {columns.map(({ title, prefix, values = [] }) => (
           <div class="greeks-column">
             <div class="result-card">
               <h3>{title}</h3>
-              {greeks.map(([name, symbol]) => (
-                <p><strong>{name} {symbol}:</strong>{' '}<span class="price" id={prefix + name}>0.0000</span></p>
+              {greeks.map(([name, symbol], i) => (
+                <p><strong>{name} {symbol}:</strong>{' '}<span class="price" id={prefix + name}>{values[i] ?? '0.0000'}</span></p>
               ))}
             </div>
           </div>

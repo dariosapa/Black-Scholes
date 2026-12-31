@@ -2,7 +2,7 @@
 // Main results and buttons that open the sections with the details.
 interface Props {
   cards: { id: string; title: string; value?: string }[];
-  sections?: { id: string; name: string }[];
+  sections?: { id: string; name: string; open?: boolean }[];
   // One line of text under the results
   note?: { id: string; text: string };
 }
@@ -18,7 +18,7 @@ const { cards, sections = [], note } = Astro.props;
 </div>
 {note && <p id={note.id} class="result-note">{note.text}</p>}
 {sections.length > 0 && <div class={`toggle-buttons-${sections.length}`}>
-  {sections.map(({ id, name }) => (
-    <button class="toggle-btn" aria-expanded="false" aria-controls={id} onclick="toggleSection(this.getAttribute('aria-controls'), this)">Show {name}</button>
+  {sections.map(({ id, name, open = false }) => (
+    <button class:list={['toggle-btn', { active: open }]} aria-expanded={String(open)} aria-controls={id} onclick="toggleSection(this.getAttribute('aria-controls'), this)">{open ? 'Hide' : 'Show'} {name}</button>
   ))}
 </div>}

@@ -132,6 +132,35 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+{
+  // The Vanilla page opens with this example, and its text compares estimates made with the Greeks
+  const page = openCalculator('theory');
+  const p = { S: 100, K: 105, T: 0.5, r: 0.04, vol: 0.25, q: 0.02 };
+  check('Vanilla, example already filled in', pairs(page, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)));
+  test('Vanilla does not keep old results when an input is missing', () => {
+    const other = openCalculator('theory');
+    other.set({ spot: '' });
+    other.run('calculatePrices');
+    assert.equal(other.document.getElementById('message').hidden, false);
+    assert.equal(other.document.getElementById('callPrice').textContent, '–');
+    assert.equal(other.window.eval('payoffs'), null);
+  });
+  test('Vanilla, worked example', () => {
+    const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+    const call = change => ref.vanilla('call', { ...p, ...change });
+    for (const price of [call({}), call({ S: 102 }), call({ vol: 0.27 })]) assert.ok(text.includes(price.toFixed(4)), price);
+    for (const price of [call({ S: 110 }), call({ T: 0.4178 })]) assert.ok(text.includes(price.toFixed(2)), price);
+    const read = id => page.read(id);
+    const estimates = [
+      [read('callPrice') + 2 * read('callDelta') + 2 * read('callGamma'), 4],
+      [read('callPrice') + 10 * read('callDelta') + 50 * read('callGamma'), 2],
+      [read('callPrice') + 2 * read('callVega'), 4],
+      [read('callPrice') + read('callTheta') * 30 / 365, 2]
+    ];
+    for (const [price, digits] of estimates) assert.ok(text.includes(price.toFixed(digits)), price);
+  });
+}
+
 // ---------- American options ----------
 // References computed outside this repository with an implicit finite-difference solver and,
 // for calls with one dividend, numerical integration at the ex-dividend date.
