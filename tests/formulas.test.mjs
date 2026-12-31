@@ -754,21 +754,94 @@ for (const frequency of [1, 2, 4]) {
     { Rate: [page.read('fixed-rate'), 100 * ref.swapRate({ maturity: 5, frequency, curve })] });
 }
 
-for (const type of ['payer', 'receiver']) for (const compounding of ['continuous', 'discrete']) {
+for (const compounding of ['continuous', 'discrete']) {
   const page = openCalculator('swaption');
   page.set({
     'swaption-L': 100, 'swaption-Sk': 6.2, 'swaption-vol': 20, 'swaption-T': 5, 'swaption-n': 3, 'swaption-m': 2,
-    'swaption-compounding': compounding, 'swaption-type': type, 'swaption-rate': 6
+    'swaption-compounding': compounding, 'swaption-rate': 6
   });
   page.run('calculateSwaption');
-  const value = ref.swaption(type, {
+  const value = type => ref.swaption(type, {
     notional: 100, strike: 0.062, vol: 0.2, T: 5, length: 3, frequency: 2, rate: 0.06, continuous: compounding === 'continuous'
   });
-  check(`Swaption ${type}, ${compounding} rate`, { Price: [page.read('swaption-value'), value] });
+  check(`Swaption, ${compounding} rate`, {
+    Payer: [page.read('swaption-payer'), value('payer')], Receiver: [page.read('swaption-receiver'), value('receiver')]
+  });
   // published textbook value of the payer swaption with a flat 6% continuous curve
-  if (type === 'payer' && compounding === 'continuous') {
-    test('Swaption, textbook value 2.07', () => assert.equal(page.read('swaption-value').toFixed(2), '2.07'));
+  if (compounding === 'continuous') {
+    test('Swaption, textbook value 2.07', () => assert.equal(page.read('swaption-payer').toFixed(2), '2.07'));
   }
+}
+
+{
+  const page = openCalculator('swaption');
+  const guide = openCalculator('swaption.html');
+  const text = open => open.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const p = { notional: 1e6, strike: 0.045, vol: 0.25, T: 1, length: 5, frequency: 1, rate: 0.04, continuous: false };
+  const value = (type, change) => ref.swaption(type, { ...p, ...change });
+  const annuity = [2, 3, 4, 5, 6].reduce((sum, t) => sum + 1.04 ** -t, 0);
+  const whole = x => Math.round(x).toLocaleString('en-US');
+  const both = change => ['payer', 'receiver'].map(type => whole(value(type, change)));
+
+  check('Swaption, example already filled in', {
+    Payer: [page.read('swaption-payer'), value('payer')], Receiver: [page.read('swaption-receiver'), value('receiver')]
+  }, { tolerance: 0.011 });
+
+  test('Swaption, average gain over all the rates at expiry', () => {
+    let sum = 0;
+    const steps = 200000;
+    for (let i = 0; i < steps; i++) {
+      const z = -8 + 16 * (i + 0.5) / steps;
+      sum += Math.max(0.04 * Math.exp(0.25 * z - 0.25 ** 2 / 2) - 0.045, 0) * Math.exp(-z * z / 2);
+    }
+    const payer = 1e6 * annuity * sum * 16 / steps / Math.sqrt(2 * Math.PI);
+    assert.ok(Math.abs(page.read('swaption-payer') - payer) < 0.02, `page ${page.read('swaption-payer')}, average ${payer}`);
+  });
+
+  test('Swaption, worked example and answers', () => {
+    const d1 = (Math.log(0.04 / 0.045) + 0.25 ** 2 / 2) / 0.25;
+    const n = (x, digits = 4) => x.toFixed(digits).replace('-', '−');
+    const [payer, receiver] = both({});
+    for (const number of [
+      `for these dates is ${n(annuity)}`,
+      `d1 = ${n(d1)} and d2 = ${n(d1 - 0.25)}`,
+      `N(d1) = ${n(ref.N(d1), 6)} and N(d2) = ${n(ref.N(d1 - 0.25), 6)}`,
+      `× (0.04 × ${n(ref.N(d1), 6)} − 0.045 × ${n(ref.N(d1 - 0.25), 6)}) = ${payer}`,
+      `(0.04 − 0.045) = −${whole(1e6 * annuity * 0.005)}`,
+      `${payer} − ${receiver} = −${whole(1e6 * annuity * 0.005)}`,
+      `both are worth about ${whole(value('payer', { strike: 0.04 }))}`
+    ]) assert.ok(text(page).includes(number), number);
+    assert.ok(Math.abs((1 / 1.04 - 1.04 ** -6) / annuity - 0.04) < 1e-12);
+    assert.ok(page.document.getElementById('swaption-note').textContent
+      .includes(`payer costs ${(value('payer') / 1e4).toFixed(2)}% of the principal and the receiver ${(value('receiver') / 1e4).toFixed(2)}%`));
+  });
+
+  test('Swaption does not show results when an input is wrong', () => {
+    for (const [wrong, message] of [
+      [{ 'swaption-L': '' }, /greater than zero/], [{ 'swaption-rate': '' }, /rate of the yield curve/],
+      [{ 'swaption-rate': -1 }, /positive/], [{ 'swaption-rate': 0 }, /positive/], [{ 'swaption-n': 1.3 }, /whole number of payment periods/]
+    ]) {
+      const other = openCalculator('swaption');
+      other.set(wrong);
+      other.run('calculateSwaption');
+      assert.equal(other.document.getElementById('message').hidden, false);
+      assert.match(other.document.getElementById('message').textContent, message);
+      assert.equal(other.document.getElementById('swaption-payer').textContent, '–');
+    }
+  });
+
+  test('Swaption guide: cost of the loan and prices', () => {
+    const [loan, strikes, rates] = [...guide.document.querySelectorAll('.numbers')]
+      .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent)));
+    const yearly = 100 * value('payer') / 1e6 / annuity;
+    for (const [rate, without, use, total] of loan) {
+      const x = parseFloat(rate);
+      assert.deepEqual([without, use, total], [`${x.toFixed(2)}%`, x > 4.5 ? 'Yes' : 'No', `${(Math.min(x, 4.5) + yearly).toFixed(2)}%`]);
+    }
+    for (const [strike, ...row] of strikes) assert.deepEqual(row, both({ strike: parseFloat(strike) / 100 }));
+    for (const [vol, ...row] of rates) assert.deepEqual(row, both({ vol: parseFloat(vol) / 100 }));
+    for (const number of [`costs ${whole(value('payer'))}`, `about ${yearly.toFixed(2)}% a year`]) assert.ok(text(guide).includes(number), number);
+  });
 }
 
 for (const [compounding, frequency, survival] of [
@@ -822,10 +895,10 @@ for (const frequency of [1, 4]) {
   });
   page.set({
     'swaption-L': 100, 'swaption-Sk': 5, 'swaption-vol': 25, 'swaption-T': 2, 'swaption-n': 5, 'swaption-m': 2,
-    'swaption-compounding': 'continuous', 'swaption-type': 'payer'
+    'swaption-compounding': 'continuous'
   });
   page.run('calculateSwaption');
-  check('Swaption with a custom curve', { Price: [page.read('swaption-value'), ref.swaption('payer', {
+  check('Swaption with a custom curve', { Price: [page.read('swaption-payer'), ref.swaption('payer', {
     notional: 100, strike: 0.05, vol: 0.25, T: 2, length: 5, frequency: 2, curve, continuous: true
   })] });
 }
@@ -911,7 +984,6 @@ for (const [name, run, fields, prices, profits] of [
 
 for (const [name, values, run, message] of [
   ['swap', { maturity: 1.3, frequency: 2 }, 'calculateSwap', /whole number of payment periods/],
-  ['swaption', { 'swaption-L': 100, 'swaption-Sk': 5, 'swaption-vol': 20, 'swaption-T': 1, 'swaption-n': 1.3, 'swaption-m': 2 }, 'calculateSwaption', /whole number of payment periods/],
   ['cds', { 'cds-rfr': 5, 'cds-recovery': 100, 'cds-maturity': 5, 'cds-interval': 1, 'cds-flat-dp': 2 }, 'calculateCDS', /recovery rate/]
 ]) {
   test(`${name} refuses ${JSON.stringify(values)}`, () => {
