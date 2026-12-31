@@ -291,6 +291,72 @@ test('Forward start, textbook value 4.4064 (S=60, strike 110%, T1=0.25, T2=1, r=
   check('Futures S=100 r=5% q=2% T=0.75', { Price: [page.read('future-price'), 100 * Math.exp(0.03 * 0.75)] });
 }
 
+{
+  const page = openCalculator('futures');
+  const text = open => open.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  // The fair price as the cost of a loan that buys the asset, compounded in many small steps
+  const steps = 1e6;
+  const fair = ({ S = 100, r = 0.05, q = 0.02, T = 1 }) => S * ((1 + r * T / steps) / (1 + q * T / steps)) ** steps;
+  check('Futures, example already filled in', { Price: [page.read('future-price'), fair({})] });
+
+  test('Futures, difference from the spot price', () => {
+    const other = openCalculator('futures');
+    for (const [rate, expected] of [[5, '3.0455 above the spot price'], [2, 'Equal to the spot price'], [-1, '2.9554 below the spot price']]) {
+      other.set({ 'future-rate': rate });
+      other.run('calculateFuture');
+      assert.equal(other.document.getElementById('future-basis').textContent, expected);
+    }
+  });
+
+  test('Futures does not keep old results when an input is missing or too large', () => {
+    for (const wrong of [{ 'future-spot': '' }, { 'future-time': 0 }, { 'future-rate': 1e6 }]) {
+      const other = openCalculator('futures');
+      other.set(wrong);
+      other.run('calculateFuture');
+      assert.equal(other.document.getElementById('message').hidden, false);
+      assert.equal(other.document.getElementById('future-price').textContent, '–');
+      assert.equal(other.window.eval('payoffs'), null);
+    }
+  });
+
+  test('Futures, worked example and answers', () => {
+    const units = 1 / fair({ S: 1, r: 0.02, q: 0 });
+    const loan = fair({ S: 100 * units, q: 0 });
+    const dividend = 2 / fair({ S: 1, q: 0, T: 0.5 });
+    for (const number of [
+      `Borrow ${(100 * units).toFixed(2)} and buy ${units.toFixed(4)} units`,
+      `e0.05 = ${loan.toFixed(2)}`,
+      `105 − ${loan.toFixed(2)} = ${(105 - loan).toFixed(2)}`,
+      `${loan.toFixed(2)} − 101 = ${(loan - 101).toFixed(2)}`,
+      `enter ${(100 - dividend).toFixed(4)} as the spot price`,
+      `for one year is ${fair({ S: 100 - dividend, q: 0 }).toFixed(4)}`,
+      `becomes ${(100 * Math.log(1.05)).toFixed(3)}%`
+    ]) assert.ok(text(page).includes(number), number);
+  });
+
+  test('Futures vs forwards guide: the daily settlement adds up', () => {
+    const guide = openCalculator('futures.html');
+    const value = cell => parseFloat(cell.textContent.replace('−', '-').replace(',', ''));
+    const rows = [...guide.document.querySelectorAll('.numbers tbody tr')].map(row => [...row.querySelectorAll('td')].map(value));
+    let [price, , , account] = rows[0];
+    let [gains, paid] = [0, rows[0][2]];
+    assert.equal(account, paid);
+    for (const [newPrice, gain, payment, newAccount] of rows.slice(1)) {
+      assert.equal(gain, Math.round((newPrice - price) * 1000));
+      const before = account + gain;
+      assert.equal(payment, before < 4000 ? 5000 - before : 0);
+      assert.equal(newAccount, before + payment);
+      [price, account] = [newPrice, newAccount];
+      gains += gain;
+      paid += payment;
+    }
+    assert.equal(gains, 1000);
+    assert.equal(account - paid, gains);
+    assert.ok(text(guide).includes(`paid in ${paid.toLocaleString('en')} and the account holds ${account.toLocaleString('en')}`));
+    assert.ok(text(guide).includes(`= ${fair({}).toFixed(2)} for both contracts`));
+  });
+}
+
 for (const frequency of [1, 2, 4]) {
   const page = openCalculator('swap');
   const curve = [[1, 0.03], [3, 0.04], [5, 0.045]];
