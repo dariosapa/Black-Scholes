@@ -14,30 +14,61 @@ const page = {
   heading: 'Chooser Options Calculator',
   guide: 'chooser options',
   about:
-    'Interactive calculator for pricing chooser options using the Black-Scholes framework. Includes long and short versions, Greeks, and payoff graphs.'
+    'Interactive calculator for pricing chooser options using the Black-Scholes framework. Compares the price with a straddle and shows the Greeks and every step.',
+  questions: [
+    {
+      question: 'When is the call the better choice?',
+      answer: 'When the stock is above K × e^(−(r − q) × (T2 − T1)) on the choice date. At that price the call and the put are worth the same. The calculator shows this price under the results.'
+    },
+    {
+      question: 'Is a chooser option the same as a straddle?',
+      answer: 'No. A straddle keeps both the call and the put until expiry. A chooser keeps only one of them after the choice date, so it is never worth more than a straddle with the same strike and expiry.'
+    },
+    {
+      question: 'What happens if the choice date is very early or very late?',
+      answer: 'If the choice is immediate, the option is worth as much as the better of the call and the put today. If it is made at expiry, it is worth as much as a straddle. All other choice dates give a price in between.'
+    },
+    {
+      question: 'Does choosing mean exercising the option?',
+      answer: 'No. On the choice date the holder only decides if the option is a call or a put. From then on it is a normal European option, which can still expire without value.'
+    },
+    {
+      question: 'Why can delta be close to zero?',
+      answer: 'Because the option can still become a call, which gains when the stock rises, or a put, which gains when it falls. The two effects partly cancel out until the choice is made.'
+    },
+    {
+      question: 'Can the call and the put have different strikes or expiries?',
+      answer: 'Not in this calculator. That version is called a complex chooser and needs a different formula.'
+    }
+  ]
 };
 const fields = [
-  { id: 'chooser-spot', label: 'Spot Price (S)', step: '0.0001' },
-  { id: 'chooser-strike', label: 'Strike Price (K)', step: '0.0001' },
-  { id: 'chooser-T2', label: 'Option Maturity (T2)' },
-  { id: 'chooser-T1', label: 'Choice Time (T1)' },
-  { id: 'chooser-rate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'chooser-vol', label: 'Volatility (%)' },
-  { id: 'chooser-div', label: 'Dividend Yield (%)', signed: true }
+  { id: 'chooser-spot', label: 'Spot Price (S)', step: '0.0001', value: '100' },
+  { id: 'chooser-strike', label: 'Strike Price (K)', step: '0.0001', value: '100' },
+  { id: 'chooser-T1', label: 'Choice Date (T1, years)', value: '0.25' },
+  { id: 'chooser-T2', label: 'Maturity (T2, years)', value: '1' },
+  { id: 'chooser-rate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'chooser-vol', label: 'Volatility (%)', value: '25' },
+  { id: 'chooser-div', label: 'Dividend Yield (%)', signed: true, value: '0' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateChooserOption()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'chooser-price', title: 'Long Chooser Price' }, { id: 'chooser-short-price', title: 'Short Chooser Price' }]}
+    cards={[{ id: 'chooser-price', title: 'Chooser Price', value: '15.0100' }, { id: 'chooser-straddle', title: 'Straddle Price', value: '19.7530' }]}
     sections={[{ id: 'chooserCalculations', name: 'Calculations' }, { id: 'chooserGreeks', name: 'Greeks' }, { id: 'chooserGraph', name: 'Graph' }]}
+    note={{ id: 'chooser-note', text: 'On the choice date, choose the call if the stock is above 97.04 and the put if it is below.' }}
   />
   <Calculations id="chooserCalculations" content="chooserCalculationsContent" />
   <Greeks
     id="chooserGreeks"
     content="chooserGreeksContent"
-    columns={[{ title: 'Long Chooser Greeks', prefix: 'chooser' }, { title: 'Short Chooser Greeks', prefix: 'chooserShort' }]}
+    columns={[
+      { title: 'Long Chooser Greeks', prefix: 'chooser', values: ['0.2609', '0.0450', '0.5684', '-14.5026', '0.1110'] },
+      { title: 'Short Chooser Greeks', prefix: 'chooserShort', values: ['-0.2609', '-0.0450', '-0.5684', '14.5026', '-0.1110'] }
+    ]}
     units="Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. Theta moves the choice date and expiry together."
   />
   <PayoffCharts
@@ -45,6 +76,45 @@ const fields = [
     count={1}
     note="Value of the option today, before the choice, at different spot prices. The dashed line marks the strike."
   />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How a chooser option works</h2>
+      <p>A chooser option has two dates. On the first one, the <strong>choice date</strong> T1, the holder decides if it is a call or a put. After that it is a normal European option until the second date, the <strong>maturity</strong> T2. The strike is the same in both cases.</p>
+      <p>The best choice is the option that is worth more on that day. The call and the put are worth the same when the stock is at:</p>
+      <div class="formula">
+        <p><strong>K* = K × e<sup>−(r − q) × (T2 − T1)</sup></strong></p>
+      </div>
+      <p>Above K* the call is worth more, below it the put. This simple rule leads to an exact price: the chooser is worth as much as a call plus a put that ends on the choice date.</p>
+      <div class="formula">
+        <p><strong>Chooser</strong> = Call(K, T2) + e<sup>−q&nbsp;×&nbsp;(T2&nbsp;−&nbsp;T1)</sup> × Put(K*,&nbsp;T1)</p>
+      </div>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>The calculator opens with a stock at 100, strike 100, a choice after three months and maturity after one year. The rate is 4%, the volatility is 25% and there are no dividends.</p>
+      <ol>
+        <li><strong>Call until maturity.</strong> A normal call with strike 100 and one year to expiry is worth 11.84.</li>
+        <li><strong>Price where the choice changes.</strong> K* = 100 × e<sup>−0.04 × 0.75</sup> = 97.04.</li>
+        <li><strong>Put until the choice date.</strong> A normal put with strike 97.04 and three months to expiry is worth 3.17.</li>
+        <li><strong>Add them up.</strong> 11.84 + 3.17 = 15.01, the price of the chooser.</li>
+      </ol>
+      <p>You can check the two parts with the <a href="/theory-calculator.html">vanilla options calculator</a>. A <a href="/straddle-calculator.html">straddle</a> with the same strike and maturity costs 19.75. The chooser saves 4.74, because after three months you must give up one of the two options.</p>
+      <p>To make a profit at maturity, the stock must end further from 100 than the 15.01 you paid: below 84.99 if you chose the put, or above 115.01 if you chose the call.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>The best choice is assumed.</strong> The price is right only for a holder who picks the option that is worth more, not the one that matches an opinion.</li>
+        <li><strong>One constant volatility.</strong> A chooser is often bought before an event, when the market expects volatility to change. The model does not see this.</li>
+        <li><strong>Same strike and maturity for call and put.</strong> Choosers with different terms need another formula.</li>
+        <li><strong>European exercise.</strong> After the choice, the option can be exercised only at maturity.</li>
+      </ul>
+      <p>To see how the choice date changes the price, read the <a href="/chooser-options.html">guide to chooser options</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -56,6 +126,7 @@ const fields = [
 
     function calculateChooserOption() {
       try {
+        document.getElementById('message').hidden = true;
         // Retrieve input values
         const S = number('chooser-spot');
         const K = number('chooser-strike');
@@ -68,26 +139,27 @@ const fields = [
         // Validate inputs
         if (isNaN(S) || isNaN(K) || isNaN(T2) || isNaN(T1) || isNaN(sigma) ||
             S <= 0 || K <= 0 || T2 <= 0 || T1 <= 0 || sigma <= 0) {
-          throw new Error("Please enter all values greater than zero.");
+          throw new Error('Please enter a spot price, strike, choice date, maturity and volatility greater than zero.');
         }
         if (T1 >= T2) {
-          throw new Error("Choice Time (T1) must be less than Option Maturity (T2).");
+          throw new Error('The choice date must be earlier than the maturity.');
         }
 
         const inputs = { S, K, T1, T2, r, vol: sigma, q };
         const {
-          d1, d2, d1Star, d2Star, callPrice, putPrice, adjustedStrike: kStar, price: longChooserPrice
+          d1, d2, d1Star, d2Star, callPrice, putPrice, adjustedStrike: kStar, price: chooserPrice
         } = Formulas.chooser(inputs);
         const { normalCDF } = Formulas;
 
-        // For a chooser option the premium received when writing (short chooser)
-        // is the same as the long chooser premium.
-        const shortChooserPrice = longChooserPrice;
+        // The straddle keeps both options until maturity: the call of the chooser, plus this put
+        const straddlePut = Formulas.blackScholes({ S, K, T: T2, r, vol: sigma, q }).put.price;
+        const straddlePrice = callPrice + straddlePut;
 
-        setText('chooser-price', longChooserPrice.toFixed(4));
-        setText('chooser-short-price', shortChooserPrice.toFixed(4));
+        setText('chooser-price', chooserPrice.toFixed(4));
+        setText('chooser-straddle', straddlePrice.toFixed(4));
+        setText('chooser-note', `On the choice date, choose the call if the stock is above ${kStar.toFixed(kStar < 10 ? 4 : 2)} and the put if it is below.`);
 
-        // Build the calculation steps (including the short chooser steps)
+        // Build the calculation steps
         const calculations = `
           <p><strong>Step 1: Call Option Price (Maturity T2)</strong></p>
           <p>d1 = [ln(${S.toFixed(4)}/${K.toFixed(4)}) + (${r.toFixed(4)} – ${q.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T2.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T2.toFixed(4)}) = ${d1.toFixed(4)}</p>
@@ -96,19 +168,19 @@ const fields = [
           <p>Call Price = ${S.toFixed(4)}·e^(–q×${T2.toFixed(4)})·N(d1) – ${K.toFixed(4)}·e^(–r×${T2.toFixed(4)})·N(d2) = ${callPrice.toFixed(4)}</p>
 
           <p><strong>Step 2: Put Option Price (Maturity T1) with Modified Strike</strong></p>
-          <p>Modified Strike k* = ${K.toFixed(4)}·e^(–(r–q)×(T2–T1)) = ${kStar.toFixed(4)}</p>
+          <p>Modified Strike K* = ${K.toFixed(4)}·e^(–(r–q)×(T2–T1)) = ${kStar.toFixed(4)}</p>
           <p>d1* = [ln(${S.toFixed(4)}/${kStar.toFixed(4)}) + (${r.toFixed(4)} – ${q.toFixed(4)} + 0.5×${(sigma * sigma).toFixed(4)})×${T1.toFixed(4)}] ÷ (${sigma.toFixed(4)}×√${T1.toFixed(4)}) = ${d1Star.toFixed(4)}</p>
           <p>d2* = d1* – ${sigma.toFixed(4)}×√${T1.toFixed(4)} = ${d2Star.toFixed(4)}</p>
           <p>N(–d1*) = ${normalCDF(-d1Star).toFixed(4)} and N(–d2*) = ${normalCDF(-d2Star).toFixed(4)}</p>
           <p>Put Price = ${kStar.toFixed(4)}·e^(–r×${T1.toFixed(4)})·N(–d2*) – ${S.toFixed(4)}·e^(–q×${T1.toFixed(4)})·N(–d1*) = ${putPrice.toFixed(4)}</p>
 
-          <p><strong>Step 3: Long Chooser Price</strong></p>
-          <p>Long Chooser Price = Call Price + e^(–q×(T2–T1))·max(Put Price, 0)</p>
-          <p>= ${callPrice.toFixed(4)} + e^(–q×(${(T2 - T1).toFixed(4)}))·max(${putPrice.toFixed(4)}, 0) = ${longChooserPrice.toFixed(4)}</p>
+          <p><strong>Step 3: Chooser Price</strong></p>
+          <p>Chooser Price = Call Price + e^(–q×(T2–T1))·Put Price</p>
+          <p>= ${callPrice.toFixed(4)} + e^(–q×${(T2 - T1).toFixed(4)})·${putPrice.toFixed(4)} = ${chooserPrice.toFixed(4)}</p>
 
-          <p><strong>Step 4: Short Chooser Price</strong></p>
-          <p>Short Chooser Price = Long Chooser Price (the premium received when writing the chooser option)</p>
-          <p>= ${shortChooserPrice.toFixed(4)}</p>
+          <p><strong>Step 4: Comparison with a Straddle</strong></p>
+          <p>Straddle Price = Call Price + Put Price with strike K and maturity T2</p>
+          <p>= ${callPrice.toFixed(4)} + ${straddlePut.toFixed(4)} = ${straddlePrice.toFixed(4)}</p>
         `;
         setHTML('chooserCalculationsContent', calculations);
 
@@ -119,7 +191,7 @@ const fields = [
         payoffs = [{
           title: 'Chooser Value Today',
           name: 'Chooser',
-          summary: `Strike ${K.toFixed(2)} · Choice after ${T1.toFixed(2)} years · Price ${longChooserPrice.toFixed(2)}`,
+          summary: `Strike ${K.toFixed(2)} · Choice after ${T1.toFixed(2)} years · Price ${chooserPrice.toFixed(2)}`,
           xTitle: 'Spot Price Today',
           yTitle: 'Option Value',
           pointTitle: x => `Spot price: ${x.toFixed(2)}`,
@@ -129,9 +201,19 @@ const fields = [
         }];
 
       } catch (error) {
-        alert("Error: " + error.message);
+        payoffs = null;
+        document.querySelectorAll('#chooser-options-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('chooser-note', '');
+        for (const id of ['chooserCalculationsContent', 'chooserGreeksContent']) {
+          setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
+        }
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateChooserOption);
 
     function showChooserGreeks(g) {
       setGreeks('chooser', g);
