@@ -71,9 +71,19 @@ test('No file is heavy enough to slow down a page', () => {
   }
 });
 
+test('The widget is hidden from search engines, has no cookies and links to the source', () => {
+  const html = readFileSync(root + 'widget.html', 'utf8');
+  const { document } = new JSDOM(html).window;
+  assert.equal(document.querySelector('meta[name=robots]').content, 'noindex');
+  assert.ok(!/cookie|localStorage/i.test(html), 'cookies');
+  assert.equal(document.querySelector('.source a').getAttribute('href'), '/');
+  const server = readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(server, /x-frame-options|frame-ancestors/i, 'other sites could not show the widget');
+});
+
 test('The sitemap lists every page once', () => {
   const listed = [...readFileSync(root + 'sitemap.xml', 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  assert.deepEqual(listed.sort(), files.map(address).sort());
+  assert.deepEqual(listed.sort(), files.filter(file => file !== 'widget.html').map(address).sort());
 });
 
 test('Calculators take every formula from formulas.js', () => {
