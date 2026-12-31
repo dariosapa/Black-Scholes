@@ -1,8 +1,10 @@
-// The products of the site. Each one has a calculator (<slug>-calculator.html) and a guide (<slug>.html).
+// The products of the site. Each one has a calculator (<slug>-calculator.html) and a guide (<slug>.html),
+// unless "guide" is false.
 export interface Product {
   slug: string;
   name: string;
   summary: string;
+  guide?: false;
 }
 
 export const productGroups: { title: string; products: Product[] }[] = [
@@ -10,6 +12,7 @@ export const productGroups: { title: string; products: Product[] }[] = [
     title: 'Options',
     products: [
       { slug: 'theory', name: 'Vanilla Options', summary: 'European calls and puts with a dividend yield, priced with Black-Scholes.' },
+      { slug: 'implied-volatility', name: 'Implied Volatility', summary: 'The volatility behind the market price of an option, and the expected move.', guide: false },
       { slug: 'american', name: 'American Options', summary: 'Early exercise on a binomial tree, with discrete dividends.' },
       { slug: 'discrete-div', name: 'Options with Discrete Dividends', summary: 'European options on a stock that pays dividends on known dates.' },
       { slug: 'index-options', name: 'Index Options', summary: 'European options on an index with a dividend yield.' },

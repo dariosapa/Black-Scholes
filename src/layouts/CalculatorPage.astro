@@ -11,13 +11,15 @@ interface Props {
   // Name of the page in the address: <slug>-calculator.html, with the guide in <slug>.html
   slug: string;
   heading: string;
-  guide: string;
+  guide?: string;
+  // Link in the place of the guide, for the calculators that have none
+  related?: { href: string; text: string };
   // What search engines read about the tool
   about: string;
   questions?: { question: string; answer: string }[];
   charts?: boolean;
 }
-const { title, description, slug, heading, guide, about, questions = [], charts = true } = Astro.props;
+const { title, description, slug, heading, guide, related, about, questions = [], charts = true } = Astro.props;
 const site = 'https://calculatorblackscholes.com/';
 const url = `${site}${slug}-calculator.html`;
 const breadcrumbs = [['Home', site], ['Calculators', `${site}calculators.html`], [heading, url]];
@@ -61,7 +63,8 @@ const data = {
       <slot />
     </div>
     <p class="related-links">
-      <a href={`/${slug}.html`}>Read the guide: {guide}</a>
+      {guide && <a href={`/${slug}.html`}>Read the guide: {guide}</a>}
+      {related && <a href={related.href}>{related.text}</a>}
       <a href="/calculators.html">All calculators</a>
     </p>
     {Astro.slots.has('text') && (

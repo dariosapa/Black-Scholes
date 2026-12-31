@@ -10,6 +10,7 @@ const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const site = 'https://calculatorblackscholes.com/';
 const files = readdirSync(root).filter(f => f.endsWith('.html')).sort();
 const address = file => site + (file === 'index.html' ? '' : file);
+const WITHOUT_GUIDE = ['implied-volatility-calculator.html'];
 const seen = { title: new Map(), description: new Map() };
 
 for (const file of files) {
@@ -44,7 +45,9 @@ for (const file of files) {
     const links = [...document.querySelectorAll('a[href]')].map(a => new URL(a.getAttribute('href'), address(file)))
       .filter(url => url.href.startsWith(site)).map(url => url.pathname.slice(1) || 'index.html');
     for (const link of links) assert.ok(existsSync(root + link), `broken link to ${link}`);
-    if (file.endsWith('-calculator.html')) assert.ok(links.includes(file.replace('-calculator', '')), 'no link to the guide');
+    if (file.endsWith('-calculator.html') && !WITHOUT_GUIDE.includes(file)) {
+      assert.ok(links.includes(file.replace('-calculator', '')), 'no link to the guide');
+    }
     if (files.includes(file.replace('.html', '-calculator.html'))) {
       assert.ok(links.includes(file.replace('.html', '-calculator.html')), 'no link to the calculator');
     }

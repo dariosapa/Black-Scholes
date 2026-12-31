@@ -9,6 +9,9 @@
 /* Tables of text: they fit the screen instead of scrolling */
 .text table { display: table; margin: 0 0 1rem; font-size: 1rem; table-layout: auto; white-space: normal; }
 .text td:nth-child(2) { text-align: left; }
+/* Tables of numbers: left and right columns, as wide as they need */
+.text .iv-table { width: auto; min-width: min(100%, 22rem); font-variant-numeric: tabular-nums; }
+.text .iv-table td:nth-child(2) { text-align: right; }
 .formula { margin-bottom: 1rem; padding: 1rem 1.25rem; border-left: 4px solid var(--primary); background: #fff; }
 .formula p { margin: 0.35rem 0; }
 .questions h3 { margin: 1.5rem 0 0.35rem; color: #000; font-size: 1.125rem; }
