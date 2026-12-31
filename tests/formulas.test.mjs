@@ -161,6 +161,77 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+{
+  // Currency page: the foreign interest rate takes the place of the dividend yield
+  const page = openCalculator('currency');
+  const guide = openCalculator('currency.html');
+  const text = open => open.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const p = { S: 1.10, K: 1.12, T: 0.5, r: 0.04, vol: 0.08, q: 0.025 };
+  const price = (type, change) => ref.vanilla(type, { ...p, ...change });
+  const forward = q => 1.10 * Math.exp((0.04 - q) * 0.5);
+  const whole = x => Math.round(x).toLocaleString('en-US');
+
+  check('Currency, example already filled in', pairs(page, callPut(ref.vanilla, p, (t, x) => `c${t}${x}`)),
+    { tolerance: { Price: 1e-6, Vega: 1e-6, Theta: 1e-6, Rho: 1e-6, Gamma: 1e-3, other: 1e-4 } });
+
+  test('Currency, the same contract seen from the other currency', () => {
+    // A call on one euro in dollars is K puts on one dollar in euros
+    const other = ref.vanilla('put', { S: 1 / p.S, K: 1 / p.K, T: p.T, r: p.q, q: p.r, vol: p.vol }) * p.S * p.K;
+    assert.ok(Math.abs(page.read('cCallPrice') - other) < 1e-6);
+  });
+
+  test('Currency, cost of the contract, forward rate and foreign rho', () => {
+    page.run('calculateCurrencyPrices');
+    const note = page.document.getElementById('cNote').textContent;
+    const amount = type => (1e5 * price(type)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    for (const number of [`call costs ${amount('call')}`, `put ${amount('put')}`, `Forward rate: ${forward(0.025).toFixed(4)}`]) assert.ok(note.includes(number), number);
+    const steps = page.document.getElementById('currencyGreeksCalculationsContent').textContent;
+    for (const type of ['call', 'put']) {
+      const rho = (price(type, { q: 0.025 + 1e-5 }) - price(type, { q: 0.025 - 1e-5 })) / 2e-5 * 0.01;
+      assert.ok(steps.includes(rho.toFixed(6)), `foreign rho of the ${type}`);
+    }
+  });
+
+  test('Currency does not keep old results when an input is missing', () => {
+    const other = openCalculator('currency');
+    other.set({ cSpot: '' });
+    other.run('calculateCurrencyPrices');
+    assert.equal(other.document.getElementById('message').hidden, false);
+    assert.equal(other.document.getElementById('cCallPrice').textContent, '–');
+    assert.equal(other.window.eval('payoffs'), null);
+  });
+
+  test('Currency, worked example', () => {
+    const [call, put] = [price('call'), price('put')];
+    const sd = 0.08 * Math.sqrt(0.5);
+    const d1 = Math.log(forward(0.025) / 1.12) / sd + sd / 2;
+    const n = x => x.toFixed(4).replace('-', '−');
+    for (const number of [
+      `= ${n(forward(0.025))}`,
+      `d1 = ${n(d1)} and d2 = ${n(d1 - sd)}`,
+      `N(d1) = ${n(ref.N(d1))} and N(d2) = ${n(ref.N(d1 - sd))}`,
+      `worth ${n(call)} dollars`,
+      `cost is ${whole(1e5 * call)} dollars, or ${whole(1e5 * call)} / 1.10 = ${whole(1e5 * call / 1.1)} euros`,
+      `(1.1083 − 1.12) = ${n(Math.exp(-0.02) * (forward(0.025) - 1.12))}`,
+      `${n(call)} − ${n(put)} = ${n(call - put)}`
+    ]) assert.ok(text(page).includes(number), number);
+  });
+
+  test('Currency guide: cost of the hedge and effect of the foreign rate', () => {
+    const [hedges, rates] = [...guide.document.querySelectorAll('.numbers')]
+      .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent)));
+    const premium = 1e5 * price('call');
+    for (const [S, ...row] of hedges) {
+      assert.deepEqual(row, [1e5 * S, 1e5 * forward(0.025), 1e5 * Math.min(S, 1.12) + premium].map(whole));
+    }
+    for (const [rate, ...row] of rates) {
+      const q = parseFloat(rate) / 100;
+      assert.deepEqual(row, [forward(q).toFixed(4), whole(1e5 * price('call', { q })), whole(1e5 * price('put', { q }))]);
+    }
+    for (const number of [`costs ${whole(premium)} dollars`, `more than ${whole(112000 + premium)} dollars`]) assert.ok(text(guide).includes(number), number);
+  });
+}
+
 // ---------- American options ----------
 // References computed outside this repository with an implicit finite-difference solver and,
 // for calls with one dividend, numerical integration at the ex-dividend date.
