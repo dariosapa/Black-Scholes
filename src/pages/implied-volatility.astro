@@ -1,0 +1,183 @@
+---
+import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
+
+const page = {
+  slug: 'implied-volatility',
+  title: 'Implied Volatility Smile Explained with an Example',
+  description:
+    'What implied volatility is and why it changes with the strike: a smile built from seven option prices, its causes, its shapes and how to use it.',
+  heading: 'Implied Volatility and the Volatility Smile, with an Example',
+  product: 'Implied Volatility',
+  calculator: 'Implied Volatility Calculator',
+  about:
+    'Implied volatility and the volatility smile explained with a worked example: from option prices to volatilities, why the smile exists, skew, term structure and earnings, and what it changes for prices and hedges.',
+  topics: ['Implied volatility', 'Volatility smile', 'Volatility skew'],
+  questions: [
+    {
+      question: 'What is the difference between a smile and a skew?',
+      answer: 'In a smile, volatility rises on both sides of the current price, by similar amounts. In a skew, one side is clearly higher than the other. Stock indices usually have a skew: options with low strikes have the highest volatility.'
+    },
+    {
+      question: 'Does the smile mean that Black-Scholes is wrong?',
+      answer: 'It means that one of its assumptions, the same volatility for every price and every day, does not describe the market. Traders still use the formula, as a way to translate prices into volatilities, and enter a different volatility for each strike.'
+    },
+    {
+      question: 'Which volatility should I use to price an option?',
+      answer: 'The implied volatility of options with a similar strike and a similar expiry. If your strike is between two quoted ones, a value between their volatilities is a reasonable start.'
+    },
+    {
+      question: 'Can I profit from the smile by selling the expensive options?',
+      answer: 'Not safely. Options with low strikes cost more because they pay in a crash, when most other investments lose. Who sells them earns small amounts for a long time and can lose much more in a few days.'
+    },
+    {
+      question: 'Why does implied volatility fall after earnings?',
+      answer: 'Before the announcement the price of the option includes one day with a large expected move. The day after, that move is in the past and only normal days are left, so implied volatility falls even if the stock does not move.'
+    }
+  ]
+};
+
+// Example: strike, option, market price, implied volatility (%) and price with 24% for every strike
+const quotes = [
+  [70, 'Put', '0.67', '36.0', '0.07'],
+  [80, 'Put', '1.36', '31.0', '0.54'],
+  [90, 'Put', '2.86', '27.0', '2.23'],
+  [100, 'Call', '7.45', '24.0', '7.45'],
+  [110, 'Call', '3.10', '22.0', '3.62'],
+  [120, 'Call', '1.13', '21.5', '1.57'],
+  [130, 'Call', '0.42', '22.0', '0.61']
+] as [number, string, string, string, string][];
+
+// Drawing of the smile: 320 x 240 units, volatilities from 15% to 40%
+const x = (strike: number) => 48 + (strike - 70) * 4.1;
+const y = (vol: number) => 190 - (vol - 15) * 6.6;
+const points = quotes.map(([strike, , , vol]) => ({ strike, vol, x: x(strike), y: y(Number(vol)) }));
+---
+<GuidePage {...page}>
+  <section>
+    <p>
+      <strong>Implied volatility</strong> is the volatility that makes the Black-Scholes price of an option equal to its market price.
+      It is the answer of the market to the question: how much will this stock move until expiry?
+    </p>
+    <p>
+      If the model described the market exactly, all the options on a stock with the same expiry would give the same answer. They do not.
+      Drawn by strike, their volatilities form a curve, which is called the <strong>volatility smile</strong>. This page builds one from seven prices and explains why it exists.
+    </p>
+  </section>
+
+  <section>
+    <h2>Example: from seven prices to a smile</h2>
+    <p>
+      A stock trades at 100. Its options expire in six months, the rate is 4% and the dividend yield is 1%. These are invented prices, with a shape similar to the one of stock indices.
+      The last column shows what each option would cost with the volatility of the middle strike, 24%, used for all of them.
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Strike</th><th scope="col">Option</th><th scope="col">Market price</th><th scope="col">Implied volatility</th><th scope="col">Price with 24%</th></tr>
+      </thead>
+      <tbody>
+        {quotes.map(([strike, option, price, vol, flat]) => (
+          <tr><th scope="row">{strike}</th><td>{option}</td><td>{price}</td><td>{vol}%</td><td>{flat}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <figure class="smile">
+      <svg viewBox="0 0 320 240" role="img" aria-label="Implied volatility by strike. It falls from 36.0% at strike 70 to 21.5% at strike 120, then rises to 22.0% at strike 130.">
+        {[20, 30, 40].map(vol => (
+          <g><line class="grid" x1="36" y1={y(vol)} x2="312" y2={y(vol)} /><text x="30" y={y(vol) + 4} text-anchor="end">{vol}%</text></g>
+        ))}
+        <line class="flat" x1="36" y1={y(24)} x2="312" y2={y(24)} />
+        <polyline points={points.map(p => `${p.x},${p.y}`).join(' ')} />
+        {points.map(p => (
+          <g><circle cx={p.x} cy={p.y} r="4" /><text class="value" x={p.strike < 100 ? p.x + 12 : p.x} y={p.strike < 100 ? p.y - 10 : p.y + 20} text-anchor="middle">{p.vol}</text><text x={p.x} y="208" text-anchor="middle">{p.strike}</text></g>
+        ))}
+        <text x="174" y="230" text-anchor="middle">Strike price</text>
+      </svg>
+      <figcaption>Implied volatility (%) by strike. The dashed line is what Black-Scholes assumes: 24% for every strike.</figcaption>
+    </figure>
+    <p>
+      The put with strike 80 costs 1.36. With a volatility of 24% it would cost 0.54, so the market pays about two and a half times as much for it.
+      The call with strike 120 is the opposite: it costs 1.13 instead of 1.57.
+    </p>
+    <p>
+      You can repeat each row with the <a href="/implied-volatility-calculator.html">implied volatility calculator</a>: enter the market price, the strike and the values above, with a maturity of 0.5.
+    </p>
+  </section>
+
+  <section>
+    <h2>Why the smile exists</h2>
+    <p>Black-Scholes assumes that the stock moves in small steps, always with the same volatility. Real markets differ in ways that make some strikes more expensive:</p>
+    <ul>
+      <li><strong>Large moves are more frequent than in the model.</strong> Crashes and sudden jumps happen more often than a normal distribution allows. Options far from the current price are the ones that pay in those cases.</li>
+      <li><strong>Falls and volatility go together.</strong> When a stock index falls, its volatility usually rises. This makes low strikes worth more, and high strikes worth less.</li>
+      <li><strong>Demand for protection.</strong> Many investors own stocks and buy puts to insure them, while others sell calls to earn a premium. The first push up the price of low strikes, the second push down that of high strikes.</li>
+    </ul>
+    <p>
+      In the options on US stock indices the curve was almost flat until the crash of October 1987. Since then low strikes have kept a higher volatility.
+    </p>
+  </section>
+
+  <section>
+    <h2>The shape depends on the market</h2>
+    <ul>
+      <li><strong>Stock indices:</strong> a skew. Volatility is high for low strikes and falls towards high ones, as in the example.</li>
+      <li><strong>Single stocks:</strong> also a skew, usually less steep, which can change before important news.</li>
+      <li><strong>Currencies:</strong> often a true smile, high on both sides, because a large move is possible in both directions.</li>
+      <li><strong>Commodities:</strong> sometimes the reverse. When a shortage is the main fear, high strikes have the highest volatility.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Implied volatility also changes with expiry</h2>
+    <p>
+      The smile compares strikes with the same expiry. If you keep the strike and change the expiry, you see the <strong>term structure</strong>. The two together form the <strong>volatility surface</strong>.
+    </p>
+    <p>
+      A known event shows how the term structure works. Suppose that a stock normally has a volatility of 20%, and that tomorrow, on the day of its earnings, a move of 5% is expected. The volatility for the whole period is an average of normal days and that single day:
+    </p>
+    <p class="formula">σ² · T = 0.20² · (T − 1/365) + 0.05²</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Expiry</th><th scope="col">Implied volatility</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">7 days</th><td>40.6%</td></tr>
+        <tr><th scope="row">30 days</th><td>26.3%</td></tr>
+        <tr><th scope="row">90 days</th><td>22.3%</td></tr>
+        <tr><th scope="row">365 days</th><td>20.6%</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The same event weighs a lot on a short option and little on a long one. After the announcement all four return to 20%: this fall is called <strong>volatility crush</strong>, and it is the reason why an option bought before earnings can lose value even if you guess the direction.
+    </p>
+  </section>
+
+  <section>
+    <h2>What the smile changes in practice</h2>
+    <ul>
+      <li><strong>Prices.</strong> Use the volatility of your strike, not that of the option at the current price. In the example, the error on the put with strike 70 would be 0.60 on a price of 0.67.</li>
+      <li><strong>Hedges.</strong> The Greeks change too. The put with strike 80 has a delta of −0.12 with its own volatility and of −0.07 with 24%. For 100 options, that is 12 shares to buy instead of 7.</li>
+      <li><strong>Strategies.</strong> A spread buys one strike and sells another, so it depends on the difference between their volatilities. In the <a href="/option-strategy-calculator.html">option strategy calculator</a>, enter the market price of each leg to include it.</li>
+      <li><strong>Payoffs that jump at a price.</strong> <a href="/binary.html">Binary options</a> depend on the slope of the smile around the strike, not only on its level.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How to build a smile from real prices</h2>
+    <ol>
+      <li>Choose one expiry and note the stock price at the same moment as the option prices.</li>
+      <li>Take puts for the strikes below the stock price and calls for those above. They trade more, and almost all of their price depends on volatility.</li>
+      <li>Use the middle between bid and ask. Skip the options with a very wide difference between the two, or with a price of a few cents.</li>
+      <li>Calculate the implied volatility of each one and draw it by strike.</li>
+    </ol>
+    <p>
+      Do not expect a perfect line. A point far from the others is usually an old or unreliable price. If all the calls are above all the puts, or the reverse, check the dividend yield and the interest rate.
+    </p>
+    <p>
+      The method assumes European exercise. For American options that could be exercised early, the volatility found in this way is a little too high.
+      This page is for study and is not financial advice.
+    </p>
+  </section>
+
+  <Questions questions={page.questions} />
+</GuidePage>

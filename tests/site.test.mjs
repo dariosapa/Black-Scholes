@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const site = 'https://calculatorblackscholes.com/';
 const files = readdirSync(root).filter(f => f.endsWith('.html')).sort();
 const address = file => site + (file === 'index.html' ? '' : file);
-const WITHOUT_GUIDE = ['implied-volatility-calculator.html', 'greeks-calculator.html', 'binomial-tree-calculator.html', 'option-strategy-calculator.html',
+const WITHOUT_GUIDE = ['greeks-calculator.html', 'binomial-tree-calculator.html', 'option-strategy-calculator.html',
   'monte-carlo-calculator.html'];
 const seen = { title: new Map(), description: new Map() };
 

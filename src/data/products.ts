@@ -13,7 +13,7 @@ export const productGroups: { title: string; products: Product[] }[] = [
     products: [
       { slug: 'theory', name: 'Vanilla Options', summary: 'European calls and puts with a dividend yield, priced with Black-Scholes.' },
       { slug: 'greeks', name: 'Option Greeks', summary: 'Greeks of a whole position, shares to hedge, and a chart for each Greek.', guide: false },
-      { slug: 'implied-volatility', name: 'Implied Volatility', summary: 'The volatility behind the market price of an option, and the expected move.', guide: false },
+      { slug: 'implied-volatility', name: 'Implied Volatility', summary: 'The volatility behind the market price of an option, and the expected move.' },
       { slug: 'american', name: 'American Options', summary: 'Early exercise on a binomial tree, with discrete dividends.' },
       { slug: 'binomial-tree', name: 'Binomial Tree', summary: 'A tree you can read node by node, and how it approaches the exact price.', guide: false },
       { slug: 'monte-carlo', name: 'Monte Carlo', summary: 'The price from thousands of random simulations, next to the Black-Scholes one.', guide: false },
