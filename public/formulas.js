@@ -69,6 +69,22 @@ const Formulas = (() => {
     };
   }
 
+  // How delta and vega change: vanna (delta) and vomma (vega) per 1 percentage point of volatility,
+  // charm (delta) per calendar day that passes
+  function secondOrderGreeks({ S, K, T, r, vol, q = 0 }) {
+    const { d1, d2, call } = blackScholes({ S, K, T, r, vol, q });
+    const sd = vol * Math.sqrt(T);
+    const discQ = Math.exp(-q * T);
+    const density = discQ * normalPDF(d1);
+    const vanna = -density * d2 / vol * 0.01;
+    const vomma = call.vega * d1 * d2 / vol * 0.01;
+    const drift = density * (2 * (r - q) * T - d2 * sd) / (2 * T * sd);
+    return {
+      call: { vanna, vomma, charm: (q * discQ * normalCDF(d1) - drift) / 365 },
+      put: { vanna, vomma, charm: (-q * discQ * normalCDF(-d1) - drift) / 365 }
+    };
+  }
+
   // Volatility that gives a European option the price seen in the market.
   // The price without its intrinsic value on the forward is the price of the out-of-the-money option
   // on the other side, which keeps its precision when the option is deep in the money. It depends
@@ -531,7 +547,7 @@ const Formulas = (() => {
   }
 
   return {
-    normalCDF, normalPDF, blackScholes, impliedVolatility, futuresPrice, black76, discreteDividends, straddle, binary, gap,
+    normalCDF, normalPDF, blackScholes, secondOrderGreeks, impliedVolatility, futuresPrice, black76, discreteDividends, straddle, binary, gap,
     chooser, chooserGreeks, forwardStart, pvDividends, americanPrice, americanGreeks,
     interpolateRate, swapRate, swaption, cdsSpread
   };
