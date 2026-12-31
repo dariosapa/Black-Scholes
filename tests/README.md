@@ -11,6 +11,7 @@ The tests read the built site in `dist/`, so build it first. GitHub Actions runs
   of Safari) and checks sideways scrolling, top bar, touch targets, field text, cookie banner, payoff
   charts, JavaScript errors and requests to other servers. It also opens the links that visitors copy from a
   calculator, and one saved link for each calculator: they must keep working when the pages change.
+  The CSV file of each calculator must hold the values, the results and the points of the charts on the page.
 
 ```
 npm ci && npm run build

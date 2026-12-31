@@ -117,6 +117,9 @@ const fields = [
   </Fragment>
 
   <script is:inline>
+    // Payments of the last swap, for the CSV file
+    let details = null;
+
     // One rate for every date, or a curve entered by the user
     function toggleYieldCurve(type, button) {
       document.querySelectorAll('.curve-choice .toggle-btn').forEach(other => {
@@ -205,6 +208,11 @@ const fields = [
         const share = value => `${(100 * value / L).toFixed(2)}%`;
         setText('swaption-note', `Forward swap rate: ${(S0 * 100).toFixed(4)}%. The payer costs ${share(payer)} of the principal and the receiver ${share(receiver)}.`);
         setHTML('swaptionCalculationsContent', calcStepsFinal);
+        details = [{
+          title: 'Payments of the swap',
+          head: ['Time (years)', 'Zero rate (%)', 'Discount factor'],
+          rows: payments.map(p => [p.t, p.rate * 100, p.df])
+        }];
       } catch (error) {
         document.querySelectorAll('#swaption-calculator .price').forEach(el => { el.textContent = '–'; });
         setText('swaption-note', '');

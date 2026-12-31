@@ -31,6 +31,9 @@ const fields = [
   <Calculations id="swapCalculations" content="swapCalculationsContent" open />
 
   <script is:inline>
+    // Payments of the last swap, for the CSV file
+    let details = null;
+
     function calculateSwap() {
       try {
         // Step 1: Read and validate inputs
@@ -122,6 +125,11 @@ const fields = [
         // Update DOM
         setText('fixed-rate', (fixedRate * 100).toFixed(4) + '%');
         setHTML('swapCalculationsContent', html);
+        details = [{
+          title: 'Payment periods',
+          head: ['Time (years)', 'Zero rate (%)', 'Discount factor', 'Forward rate (%)'],
+          rows: periods.map(p => [p.t, p.rate * 100, p.df, p.forward * 100])
+        }];
 
       } catch (err) {
         alert("Error: " + err.message);

@@ -109,6 +109,16 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
     }));
   }
 
+  // The points of a chart as a table, for the CSV file: prices in the first column, then one column for each line
+  window.chartTable = function (chart) {
+    const lines = linesOf(chart);
+    return {
+      title: chart.yTitle || 'Profit / Loss',
+      head: [chart.xTitle || 'Underlying Price at Expiry', ...lines.map(line => line.label)],
+      rows: chart.grid.values.map(x => [x, ...lines.map(line => line.value(x))])
+    };
+  };
+
   // Draws the charts of a section, or a short message when there is no price yet (charts = null).
   // Each chart has: title, summary, grid (from payoffGrid), mark (price of the dashed line) and
   // - name of the position and payoff (profit of the long position at a price), with sides to draw
