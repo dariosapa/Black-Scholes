@@ -28,7 +28,8 @@ body { color: #000; background: #fff; line-height: normal; }
 
 /* aligned with the link above it */
 .hero .share { margin-top: 0; text-align: left; }
-.hero .share-btn { padding: 0; }
+.hero .share-btn, .hero .csv-btn { padding: 0; }
+.hero .share-btn { margin-right: 1.5rem; }
 
 /* ---------- Sections: grey and white bands ---------- */
 .band { padding: 4rem max(1.25rem, calc((100% - 1200px) / 2)); background: var(--background); }

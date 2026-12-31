@@ -98,6 +98,7 @@
     document.querySelectorAll('.share-status').forEach(status => { status.textContent = ''; });
     document.querySelectorAll('.share-address').forEach(address => { address.hidden = true; });
   });
+  window.shareLink = link; // for the CSV file
   document.addEventListener('DOMContentLoaded', open);
   window.addEventListener('hashchange', open);
 })();
