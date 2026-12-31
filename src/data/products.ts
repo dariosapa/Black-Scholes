@@ -29,6 +29,7 @@ export const productGroups: { title: string; products: Product[] }[] = [
       { slug: 'gap-options', name: 'Gap Options', summary: 'Options with one strike for the trigger and another for the payoff.' },
       { slug: 'chooser-options', name: 'Chooser Options', summary: 'The holder decides later whether the option is a call or a put.' },
       { slug: 'forward-start-options', name: 'Forward Start Options', summary: 'The strike is set on a future date, as a percentage of the stock price.' },
+      { slug: 'option-strategy', name: 'Option Strategies', summary: 'Spreads, condors, covered calls: profit, loss and breakevens of up to four legs.', guide: false },
       { slug: 'straddle', name: 'Straddle', summary: 'A call and a put with the same strike and maturity.' }
     ]
   },
