@@ -11,29 +11,97 @@ const page = {
   description:
     'Find the fair price of a futures or forward contract from spot price, interest rate and dividend yield. See the steps and long and short payoffs.',
   heading: 'Futures and Forwards Calculator',
-  guide: 'futures and forwards',
+  guide: 'futures vs forwards',
   about:
-    'Compute futures prices and visualize profit/loss using the cost of carry model. Includes payoff graphs for long and short futures contracts.'
+    'Compute futures prices and visualize profit/loss using the cost of carry model. Includes payoff graphs for long and short futures contracts.',
+  questions: [
+    {
+      question: 'Does the calculator work for both futures and forwards?',
+      answer: 'Yes. With a constant interest rate the two contracts have the same fair price, so one formula is enough. They differ in how gains and losses are paid: day by day for futures, usually all at maturity for forwards.'
+    },
+    {
+      question: 'Is the futures price a forecast of the spot price?',
+      answer: 'No. It comes from the spot price of today and the cost of holding the asset until maturity. Two people with opposite views on the market get the same fair price.'
+    },
+    {
+      question: 'Why is the futures price above or below the spot price?',
+      answer: 'It is above when the interest rate is higher than the income from the asset, because buying later saves the interest. It is below when the income is higher. A futures price above the spot price is called contango, one below it backwardation.'
+    },
+    {
+      question: 'What do I enter for a currency or a commodity?',
+      answer: 'For a currency, enter the foreign interest rate in the dividend yield field. For a commodity, enter the convenience yield minus the storage cost, both per year as a percentage of the price. The result can be negative, and the field accepts it.'
+    },
+    {
+      question: 'What if the stock pays a known dividend instead of a yield?',
+      answer: 'Subtract the present value of the dividend from the spot price and enter a yield of zero. With a spot price of 100, a rate of 5% and a dividend of 2 in six months, enter 98.0494 as the spot price: the fair price for one year is 103.0765.'
+    },
+    {
+      question: 'Which interest rate should I use?',
+      answer: 'The rate for a loan without risk that ends when the contract does, with continuous compounding. To convert a rate paid once a year, take the natural logarithm of 1 plus the rate: 5% a year becomes 4.879%.'
+    }
+  ]
 };
 const fields = [
-  { id: 'future-spot', label: 'Spot Price', step: '0.0001' },
-  { id: 'future-rate', label: 'Risk-Free Rate (%)', step: '0.0001', signed: true },
-  { id: 'future-time', label: 'Maturity (years)', step: '0.0001' },
-  { id: 'future-carry', label: 'Dividend Yield (%)', step: '0.0001', signed: true }
+  { id: 'future-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'future-rate', label: 'Risk-Free Rate (%)', step: '0.0001', signed: true, value: '5' },
+  { id: 'future-time', label: 'Maturity (years)', step: '0.0001', value: '1' },
+  { id: 'future-carry', label: 'Dividend Yield (%)', step: '0.0001', signed: true, value: '2' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateFuture()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'future-price', title: 'Futures Price' }]}
+    cards={[{ id: 'future-price', title: 'Futures Price', value: '103.0455' }]}
     sections={[{ id: 'futureCalculations', name: 'Calculations' }, { id: 'futureGraph', name: 'Graph' }]}
+    note={{ id: 'future-basis', text: '3.0455 above the spot price' }}
   />
   <Calculations id="futureCalculations" content="futureCalculationsContent" />
   <PayoffCharts
     id="futureGraph"
     note="Profit or loss if the contract is held to maturity. The dashed line marks the futures price agreed today."
   />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How the fair price is found</h2>
+      <p>With a futures or a forward contract you agree today on the price of a purchase that takes place later. You could reach the same result by buying the asset now and keeping it until that date. The two ways must cost the same, and this gives the fair price:</p>
+      <div class="formula">
+        <p><strong>F = S × e<sup>(r − q) × T</sup></strong></p>
+      </div>
+      <ul>
+        <li><strong>S</strong> is the spot price, what the asset costs now.</li>
+        <li><strong>r</strong> is the interest rate. Buying now ties up money, so a higher rate raises the futures price.</li>
+        <li><strong>q</strong> is the income from the asset, such as dividends. Only those who hold the asset receive it, so a higher income lowers the futures price.</li>
+        <li><strong>T</strong> is the time to maturity in years.</li>
+      </ul>
+      <p>The difference r − q is the <strong>cost of carry</strong>: the net cost of holding the asset, per year.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: when the market price is different</h2>
+      <p>The calculator opens with a stock index at 100, a rate of 5%, a dividend yield of 2% and one year to maturity. The fair price is 100 × e<sup>0.03</sup> = <strong>103.0455</strong>. Suppose that the contract trades at 105 instead. You can lock in the difference:</p>
+      <ol>
+        <li><strong>Today, sell the contract at 105.</strong> Entering it costs nothing, apart from the margin.</li>
+        <li><strong>Borrow 98.02 and buy 0.9802 units of the index.</strong> By reinvesting the dividends you will have exactly 1 unit after a year, because 0.9802 × e<sup>0.02</sup> = 1.</li>
+        <li><strong>After one year, deliver the unit and receive 105.</strong> The loan has grown to 98.02 × e<sup>0.05</sup> = 103.05.</li>
+        <li><strong>Keep the rest.</strong> 105 − 103.05 = 1.95, whatever the index has done in the meantime.</li>
+      </ol>
+      <p>If the contract trades at 101, do the opposite: buy the contract, sell the index short and lend the money. The gain is 103.05 − 101 = 2.05. Many traders look for these gains, and their orders push the market price back towards the fair one.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One constant interest rate.</strong> When rates change over time, daily settlement can make the price of a future slightly different from that of a forward. The <a href="/futures.html">guide to futures vs forwards</a> explains why.</li>
+        <li><strong>No trading costs.</strong> Commissions, taxes and different rates for borrowing and lending create a range around the fair price where no gain is possible.</li>
+        <li><strong>Assets that can be bought and stored.</strong> The formula does not work for electricity, for example, which cannot be bought today and kept for later.</li>
+        <li><strong>A steady income.</strong> The dividend yield is spread evenly over the year, while real dividends arrive on a few dates.</li>
+      </ul>
+      <p>The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -45,15 +113,19 @@ const fields = [
 
     function calculateFuture() {
       try {
+        document.getElementById('message').hidden = true;
         const S = number('future-spot') || 0;
         const r = (number('future-rate') || 0) / 100;
         const T = number('future-time') || 0;
         const q = (number('future-carry') || 0) / 100;
         if (S <= 0 || T <= 0) {
-          throw new Error("Please enter a spot price and a maturity greater than zero.");
+          throw new Error('Please enter a spot price and a maturity greater than zero.');
         }
         const exponent = (r - q) * T;
         const futurePrice = Formulas.futuresPrice({ S, T, r, q });
+        if (!isFinite(futurePrice)) {
+          throw new Error('The result is too large. Please check the rates and the maturity.');
+        }
         const steps = `
           <p><strong>Formula</strong>: F = S × e<sup>(r - q) × T</sup></p>
           <p><strong>S</strong> = ${S.toFixed(4)}</p>
@@ -64,6 +136,10 @@ const fields = [
           <p><strong>Final Step</strong>: ${S.toFixed(4)} × e<sup>${exponent.toFixed(4)}</sup> = ${futurePrice.toFixed(4)}</p>
         `;
         setText('future-price', futurePrice.toFixed(4));
+        const basis = futurePrice - S;
+        setText('future-basis', Math.abs(basis) < 0.00005
+          ? 'Equal to the spot price'
+          : `${Math.abs(basis).toFixed(4)} ${basis > 0 ? 'above' : 'below'} the spot price`);
         setHTML('futureCalculationsContent', steps);
         const grid = payoffGrid(S, [futurePrice]);
         payoffs = ['Long', 'Short'].map(side => ({
@@ -72,13 +148,22 @@ const fields = [
           sides: [side],
           summary: `Futures price ${futurePrice.toFixed(2)}`,
           xTitle: 'Spot Price at Maturity',
+          pointTitle: x => `Price at maturity: ${x.toFixed(2)}`,
           grid,
           mark: futurePrice,
           payoff: x => x - futurePrice
         }));
       } catch (error) {
-        alert('Error: ' + error.message);
+        payoffs = null;
+        setText('future-price', '–');
+        setText('future-basis', '');
+        setHTML('futureCalculationsContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps too
+    document.addEventListener('DOMContentLoaded', calculateFuture);
   </script>
 </CalculatorPage>
