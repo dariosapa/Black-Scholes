@@ -1,0 +1,99 @@
+---
+// The calculator that other sites show inside their pages, with the code of /embed.html.
+// It has no cookies, no banner and no menu. Its address and the ids of its fields must not change:
+// they are in the pages of other people.
+// Written inside the page: imported in the normal way, the fonts would move to another file in every page of the site
+import fonts from '../styles/fonts.css?inline';
+import '../styles/widget.css';
+import Head from '../components/Head.astro';
+
+const fields = [
+  { id: 'spot', label: 'Spot price', value: '100' },
+  { id: 'strike', label: 'Strike price', value: '100' },
+  { id: 'time', label: 'Maturity (years)', value: '1' },
+  { id: 'vol', label: 'Volatility (%)', value: '20' },
+  { id: 'rate', label: 'Interest rate (%)', value: '5', signed: true },
+  { id: 'div', label: 'Dividend (%)', value: '0', signed: true }
+];
+const greeks = [
+  ['Delta', '0.6368', '-0.3632'], ['Gamma', '0.0188', '0.0188'], ['Vega', '0.3752', '0.3752'],
+  ['Theta', '-6.4140', '-1.6579'], ['Rho', '0.5323', '-0.4189']
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <Head
+      title="Black-Scholes Widget – Call, Put and Greeks"
+      description="A small Black-Scholes calculator to show inside other pages: price and Greeks of European calls and puts."
+    />
+    <style is:inline set:html={fonts}></style>
+    <meta name="robots" content="noindex" />
+    <script is:inline defer src="/formulas.js"></script>
+    <script is:inline defer src="/common.js"></script>
+    <script is:inline defer src="/share.js"></script>
+  </head>
+  <body>
+    <main class="calculator">
+      <h1>Black-Scholes Calculator</h1>
+      <div class="fields">
+        {fields.map(({ id, label, value, signed }) => (
+          <div>
+            <label for={id}>{label}</label>
+            <input type="number" id={id} inputmode={signed ? undefined : 'decimal'} step="0.0001" value={value} autocomplete="off" />
+          </div>
+        ))}
+      </div>
+      <button class="calculate-btn" onclick="calculateWidget()">Calculate</button>
+      <p id="message" role="alert" hidden></p>
+      <div id="output">
+        <div class="results">
+          <div><h2>Call</h2><div class="price" id="callPrice">10.4506</div></div>
+          <div><h2>Put</h2><div class="price" id="putPrice">5.5735</div></div>
+        </div>
+        <table id="greeks">
+          <thead><tr><th scope="col">Greek</th><th scope="col">Call</th><th scope="col">Put</th></tr></thead>
+          <tbody>
+            {greeks.map(([name, call, put]) => (
+              <tr><th scope="row">{name}</th><td id={`call${name}`}>{call}</td><td id={`put${name}`}>{put}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="source">Source: <a id="source" href="/" target="_blank" rel="noopener">CalculatorBlackScholes.com</a></p>
+    </main>
+    <script is:inline>
+      function calculateWidget() {
+        const names = ['spot', 'strike', 'time', 'rate', 'vol', 'div'];
+        const [S, K, T, rate, vol, div] = names.map(number);
+        const valid = [S, K, T, vol].every(x => x > 0);
+        const { call, put } = Formulas.blackScholes({ S, K, T, r: (rate || 0) / 100, vol: vol / 100, q: (div || 0) / 100 });
+        const usable = valid && [call, put].every(option => Object.values(option).every(Number.isFinite));
+        const message = document.getElementById('message');
+        message.hidden = usable;
+        document.getElementById('output').hidden = !usable;
+        if (!usable) {
+          message.textContent = valid
+            ? 'These numbers are outside the range the model can handle. Please check them.'
+            : 'Please enter a spot price, strike, maturity and volatility greater than zero.';
+          return;
+        }
+        // small prices, such as exchange rates, need more decimals
+        const digits = S < 10 ? 6 : 4;
+        setText('callPrice', call.price.toFixed(digits));
+        setText('putPrice', put.price.toFixed(digits));
+        setGreeks('call', call);
+        setGreeks('put', put);
+        // the link to the source opens the full calculator with the same values
+        document.getElementById('source').href = `/#${names.map(name => `${name}=${document.getElementById(name).value}`).join('&')}`;
+      }
+
+      // The page that shows the widget can leave out the Greeks: widget.html#greeks=0
+      function chooseGreeks() {
+        document.getElementById('greeks').hidden = new URLSearchParams(location.hash.slice(1)).get('greeks') === '0';
+      }
+      chooseGreeks();
+      window.addEventListener('hashchange', chooseGreeks);
+    </script>
+  </body>
+</html>
