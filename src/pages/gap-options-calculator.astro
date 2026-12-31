@@ -14,35 +14,106 @@ const page = {
   heading: 'Gap Options Calculator',
   guide: 'gap options',
   about:
-    'Free online tool to calculate Gap Call and Gap Put options using the Black-Scholes model with dual strike inputs (x1 and x2), Greeks, and charts.'
+    'Free online tool to calculate Gap Call and Gap Put options using the Black-Scholes model with dual strike inputs (x1 and x2), Greeks, and charts.',
+  questions: [
+    {
+      question: 'What is the difference between the two strikes?',
+      answer: 'The trigger strike x2 decides if the option pays. The payoff strike x1 decides how much. A call with x1 = 100 and x2 = 110 pays the stock price minus 100, but only if the stock ends above 110.'
+    },
+    {
+      question: 'What happens if the two strikes are equal?',
+      answer: 'The option becomes a normal European call or put, with the same price and the same Greeks.'
+    },
+    {
+      question: 'Can a gap option make me pay at expiry?',
+      answer: 'Yes. If the stock ends between the two strikes, a call with the trigger below the payoff strike has a negative payoff, and so does a put with the trigger above it. The holder cannot refuse, because the exercise is automatic.'
+    },
+    {
+      question: 'Can the price be zero or negative?',
+      answer: 'Yes, because the payoff can be negative. In the example of this page, a payoff strike of about 123.65 makes the call free. With a higher one the price is negative: the buyer receives money today to accept the contract.'
+    },
+    {
+      question: 'Is a gap option the same as a barrier option?',
+      answer: 'No. A gap option looks only at the stock price at expiry. A barrier option looks at the price during its whole life, so it can start or stop on any day.'
+    },
+    {
+      question: 'Why can delta be larger than 1?',
+      answer: 'Near the trigger, a small move of the stock can switch on the whole payoff. Close to expiry the price of the option can then change by more than the stock itself.'
+    }
+  ]
 };
 const fields = [
-  { id: 'gap-S', label: 'Underlying Price (S)', step: '0.0001' },
-  { id: 'gap-x1', label: 'Payoff Strike (x1)', step: '0.0001' },
-  { id: 'gap-x2', label: 'Moneyness Strike (x2)', step: '0.0001' },
-  { id: 'gap-r', label: 'Interest Rate (%)', signed: true },
-  { id: 'gap-q', label: 'Dividend Yield (%)', signed: true },
-  { id: 'gap-T', label: 'Maturity (years)' },
-  { id: 'gap-vol', label: 'Volatility (%)' }
+  { id: 'gap-S', label: 'Underlying Price (S)', step: '0.0001', value: '100' },
+  { id: 'gap-x1', label: 'Payoff Strike (x1)', step: '0.0001', value: '100' },
+  { id: 'gap-x2', label: 'Trigger Strike (x2)', step: '0.0001', value: '110' },
+  { id: 'gap-r', label: 'Interest Rate (%)', signed: true, value: '4' },
+  { id: 'gap-q', label: 'Dividend Yield (%)', signed: true, value: '0' },
+  { id: 'gap-T', label: 'Maturity (years)', value: '0.5' },
+  { id: 'gap-vol', label: 'Volatility (%)', value: '25' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateGapOption()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'gap-call-price', title: 'Gap Call Option Price' }, { id: 'gap-put-price', title: 'Gap Put Option Price' }]}
+    cards={[{ id: 'gap-call-price', title: 'Gap Call Option Price', value: '7.0347' }, { id: 'gap-put-price', title: 'Gap Put Option Price', value: '5.0545' }]}
     sections={[{ id: 'gapCalculations', name: 'Calculations' }, { id: 'gapGreeks', name: 'Greeks' }, { id: 'gapGraph', name: 'Graph' }]}
+    note={{ id: 'gap-note', text: 'If the stock ends between 100.00 and 110.00, the holder of the put has to pay.' }}
   />
   <Calculations id="gapCalculations" content="gapCalculationsContent" />
   <Greeks
     id="gapGreeks"
     content="gapGreeksContent"
-    columns={[{ title: 'Gap Call Greeks', prefix: 'gapCall' }, { title: 'Gap Put Greeks', prefix: 'gapPut' }]}
+    columns={[
+      { title: 'Gap Call Greeks', prefix: 'gapCall', values: ['0.5616', '0.0250', '0.3127', '-9.7834', '0.2456'] },
+      { title: 'Gap Put Greeks', prefix: 'gapPut', values: ['-0.4384', '0.0250', '0.3127', '-5.8626', '-0.2445'] }
+    ]}
   />
   <PayoffCharts
     id="gapGraph"
-    note="Profit or loss if the option is held to expiry, after the premium. The dashed line marks the moneyness strike, where the payoff jumps."
+    note="Profit or loss if the option is held to expiry, after the premium. The dashed line marks the trigger strike, where the payoff jumps."
   />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How a gap option works</h2>
+      <p>A normal option has one strike with two jobs: it decides if the option pays, and how much. A gap option gives each job to a different strike. At expiry, with the stock price at S:</p>
+      <div class="formula">
+        <p><strong>Gap call:</strong> S − x1 if S is above x2, otherwise 0</p>
+        <p><strong>Gap put:</strong> x1 − S if S is below x2, otherwise 0</p>
+      </div>
+      <p>The payoff does not start from zero: at the trigger x2 it jumps by the distance between the two strikes. This jump is the gap that gives the option its name.</p>
+      <p>There is an exact formula for the price. It is the Black-Scholes one, with x2 inside d1 and d2, and x1 as the amount paid:</p>
+      <div class="formula">
+        <p><strong>Call</strong> = S e<sup>−qT</sup> N(d1) − x1 e<sup>−rT</sup> N(d2)</p>
+        <p><strong>Put</strong> = x1 e<sup>−rT</sup> N(−d2) − S e<sup>−qT</sup> N(−d1)</p>
+      </div>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: two simple options in one</h2>
+      <p>The calculator opens with a stock at 100, a payoff strike of 100, a trigger of 110, six months to expiry, a rate of 4%, no dividends and a volatility of 25%. The gap call pays S − 100 if the stock ends above 110. You can build the same payoff with two simpler options:</p>
+      <ol>
+        <li><strong>A normal call with strike 110.</strong> Above 110 it pays S − 110. Its price is 4.06.</li>
+        <li><strong>A binary call that pays 10 above 110.</strong> It adds the missing part, the distance between the strikes. The probability of ending above 110 in the model is N(d2) = 0.3035, so it is worth 10 × e<sup>−0.04 × 0.5</sup> × 0.3035 = 2.97.</li>
+        <li><strong>Add the two prices.</strong> 4.06 + 2.97 = 7.03, the price of the gap call.</li>
+      </ol>
+      <p>You can check both parts with the <a href="/theory-calculator.html">vanilla</a> and <a href="/binary-calculator.html">binary</a> calculators. A normal call with strike 100 costs 8.01. The gap call costs 0.97 less, because it pays nothing when the stock ends between 100 and 110.</p>
+      <p>The gap put works the other way. It pays 100 − S below 110, so between 100 and 110 the holder loses money. For this reason it is worth 5.05, less than the 6.03 of a normal put with strike 100.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One volatility for both strikes.</strong> In the market, options with different strikes have different volatilities. The jump makes gap options more sensitive to this than normal ones.</li>
+        <li><strong>European exercise only.</strong> The trigger is checked once, at expiry.</li>
+        <li><strong>Greeks near the trigger.</strong> When expiry is close and the stock is near x2, they change very fast. A hedge based on them can fail within hours.</li>
+        <li><strong>No trading costs.</strong> The model assumes a hedge adjusted continuously and for free, which is hardest to do near a jump.</li>
+      </ul>
+      <p>To see how the trigger changes the price and the hedge, read the <a href="/gap-options.html">guide to gap options</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -54,23 +125,18 @@ const fields = [
 
     function calculateGapOption() {
       try {
+        document.getElementById('message').hidden = true;
         // 1. Read inputs and validate
         const S     = number('gap-S');
         const x1    = number('gap-x1');
         const x2    = number('gap-x2');
-        const r     = number('gap-r') / 100;
+        const r     = (number('gap-r') || 0) / 100;
         const q     = (number('gap-q') || 0) / 100;
         const T     = number('gap-T');
         const sigma = number('gap-vol') / 100;
 
-        if (
-          [S, x1, x2, T, sigma].some(v => isNaN(v) || v <= 0) ||
-          isNaN(r)    || r < 0   ||
-          q < 0
-        ) {
-          throw new Error(
-            "Enter valid values: S, x1, x2, T and volatility > 0; rates (r and q) ≥ 0."
-          );
+        if ([S, x1, x2, T, sigma].some(v => isNaN(v) || v <= 0)) {
+          throw new Error('Please enter an underlying price, two strikes, a maturity and a volatility greater than zero.');
         }
 
         // 2. Prices
@@ -81,6 +147,10 @@ const fields = [
         // 4. Display numeric results
         setText('gap-call-price', gapCall.toFixed(4));
         setText('gap-put-price',  gapPut.toFixed(4));
+        const between = `If the stock ends between ${Math.min(x1, x2).toFixed(2)} and ${Math.max(x1, x2).toFixed(2)}, the holder of the`;
+        setText('gap-note', x1 === x2
+          ? 'With equal strikes these are a normal call and a normal put.'
+          : `${between} ${x2 > x1 ? 'put' : 'call'} has to pay.`);
 
         // 5. Build step‑by‑step “Calculations” HTML
         const calcHTML = `
@@ -95,13 +165,13 @@ const fields = [
 
           <h4>Step 2: Gap Call & Put Formulas</h4>
           <p><strong>Gap Call</strong> = S·e<sup>−qT</sup>·N(d1) − x1·e<sup>−rT</sup>·N(d2)</p>
-          <p>= ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(${d1.toFixed(4)})
-            − ${x1.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
+          <p>= ${S.toFixed(4)}×e<sup>${(-q*T).toFixed(4)}</sup>×N(${d1.toFixed(4)})
+            − ${x1.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
             = ${gapCall.toFixed(4)}</p>
 
           <p><strong>Gap Put</strong>  = x1·e<sup>−rT</sup>·N(−d2) − S·e<sup>−qT</sup>·N(−d1)</p>
-          <p>= ${x1.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(-${d2.toFixed(4)})
-            − ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(-${d1.toFixed(4)})
+          <p>= ${x1.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${(-d2).toFixed(4)})
+            − ${S.toFixed(4)}×e<sup>${(-q*T).toFixed(4)}</sup>×N(${(-d1).toFixed(4)})
             = ${gapPut.toFixed(4)}</p>
         `;
         setHTML('gapCalculationsContent', calcHTML);
@@ -128,7 +198,7 @@ const fields = [
         const chart = (name, price, payoff) => ({
           title: `${name} Payoff`,
           name,
-          summary: `Payoff strike ${x1.toFixed(2)} · Moneyness strike ${x2.toFixed(2)} · Premium ${price.toFixed(2)}`,
+          summary: `Payoff strike ${x1.toFixed(2)} · Trigger strike ${x2.toFixed(2)} · Premium ${price.toFixed(2)}`,
           grid,
           mark: x2,
           payoff: x => payoff(x) - price
@@ -139,8 +209,18 @@ const fields = [
         ];
 
       } catch (e) {
-        alert("Error: " + e.message);
+        payoffs = null;
+        document.querySelectorAll('#gap-options-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('gap-note', '');
+        for (const id of ['gapCalculationsContent', 'gapGreeksContent']) {
+          setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
+        }
+        setText('message', e.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateGapOption);
   </script>
 </CalculatorPage>

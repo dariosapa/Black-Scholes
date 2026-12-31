@@ -237,7 +237,8 @@ for (const [S, K, Q, r, T, vol] of [[100, 95, 10, 0.05, 0.75, 0.25], [100, 120, 
 }
 
 for (const [S, x1, x2, r, q, T, vol] of [
-  [100, 95, 95, 0.05, 0.02, 0.75, 0.25], [100, 95, 110, 0.05, 0.02, 0.75, 0.25], [100, 110, 90, 0.03, 0, 1.5, 0.35]
+  [100, 95, 95, 0.05, 0.02, 0.75, 0.25], [100, 95, 110, 0.05, 0.02, 0.75, 0.25], [100, 110, 90, 0.03, 0, 1.5, 0.35],
+  [100, 95, 110, -0.01, -0.02, 0.75, 0.25]
 ]) {
   const page = openCalculator('gap-options');
   page.set({ 'gap-S': S, 'gap-x1': x1, 'gap-x2': x2, 'gap-r': r * 100, 'gap-q': q * 100, 'gap-T': T, 'gap-vol': vol * 100 });
@@ -247,6 +248,87 @@ for (const [S, x1, x2, r, q, T, vol] of [
     Call: { priceId: 'gap-call-price', prefix: 'gapCall', params, price: p => ref.gap('call', p) },
     Put: { priceId: 'gap-put-price', prefix: 'gapPut', params, price: p => ref.gap('put', p) }
   }));
+}
+
+{
+  const page = openCalculator('gap-options');
+  const guide = openCalculator('gap-options.html');
+  const text = open => open.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const p = { S: 100, x1: 100, x2: 110, T: 0.5, r: 0.04, q: 0, vol: 0.25 };
+  const normal = (type, K) => ref.vanilla(type, { ...p, K });
+  // Price from the definition: average of the discounted payoff over the stock price at expiry
+  const average = (type, { S, x1, x2, T, r, q, vol }) => {
+    let sum = 0;
+    const steps = 200000;
+    for (let i = 0; i < steps; i++) {
+      const z = -8 + 16 * (i + 0.5) / steps;
+      const end = S * Math.exp((r - q - vol * vol / 2) * T + vol * Math.sqrt(T) * z);
+      const pays = type === 'call' ? end > x2 : end < x2;
+      if (pays) sum += (type === 'call' ? end - x1 : x1 - end) * Math.exp(-z * z / 2);
+    }
+    return Math.exp(-r * T) * sum * 16 / steps / Math.sqrt(2 * Math.PI);
+  };
+  check('Gap, example already filled in', pairs(page, {
+    Call: { priceId: 'gap-call-price', prefix: 'gapCall', params: p, price: x => ref.gap('call', x) },
+    Put: { priceId: 'gap-put-price', prefix: 'gapPut', params: p, price: x => ref.gap('put', x) }
+  }));
+  check('Gap, example against the average payoff', {
+    Call: [page.read('gap-call-price'), average('call', p)], Put: [page.read('gap-put-price'), average('put', p)]
+  }, { tolerance: 1e-3 });
+
+  test('Gap, who has to pay between the strikes', () => {
+    for (const [x1, x2, expected] of [[100, 110, /between 100.00 and 110.00, .* put has to pay/], [100, 90, /between 90.00 and 100.00, .* call has to pay/], [100, 100, /a normal call and a normal put/]]) {
+      const other = openCalculator('gap-options');
+      other.set({ 'gap-x1': x1, 'gap-x2': x2 });
+      other.run('calculateGapOption');
+      assert.match(other.document.getElementById('gap-note').textContent, expected);
+    }
+  });
+
+  test('Gap does not keep old results when an input is missing', () => {
+    const other = openCalculator('gap-options');
+    other.set({ 'gap-x2': '' });
+    other.run('calculateGapOption');
+    assert.equal(other.document.getElementById('message').hidden, false);
+    assert.equal(other.document.getElementById('gap-call-price').textContent, '–');
+    assert.equal(other.window.eval('payoffs'), null);
+  });
+
+  test('Gap, worked example', () => {
+    const call = ref.gap('call', p);
+    const binary = ref.binary('cash', 'call', { S: 100, K: 110, Q: 10, r: 0.04, T: 0.5, vol: 0.25 });
+    for (const number of [
+      `Its price is ${normal('call', 110).toFixed(2)}`,
+      `N(d2) = ${(binary / 10 * Math.exp(0.02)).toFixed(4)}`,
+      `= ${binary.toFixed(2)}`,
+      `${normal('call', 110).toFixed(2)} + ${binary.toFixed(2)} = ${call.toFixed(2)}`,
+      `strike 100 costs ${normal('call', 100).toFixed(2)}`,
+      `costs ${(normal('call', 100) - call).toFixed(2)} less`,
+      `worth ${ref.gap('put', p).toFixed(2)}, less than the ${normal('put', 100).toFixed(2)}`
+    ]) assert.ok(text(page).includes(number), number);
+    assert.ok(text(page).includes('about 123.65'));
+    assert.ok(Math.abs(ref.gap('call', { ...p, x1: 123.65 })) < 2e-3);
+  });
+
+  test('Gap guide: payoffs, prices by trigger and deltas', () => {
+    const value = cell => parseFloat(cell.textContent.replace('−', '-'));
+    const [payoffs, prices, deltas] = [...guide.document.querySelectorAll('.numbers')]
+      .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(value)));
+    for (const [S, ...row] of payoffs) {
+      assert.deepEqual(row, [S > 110 ? S - 100 : 0, Math.max(S - 100, 0), S < 110 ? 100 - S : 0, Math.max(100 - S, 0)]);
+    }
+    for (const [x2, ...row] of prices) {
+      assert.deepEqual(row, ['call', 'put'].map(type => Number(ref.gap(type, { ...p, x2 }).toFixed(2))));
+    }
+    const times = [1 / 2, 1 / 12, 1 / 52, 1 / 365];
+    deltas.forEach(([, ...row], i) => {
+      const expected = [100, 110, 120].map(S => {
+        const price = x => ref.gap('call', { ...p, S: x, T: times[i] });
+        return Number(((price(S + 0.001) - price(S - 0.001)) / 0.002).toFixed(2));
+      });
+      assert.deepEqual(row, expected);
+    });
+  });
 }
 
 for (const [S, K, T1, T2, r, vol, q] of [
@@ -501,7 +583,7 @@ for (const [name, run, fields, prices, profits] of [
     for (const x of [93 * (1 - 1e-6), 93, 93 * (1 + 1e-6)]) assert.ok(charts[0].grid.values.includes(x));
   });
 
-  test('gap-options: payoff charts, with the jump on the moneyness strike', () => {
+  test('gap-options: payoff charts, with the jump on the trigger strike', () => {
     const { page, charts } = calculate('gap-options', 'calculateGapOption',
       { 'gap-S': 100, 'gap-x1': 93, 'gap-x2': 105, 'gap-r': 5, 'gap-q': 2, 'gap-T': 0.75, 'gap-vol': 25 });
     compare(charts[0], charts[0].payoff, x => (x > 105 ? x - 93 : 0) - page.read('gap-call-price'));
