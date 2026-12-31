@@ -232,6 +232,102 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Greeks of a position ----------
+
+{
+  const NAMES = ['Delta', 'Gamma', 'Vega', 'Theta', 'Rho', 'Vanna', 'Charm', 'Vomma'];
+  // Second-order Greeks as differences of the numerical Greeks of the reference
+  const reference = (type, p) => {
+    const price = change => ref.vanilla(type, { ...p, ...change });
+    const h = p.S * 1e-4;
+    const delta = change => (price({ S: p.S + h, ...change }) - price({ S: p.S - h, ...change })) / (2 * h);
+    const dv = 1e-3;
+    const dt = p.T * 1e-3;
+    const first = ref.greeks(x => ref.vanilla(type, x), p);
+    return {
+      ...first, Theta: first.Theta / 365,
+      Vanna: (delta({ vol: p.vol + dv }) - delta({ vol: p.vol - dv })) / (2 * dv) / 100,
+      Charm: (delta({ T: p.T - dt }) - delta({ T: p.T + dt })) / (2 * dt) / 365,
+      Vomma: (price({ vol: p.vol + dv }) - 2 * price({}) + price({ vol: p.vol - dv })) / dv ** 2 / 1e4
+    };
+  };
+  const open = ({ type, side, contracts, size, S, K, T, vol, r, q }) => {
+    const page = openCalculator('greeks');
+    page.set({
+      'gk-type': type, 'gk-side': side, 'gk-contracts': contracts, 'gk-size': size, 'gk-spot': S, 'gk-strike': K,
+      'gk-time': T, 'gk-vol': vol * 100, 'gk-rate': r * 100, 'gk-div': q * 100
+    });
+    page.run('calculatePositionGreeks');
+    return page;
+  };
+  const compare = (title, page, type, quantity, p) => {
+    const expected = reference(type, p);
+    check(title, Object.fromEntries(NAMES.flatMap(name => [
+      [`One ${name}`, [page.read(`gkOne${name}`), expected[name]]],
+      // the position column is rounded to cents
+      [`All ${name}`, [page.read(`gkAll${name}`) / Math.abs(quantity), quantity / Math.abs(quantity) * expected[name]]]
+    ])), { tolerance: { Vanna: 1e-5, Charm: 1e-5, Vomma: 1e-5, other: 1e-4 } });
+  };
+
+  for (const [type, side, contracts, size, S, K, T, vol, r, q] of [
+    ['call', 1, 10, 100, 100, 95, 0.75, 0.25, 0.05, 0.03], ['put', -1, 7, 100, 100, 120, 2, 0.4, -0.01, 0],
+    ['call', -1, 20, 50, 100, 100, 0.1, 0.15, 0.02, 0.06], ['put', 1, 10, 100, 100, 80, 0.5, 0.3, 0.04, 0.01]
+  ]) {
+    const p = { S, K, T, vol, r, q };
+    const page = open({ type, side, contracts, size, ...p });
+    compare(`Position, ${side > 0 ? 'bought' : 'sold'} ${type} ${JSON.stringify(p)}`, page, type, side * contracts * size, p);
+    const quantity = side * contracts * size;
+    check(`Position value, ${side > 0 ? 'bought' : 'sold'} ${type} K=${K}`, {
+      One: [page.read('gk-price'), ref.vanilla(type, p)], Total: [page.read('gk-value'), quantity * ref.vanilla(type, p)]
+    }, { tolerance: 0.006 });
+    test(`Position, hedge of a ${side > 0 ? 'bought' : 'sold'} ${type}`, () => {
+      const shares = quantity * reference(type, p).Delta;
+      const note = page.document.getElementById('gk-note').textContent;
+      assert.ok(note.includes(`${shares > 0 ? 'sell' : 'buy'} ${Math.abs(shares).toFixed(2)} shares`), note);
+    });
+  }
+
+  const example = { S: 100, K: 105, T: 0.25, vol: 0.24, r: 0.04, q: 0.01 };
+  compare('Position, example already filled in', openCalculator('greeks'), 'call', 1000, example);
+
+  test('Position, worked example', () => {
+    const text = openCalculator('greeks').document.querySelector('main').textContent.replace(/\s+/g, ' ');
+    const g = reference('call', example);
+    const money = x => (1000 * x).toFixed(2).replace('-', '−');
+    const parts = [2 * g.Delta, 2 * g.Gamma, g.Theta, -g.Vega];
+    const sum = parts.reduce((a, b) => a + b);
+    const real = ref.vanilla('call', { ...example, S: 102, vol: 0.23, T: 0.25 - 1 / 365 }) - ref.vanilla('call', example);
+    for (const number of [
+      `2 × ${money(g.Delta)} = ${money(parts[0])}`, `× ${money(g.Gamma)} = ${money(parts[1])}`, `One day: ${money(parts[2])}`,
+      `One point less: ${money(parts[3])}`, `The sum is ${money(sum)}`, `a gain of ${money(real)}`,
+      `(−1) × ${money(g.Vanna)} = ${money(-2 * g.Vanna)}`, `the estimate to ${money(sum - 2 * g.Vanna)}`
+    ]) assert.ok(text.includes(number), number);
+    assert.ok(g.Vega / parts[0] > 0.22 && g.Vega / parts[0] < 0.25, 'almost a quarter');
+  });
+
+  test('Position, charts of the Greeks', () => {
+    const p = { S: 100, K: 95, T: 0.75, vol: 0.25, r: 0.05, q: 0.03 };
+    const charts = open({ type: 'put', side: -1, contracts: 1, size: 100, ...p }).window.eval('payoffs');
+    assert.deepEqual([...charts].map(chart => chart.yTitle), ['Delta', 'Gamma', 'Vega', 'Theta per day', 'Rho']);
+    charts.forEach((chart, i) => {
+      assert.ok(chart.grid.values.includes(95));
+      for (const x of [60, 95, 100, 140]) for (const [line, T] of [[0, 0.75], [1, 0.075]]) {
+        const expected = reference('put', { ...p, S: x, T })[NAMES[i]];
+        assert.ok(Math.abs(chart.lines[line].value(x) - expected) < 2e-4, `${chart.lines[line].label} at ${x}`);
+      }
+    });
+  });
+
+  test('Position does not keep old results when an input is missing', () => {
+    const page = openCalculator('greeks');
+    page.set({ 'gk-contracts': '' });
+    page.run('calculatePositionGreeks');
+    assert.equal(page.document.getElementById('message').hidden, false);
+    for (const id of ['gk-price', 'gkOneDelta', 'gkAllVomma']) assert.equal(page.document.getElementById(id).textContent, '–');
+    assert.equal(page.window.eval('payoffs'), null);
+  });
+}
+
 // ---------- Implied volatility ----------
 
 {
