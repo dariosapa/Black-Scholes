@@ -14,41 +14,112 @@ const page = {
   guide: 'swaptions',
   about:
     'Free calculator for pricing European swaptions using the Black (1976) model. Supports payer and receiver swaptions, flat or custom yield curves, and full calculation breakdown.',
+  questions: [
+    {
+      question: 'What is the difference between a payer and a receiver swaption?',
+      answer: 'A payer swaption gives the right to enter a swap where you pay the fixed rate, so it gains when rates rise. A receiver swaption gives the right to receive the fixed rate, so it gains when rates fall.'
+    },
+    {
+      question: 'What is the forward swap rate?',
+      answer: 'It is the fixed rate that would make the future swap worth zero, seen from today. It plays the role of the stock price: a payer is in the money when the forward swap rate is above the fixed rate of the swaption.'
+    },
+    {
+      question: 'When do the payer and the receiver have the same price?',
+      answer: 'When the fixed rate of the swaption is equal to the forward swap rate. In the example, enter 4 as the fixed rate: both are worth about 17,033.'
+    },
+    {
+      question: 'What does a 1 year into 5 years swaption mean?',
+      answer: 'The option expires in one year, and the swap that starts then lasts five years. Traders write it 1y5y. Enter 1 as the option expiry and 5 as the swap length.'
+    },
+    {
+      question: 'My broker quotes the volatility in basis points. What do I enter?',
+      answer: 'That is a normal volatility, while this calculator uses a percentage one. If the fixed rate is close to the forward swap rate, divide the normal volatility by the forward rate: 100 basis points with a forward rate of 4% are 1% / 4% = 25%.'
+    },
+    {
+      question: 'Can I use it with negative rates?',
+      answer: 'No. The Black model needs a positive forward swap rate and a positive fixed rate. With rates below or close to zero, the market uses the Bachelier model or shifts all the rates upwards.'
+    }
+  ],
   charts: false
 };
 const fields = [
-  { id: 'swaption-L', label: 'Principal Amount', step: '0.0001' },
-  { id: 'swaption-Sk', label: 'Fixed Rate (%)', step: '0.0001', signed: true },
-  { id: 'swaption-vol', label: 'Volatility (%)', step: '0.0001' },
-  { id: 'swaption-T', label: 'Time to Maturity (T)' },
-  { id: 'swaption-n', label: 'Swap Length (years)' },
-  { id: 'swaption-m', label: 'Payment Frequency (m)', options: [['1', 'Annual'], ['2', 'Semi-Annual'], ['4', 'Quarterly']] },
-  { id: 'swaption-compounding', label: 'Compounding', options: [['continuous', 'Continuous'], ['discrete', 'Discrete']] },
-  { id: 'swaption-type', label: 'Swaption Type', options: [['payer', 'Payer'], ['receiver', 'Receiver']] }
+  { id: 'swaption-L', label: 'Principal Amount', step: '0.0001', value: '1000000' },
+  { id: 'swaption-Sk', label: 'Fixed Rate of the Swap (%)', step: '0.0001', value: '4.5' },
+  { id: 'swaption-T', label: 'Option Expiry (years)', value: '1' },
+  { id: 'swaption-n', label: 'Swap Length (years)', value: '5' },
+  { id: 'swaption-vol', label: 'Volatility (%)', step: '0.0001', value: '25' },
+  { id: 'swaption-m', label: 'Payment Frequency', options: [['1', 'Annual'], ['2', 'Semi-Annual'], ['4', 'Quarterly']] },
+  { id: 'swaption-compounding', label: 'Compounding of the Curve', options: [['discrete', 'Same as payments'], ['continuous', 'Continuous']] }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
-  <div class="toggle-buttons-2">
+  <div class="toggle-buttons-2 curve-choice">
     <button class="toggle-btn active" aria-pressed="true" onclick="toggleYieldCurve('flat', this)">Flat Yield Curve</button>
     <button class="toggle-btn" aria-pressed="false" onclick="toggleYieldCurve('custom', this)">Custom Yield Curve</button>
   </div>
   <div id="flat-yield-curve" class="input-group curve">
-    <label for="swaption-rate">Yield Curve Rate (%):</label>
-    <input type="number" id="swaption-rate" step="0.0001" />
+    <label for="swaption-rate">Yield Curve Rate (%)</label>
+    <input type="number" id="swaption-rate" step="0.0001" value="4" autocomplete="off" />
   </div>
   <div id="custom-yield-curve" style="display:none">
     <h3 class="subheading">Interest Rates</h3>
     <RateRows id="customRatesContainer" button="Add Interest Rate" />
   </div>
   <button class="calculate-btn" onclick="calculateSwaption()">Calculate Swaption Value</button>
-  <Results cards={[{ id: 'swaption-value', title: 'Swaption Value' }]} />
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'swaption-payer', title: 'Payer', value: '9354.87' }, { id: 'swaption-receiver', title: 'Receiver', value: '30757.86' }]}
+    sections={[{ id: 'swaptionCalculations', name: 'Calculations' }]}
+    note={{ id: 'swaption-note', text: 'Forward swap rate: 4.0000%. The payer costs 0.94% of the principal and the receiver 3.08%.' }}
+  />
   <Calculations id="swaptionCalculations" content="swaptionCalculationsContent" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How swaptions are priced</h2>
+      <p>A swaption is an option on an interest rate swap. At expiry you can enter a swap at a fixed rate agreed today, or do nothing. The Black model prices it in the same way as an option on a future, with the forward swap rate in the place of the price:</p>
+      <div class="formula">
+        <p><strong>Payer</strong> = L × A × [S0&nbsp;N(d1) − Sk&nbsp;N(d2)]</p>
+        <p><strong>Receiver</strong> = L × A × [Sk&nbsp;N(−d2) − S0&nbsp;N(−d1)]</p>
+      </div>
+      <ul>
+        <li><strong>L</strong> is the principal and <strong>Sk</strong> the fixed rate of the swaption.</li>
+        <li><strong>S0</strong> is the forward swap rate, the fair fixed rate for the future swap.</li>
+        <li><strong>A</strong> is the annuity: the value today of receiving 1 a year during the swap.</li>
+      </ul>
+      <p>The annuity is there because the gain does not arrive at once. A better fixed rate saves a little money at each payment, for the whole life of the swap.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>The calculator opens with a principal of 1,000,000 and a fixed rate of 4.5%. The option expires in one year and the swap then lasts five years, with annual payments. The yield curve is flat at 4% and the volatility is 25%.</p>
+      <ol>
+        <li><strong>Annuity.</strong> The payments fall after 2, 3, 4, 5 and 6 years. The sum of 1 / 1.04<sup>t</sup> for these dates is 4.2806.</li>
+        <li><strong>Forward swap rate.</strong> (1 / 1.04 − 1 / 1.04<sup>6</sup>) / 4.2806 = 4%. With a flat curve it is equal to the curve.</li>
+        <li><strong>Terms of the formula.</strong> d1 = −0.3461 and d2 = −0.5961, so N(d1) = 0.364622 and N(d2) = 0.275543.</li>
+        <li><strong>Payer.</strong> 1,000,000 × 4.2806 × (0.04 × 0.364622 − 0.045 × 0.275543) = 9,355.</li>
+      </ol>
+      <p>You can check the receiver with put-call parity. The payer minus the receiver must be equal to a swap that starts in one year: 1,000,000 × 4.2806 × (0.04 − 0.045) = −21,403. The two prices give 9,355 − 30,758 = −21,403.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>Positive rates only.</strong> The Black model does not work when the forward swap rate is zero or negative.</li>
+        <li><strong>One curve for everything.</strong> The market often uses one curve for the floating payments and another for discounting. The calculator uses the same one.</li>
+        <li><strong>One volatility.</strong> In the market it changes with the fixed rate, the expiry and the length of the swap.</li>
+        <li><strong>European exercise.</strong> Swaptions that can be exercised on several dates, called Bermudan, are worth at least as much and need a tree or a simulation.</li>
+        <li><strong>Simplified dates.</strong> All periods have the same length, without holidays or day count rules.</li>
+      </ul>
+      <p>To see how a company uses a payer swaption, read the <a href="/swaption.html">guide to swaptions</a>. For the fair rate of a swap that starts today, use the <a href="/swap-calculator.html">swap calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // One rate for every date, or a curve entered by the user
     function toggleYieldCurve(type, button) {
-      document.querySelectorAll('.toggle-btn').forEach(other => {
+      document.querySelectorAll('.curve-choice .toggle-btn').forEach(other => {
         other.classList.toggle('active', other === button);
         other.setAttribute('aria-pressed', String(other === button));
       });
@@ -58,6 +129,7 @@ const fields = [
 
     function calculateSwaption() {
       try {
+        document.getElementById('message').hidden = true;
         const L = number('swaption-L');
         const Sk = number('swaption-Sk') / 100;
         const vol = number('swaption-vol') / 100;
@@ -65,20 +137,21 @@ const fields = [
         const n = number('swaption-n');
         const m = number('swaption-m');
         const compounding = document.getElementById('swaption-compounding').value;
-        const swaptionType = document.getElementById('swaption-type').value;
 
         if (![L, Sk, vol, T, n].every(v => v > 0)) {
-          throw new Error("Please enter a principal, fixed rate, volatility, time to maturity and swap length greater than zero.");
+          throw new Error('Please enter a principal, fixed rate, option expiry, swap length and volatility greater than zero.');
         }
         if (Math.abs(n * m - Math.round(n * m)) > 1e-9) {
-          throw new Error("Please enter a swap length that is a whole number of payment periods.");
+          throw new Error('Please enter a swap length that is a whole number of payment periods.');
         }
 
         // Yield curve: one flat rate, or the rates entered by the user
         const isFlatYield = document.getElementById('flat-yield-curve').style.display !== 'none';
         const curve = [];
         if (isFlatYield) {
-          curve.push({ time: T, rate: number('swaption-rate') / 100 });
+          const rate = number('swaption-rate') / 100;
+          if (isNaN(rate)) throw new Error('Please enter the rate of the yield curve.');
+          curve.push({ time: T, rate });
         } else {
           document.querySelectorAll('#customRatesContainer .variable-rate-row').forEach(row => {
             const time = parseFloat(row.querySelector('.variable-rate-time').value);
@@ -86,7 +159,7 @@ const fields = [
             if (!isNaN(time) && !isNaN(rate)) curve.push({ time, rate });
           });
           if (curve.length === 0) {
-            throw new Error("Please enter at least one rate for the custom curve.");
+            throw new Error('Please enter at least one time and rate for the custom curve.');
           }
           curve.sort((a, b) => a.time - b.time);
         }
@@ -95,7 +168,12 @@ const fields = [
           notional: L, strike: Sk, vol, T, length: n, frequency: m, curve, continuous: compounding === 'continuous'
         });
         const { annuity: A, forward: S0, start, end, payments, d1, d2 } = result;
-        const value = swaptionType === 'payer' ? result.payer : result.receiver;
+        if (!(S0 > 0 && isFinite(A))) {
+          throw new Error('The forward swap rate is not positive, and the Black model needs a positive one. Please check the yield curve.');
+        }
+        const { payer, receiver } = result;
+        const { normalCDF } = Formulas;
+        const digits = L >= 1e7 ? 0 : L >= 1e4 ? 2 : 4;
 
         const discountText = ({ t, rate, df }) => compounding === 'continuous'
           ? `DF(${t.toFixed(2)}) = exp(-${rate.toFixed(4)} * ${t.toFixed(2)}) = ${df.toFixed(6)}`
@@ -116,16 +194,27 @@ const fields = [
           <h4>Swaption Pricing using Black's Formula:</h4>
           <p>d1 = [ln(S0/Sk) + 0.5 * σ² * T] / (σ * √T) = ${d1.toFixed(4)}</p>
           <p>d2 = d1 - σ * √T = ${d2.toFixed(4)}</p>
-          <p>Value = L * A * ${swaptionType === 'payer' ? '[S0 * N(d1) - Sk * N(d2)]' : '[Sk * N(-d2) - S0 * N(-d1)]'}</p>
+          <p><strong>Payer</strong> = L * A * [S0 * N(d1) - Sk * N(d2)]</p>
+          <p>= ${L.toFixed(digits)} * ${A.toFixed(6)} * [${S0.toFixed(6)} * ${normalCDF(d1).toFixed(6)} - ${Sk.toFixed(6)} * ${normalCDF(d2).toFixed(6)}] = ${payer.toFixed(digits)}</p>
+          <p><strong>Receiver</strong> = L * A * [Sk * N(-d2) - S0 * N(-d1)]</p>
+          <p>= ${L.toFixed(digits)} * ${A.toFixed(6)} * [${Sk.toFixed(6)} * ${normalCDF(-d2).toFixed(6)} - ${S0.toFixed(6)} * ${normalCDF(-d1).toFixed(6)}] = ${receiver.toFixed(digits)}</p>
         `;
 
-        setText('swaption-value', Math.abs(value).toFixed(4));
+        setText('swaption-payer', payer.toFixed(digits));
+        setText('swaption-receiver', receiver.toFixed(digits));
+        const share = value => `${(100 * value / L).toFixed(2)}%`;
+        setText('swaption-note', `Forward swap rate: ${(S0 * 100).toFixed(4)}%. The payer costs ${share(payer)} of the principal and the receiver ${share(receiver)}.`);
         setHTML('swaptionCalculationsContent', calcStepsFinal);
-        document.getElementById('swaptionCalculations').style.display = 'block';
-
       } catch (error) {
-        alert("Error: " + error.message);
+        document.querySelectorAll('#swaption-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('swaption-note', '');
+        setHTML('swaptionCalculationsContent', '<p class="empty-note">Calculate a price to see the steps.</p>');
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps too
+    document.addEventListener('DOMContentLoaded', calculateSwaption);
   </script>
 </CalculatorPage>
