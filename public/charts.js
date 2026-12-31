@@ -10,11 +10,12 @@ function niceStep(value) {
 // Prices for the horizontal axis of a payoff chart. The range covers the spot price, the
 // strikes and the breakevens. Strikes and breakevens are exact points of the line, so a
 // kink falls on its strike. When the payoff jumps at a price, "jump" adds a point on each side
-// of it, so that the line is vertical there. "axis" holds the matching settings of the Chart.js axis.
-function payoffGrid(spot, strikes, breakevens = [], jump) {
+// of it, so that the line is vertical there. "width" is the distance from the spot price and the
+// strikes to the ends of the axis, as a share of the price. "axis" holds the matching settings of the Chart.js axis.
+function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
   const marks = strikes.concat(breakevens).filter(x => x > 0);
-  const lowest = Math.max(0, Math.min(spot * 0.5, ...strikes.map(k => k * 0.5), ...marks.map(x => x * 0.9)));
-  const highest = Math.max(spot * 1.5, ...strikes.map(k => k * 1.5), ...marks.map(x => x * 1.1));
+  const lowest = Math.max(0, Math.min(spot * (1 - width), ...strikes.map(k => k * (1 - width)), ...marks.map(x => x * (1 - width / 5))));
+  const highest = Math.max(spot * (1 + width), ...strikes.map(k => k * (1 + width)), ...marks.map(x => x * (1 + width / 5)));
   const step = niceStep((highest - lowest) / 8);
   const min = Math.floor(lowest / step) * step;
   // even number of steps, with a label every two
@@ -58,7 +59,8 @@ function payoffGrid(spot, strikes, breakevens = [], jump) {
   function draw(canvas, chart) {
     const {
       title, summary, grid, mark, xTitle = 'Underlying Price at Expiry', yTitle = 'Profit / Loss',
-      pointTitle = x => `Price at expiry: ${x.toFixed(2)}`
+      digits = 2,
+      pointTitle = x => `Price at expiry: ${x.toFixed(digits)}`
     } = chart;
     const datasets = linesOf(chart).map(({ label, color, value }) => ({
       label,
@@ -86,7 +88,7 @@ function payoffGrid(spot, strikes, breakevens = [], jump) {
           tooltip: {
             callbacks: {
               title: items => pointTitle(items[0].parsed.x),
-              label: item => `${item.dataset.label}: ${item.parsed.y.toFixed(2)}`
+              label: item => `${item.dataset.label}: ${item.parsed.y.toFixed(digits)}`
             }
           },
           guides: { mark }
@@ -111,7 +113,8 @@ function payoffGrid(spot, strikes, breakevens = [], jump) {
   // Each chart has: title, summary, grid (from payoffGrid), mark (price of the dashed line) and
   // - name of the position and payoff (profit of the long position at a price), with sides to draw
   //   only the long or the short one; or lines, a list of { label, value (function of the price) };
-  // - xTitle, yTitle and pointTitle (text of a point) when they differ from a profit at expiry.
+  // - xTitle, yTitle and pointTitle (text of a point) when they differ from a profit at expiry;
+  // - digits, the decimals of the values, for small prices such as exchange rates.
   window.showPayoffCharts = function (sectionId, charts) {
     const section = document.getElementById(sectionId);
     const empty = section.querySelector('.charts-empty');
@@ -142,12 +145,13 @@ function payoffGrid(spot, strikes, breakevens = [], jump) {
   };
 
   // The two charts of a call and a put with the same strike. "center" is the price the axis is built around.
-  window.callAndPutPayoffs = function ({ center, strike, call, put, prefix = '', xTitle }) {
-    const grid = payoffGrid(center, [strike], [strike + call, strike - put]);
+  window.callAndPutPayoffs = function ({ center, strike, call, put, prefix = '', xTitle, digits = 2, width }) {
+    const grid = payoffGrid(center, [strike], [strike + call, strike - put], undefined, width);
     const chart = (name, premium, breakeven, payoff) => ({
       title: `${prefix} ${name} Payoff`.trim(),
       name,
-      summary: `Strike ${strike.toFixed(2)} · Breakeven ${breakeven.toFixed(2)} · Premium ${premium.toFixed(2)}`,
+      summary: `Strike ${strike.toFixed(digits)} · Breakeven ${breakeven.toFixed(digits)} · Premium ${premium.toFixed(digits)}`,
+      digits,
       xTitle,
       grid,
       mark: strike,

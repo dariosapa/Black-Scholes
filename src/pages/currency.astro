@@ -1,122 +1,159 @@
 ---
 import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
 
 const page = {
   slug: 'currency',
-  title: 'Currency Options – FX Hedging, Pricing & Risk Analysis',
+  title: 'Currency Options Explained – FX Hedging and Pricing',
   description:
-    'How currency (FX) options work, how the Garman-Kohlhagen model prices them, what the Greeks mean, and how to hedge foreign exchange risk.',
-  heading: 'Currency Options – Pricing, Greeks, and FX Hedging Explained',
+    'How currency (FX) options work: which option an importer or exporter needs, a hedging example with numbers, and the Garman-Kohlhagen formula.',
+  heading: 'Currency Options Explained: FX Hedging and Pricing',
   product: 'Currency Options',
   calculator: 'Currency Options Calculator',
   about:
-    'FX options explained: valuation with the Garman–Kohlhagen model, key Greeks, and hedging techniques for foreign exchange risk.',
+    'FX options explained: which option protects importers and exporters, a hedging example compared with a forward, the Garman–Kohlhagen model, and the Greeks.',
+  topics: ['Currency options', 'Garman-Kohlhagen model', 'Foreign exchange hedging', 'Forward exchange rate'],
   questions: [
     {
+      question: 'What is a currency option?',
+      answer: 'It is the right, without the obligation, to buy or sell an amount of a foreign currency at a fixed exchange rate on a future date. It is also called an FX option.'
+    },
+    {
       question: 'How are currency options priced?',
-      answer: 'European-style currency options are typically priced with the Garman–Kohlhagen model, which extends Black–Scholes by incorporating both domestic and foreign interest rates.'
+      answer: 'European ones are priced with the Garman-Kohlhagen model. It is the Black-Scholes formula with two interest rates, and the foreign rate takes the place of the dividend yield.'
     },
     {
-      question: 'Which Greeks are most relevant for FX options?',
-      answer: 'Delta, Gamma, Theta, Vega and Rho measure sensitivity to the exchange rate, curvature, time decay, volatility and interest rates in both currencies.'
+      question: 'Is it better to hedge with a forward or with an option?',
+      answer: 'A forward costs nothing at the start and fixes the rate, for better or worse. An option costs a premium, but you keep the gain if the exchange rate moves in your favor. An option also suits a payment that may not take place.'
     },
     {
-      question: 'When should a firm use currency options for hedging?',
-      answer: 'Importers and exporters often use FX options to cap downside currency moves while retaining upside participation, for example via calls to cap rising foreign-currency costs or puts to protect foreign revenues.'
+      question: 'What is the difference between currency options and binary forex options?',
+      answer: 'A currency option pays more the further the rate goes beyond the strike. A binary option pays a fixed amount or nothing, and in many countries it cannot be sold to retail clients.'
     }
   ]
 };
+const needs = [
+  ['American company that will pay euros', 'The euro rises', 'Euro call'],
+  ['American company that will receive euros', 'The euro falls', 'Euro put'],
+  ['European company that will pay dollars', 'The euro falls', 'Euro put'],
+  ['European company that will receive dollars', 'The euro rises', 'Euro call']
+];
 ---
 <GuidePage {...page}>
   <section>
-    <h2>What Are Currency Options?</h2>
     <p>
-      Currency options are financial derivatives that give the holder the right, but not the obligation, to buy or sell a currency pair at a predetermined exchange rate (strike price) on or before a specified expiration date. These options are widely used in forex trading to hedge currency risk or speculate on foreign exchange market movements.
+      A <strong>currency option</strong>, or FX option, gives you the right to buy or sell a foreign currency at a rate fixed today.
+      A <strong>call</strong> is the right to buy it and a <strong>put</strong> the right to sell it. If the market rate is better on the day, you do not use the option.
+      To price one with your own values, use the <a href="/currency-calculator.html">currency options calculator</a>.
     </p>
   </section>
 
   <section>
-    <h2>Key Characteristics of Currency Options</h2>
+    <h2>How to read a currency pair</h2>
     <p>
-      Currency options involve an underlying exchange rate and consider both domestic and foreign interest rates in their valuation. The main features include:
+      In EUR/USD at 1.10, one euro costs 1.10 dollars. The first currency is the one you buy or sell. The second is the one you pay with.
+      A euro call gains when the euro rises. It is also a dollar put, because buying euros means selling dollars.
     </p>
+  </section>
+
+  <section>
+    <h2>Which option protects you</h2>
+    <p>The right option depends on the currency you will pay or receive, and on the way the pair is quoted. For EUR/USD:</p>
+    <table>
+      <thead>
+        <tr><th scope="col">Who you are</th><th scope="col">What hurts you</th><th scope="col">What you buy</th></tr>
+      </thead>
+      <tbody>
+        {needs.map(([who, risk, option]) => (
+          <tr><th scope="row">{who}</th><td>{risk}</td><td>{option}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p>A European exporter paid in dollars needs a euro call, not a put: when the dollars arrive, they must be exchanged for euros, and a stronger euro makes them worth less.</p>
+  </section>
+
+  <section>
+    <h2>Example: hedging a payment in euros</h2>
+    <p>
+      An American company must pay 100,000 euros in six months. EUR/USD is at 1.10 and the forward rate is 1.1083.
+      A euro call with strike 1.12 costs 1,932 dollars, with a dollar rate of 4%, a euro rate of 2.5% and a volatility of 8%.
+      This is the total cost in dollars for different exchange rates on the day of the payment:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">EUR/USD</th><th scope="col">No hedge</th><th scope="col">Forward</th><th scope="col">Call</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">1.00</th><td>100,000</td><td>110,828</td><td>101,932</td></tr>
+        <tr><th scope="row">1.05</th><td>105,000</td><td>110,828</td><td>106,932</td></tr>
+        <tr><th scope="row">1.10</th><td>110,000</td><td>110,828</td><td>111,932</td></tr>
+        <tr><th scope="row">1.15</th><td>115,000</td><td>110,828</td><td>113,932</td></tr>
+        <tr><th scope="row">1.20</th><td>120,000</td><td>110,828</td><td>113,932</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The forward gives a certain cost. The call sets a maximum: the company never pays more than 113,932 dollars, and it pays less if the euro falls.
+      Without a hedge there is no limit. The table does not count the interest on the premium, which is paid at the start.
+    </p>
+  </section>
+
+  <section>
+    <h2>How currency options are priced</h2>
+    <p>
+      The standard model for European options is <strong>Garman-Kohlhagen</strong>. It is Black-Scholes with the foreign interest rate in the place of the dividend yield:
+    </p>
+    <p class="formula">Call = S&nbsp;·&nbsp;e<sup>−r<sub>f</sub>T</sup>&nbsp;·&nbsp;N(d1) −&nbsp;K&nbsp;·&nbsp;e<sup>−r<sub>d</sub>T</sup>&nbsp;·&nbsp;N(d2)</p>
+    <p class="formula">Put = K&nbsp;·&nbsp;e<sup>−r<sub>d</sub>T</sup>&nbsp;·&nbsp;N(−d2) −&nbsp;S&nbsp;·&nbsp;e<sup>−r<sub>f</sub>T</sup>&nbsp;·&nbsp;N(−d1)</p>
+    <p class="formula">d1 = [ln(S / K) + (r<sub>d</sub> − r<sub>f</sub> + σ²&nbsp;/&nbsp;2)&nbsp;·&nbsp;T] /&nbsp;(σ√T)</p>
+    <p class="formula">d2 = d1 − σ√T</p>
     <ul>
-      <li><strong>Currency Pair:</strong> Typically quoted as base/quote (e.g. EUR/USD).</li>
-      <li><strong>Call Option:</strong> Grants the right to buy the base currency by paying the quote currency.</li>
-      <li><strong>Put Option:</strong> Grants the right to sell the base currency for the quote currency.</li>
-      <li><strong>Interest Rate Impact:</strong> Both domestic and foreign risk-free interest rates influence pricing.</li>
-      <li><strong>Settlement:</strong> Usually settled in cash, avoiding physical currency exchange.</li>
+      <li><strong>S</strong> is the exchange rate of today and <strong>K</strong> the strike.</li>
+      <li><strong>r<sub>d</sub></strong> is the domestic interest rate, of the currency you pay with.</li>
+      <li><strong>r<sub>f</sub></strong> is the foreign interest rate, of the currency you buy or sell.</li>
+      <li><strong>σ</strong> is the volatility of the exchange rate and <strong>T</strong> the time to maturity in years.</li>
     </ul>
   </section>
 
   <section>
-    <h2>How to Price Currency Options</h2>
+    <h2>How interest rates change the price</h2>
+    <p>The same options of the example, for 100,000 euros, with different euro rates and the dollar rate still at 4%:</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Euro rate</th><th scope="col">Forward rate</th><th scope="col">Call</th><th scope="col">Put</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">1%</th><td>1.1166</td><td>2,312</td><td>2,642</td></tr>
+        <tr><th scope="row">2.5%</th><td>1.1083</td><td>1,932</td><td>3,081</td></tr>
+        <tr><th scope="row">4%</th><td>1.1000</td><td>1,598</td><td>3,559</td></tr>
+        <tr><th scope="row">6%</th><td>1.0891</td><td>1,220</td><td>4,253</td></tr>
+      </tbody>
+    </table>
     <p>
-      The <strong>Garman-Kohlhagen model</strong>—an extension of the Black-Scholes formula—is the standard method for pricing European-style currency options. This model incorporates the foreign interest rate similarly to a dividend yield in equity options.
-    </p>
-    <p class="formula">
-      <strong>Call Option Formula:</strong><br>
-      C = S · e<sup>-r<sub>f</sub>T</sup> · N(d<sub>1</sub>) - K · e<sup>-r<sub>d</sub>T</sup> · N(d<sub>2</sub>)<br>
-      d<sub>1</sub> = [ln(S/K) + (r<sub>d</sub> - r<sub>f</sub> + σ²/2)T] / (σ√T)<br>
-      d<sub>2</sub> = d<sub>1</sub> - σ√T
-    </p>
-    <p class="formula">
-      <strong>Put Option Formula:</strong><br>
-      P = K · e<sup>-r<sub>d</sub>T</sup> · N(-d<sub>2</sub>) - S · e<sup>-r<sub>f</sub>T</sup> · N(-d<sub>1</sub>)
-    </p>
-    <ul>
-      <li><strong>S:</strong> Spot exchange rate</li>
-      <li><strong>K:</strong> Strike exchange rate</li>
-      <li><strong>r<sub>d</sub>:</strong> Domestic interest rate</li>
-      <li><strong>r<sub>f</sub>:</strong> Foreign interest rate</li>
-      <li><strong>T:</strong> Time to maturity (in years)</li>
-      <li><strong>σ:</strong> Volatility of the exchange rate</li>
-    </ul>
-    <p>
-      This model assumes lognormal behavior of exchange rates and properly discounts both legs of the transaction.
+      A higher euro rate lowers the forward rate, so the call loses value and the put gains.
+      This is not a forecast that the euro will fall. It only balances the higher interest that euros earn in the meantime.
     </p>
   </section>
 
   <section>
-    <h2>Understanding the Greeks in Currency Options</h2>
-    <p>
-      The Greeks help measure how sensitive a currency option is to various market factors:
-    </p>
+    <h2>Greeks of currency options</h2>
     <ul>
-      <li><strong>Delta:</strong> Sensitivity to changes in the exchange rate (adjusted by e<sup>-r<sub>f</sub>T</sup>).</li>
-      <li><strong>Gamma:</strong> Rate of change of Delta as the exchange rate shifts.</li>
-      <li><strong>Theta:</strong> Measures time decay as the option nears expiration.</li>
-      <li><strong>Vega:</strong> Sensitivity to changes in exchange rate volatility.</li>
-      <li><strong>Rho:</strong> Sensitivity to interest rate changes in both domestic and foreign currencies.</li>
+      <li><strong>Delta</strong> is the amount of foreign currency that hedges the option. Traders often use it in the place of the strike: a "25-delta call" is a call with a delta of 0.25.</li>
+      <li><strong>Gamma</strong> and <strong>vega</strong> work as in stock options, and are highest near the forward rate.</li>
+      <li><strong>Theta</strong> also contains the interest of the two currencies, so it can be positive for options deep in the money.</li>
+      <li><strong>Rho</strong> comes in two versions. A higher domestic rate helps the call, a higher foreign rate helps the put.</li>
     </ul>
   </section>
 
   <section>
-    <h2>Foreign Exchange Hedging Strategies Using Currency Options</h2>
-    <p>
-      Traders and companies use currency options for <strong>foreign exchange risk management</strong> and speculative strategies. Hedging techniques may include:
-    </p>
+    <h2>Risks and practical points</h2>
     <ul>
-      <li>Buying call options to protect against rising foreign currency costs (importers).</li>
-      <li>Buying put options to protect against currency depreciation (exporters).</li>
-      <li>Using straddles or strangles to profit from volatility.</li>
+      <li><strong>The premium is lost</strong> if the option ends out of the money. For a hedge, treat it as the cost of an insurance.</li>
+      <li><strong>Amounts and dates must match.</strong> If the payment arrives late or is smaller, part of the hedge is missing or not needed.</li>
+      <li><strong>Read how the option settles.</strong> Some contracts exchange the two currencies, others pay only the difference in cash.</li>
+      <li><strong>Controlled currencies can jump.</strong> When a central bank stops defending a level, the rate can move in minutes by more than the model expects in months.</li>
     </ul>
-    <p>
-      These strategies help limit downside risk while maintaining upside potential.
-    </p>
+    <p>The rates and volatility on this page are examples. This page is for study and is not financial advice.</p>
   </section>
 
-  <section>
-    <h2>Real-World Applications</h2>
-    <p>
-      Consider a U.S. firm with expenses in euros. If the EUR/USD rate rises, their costs increase. By purchasing a EUR/USD call option, they lock in a maximum rate, limiting losses from unfavorable FX movements. Similarly, a European exporter may use a put option to guarantee a minimum revenue in domestic currency.
-    </p>
-  </section>
-
-  <section>
-    <h2>Conclusion</h2>
-    <p>
-      Currency options are vital instruments in the foreign exchange derivatives market, enabling effective risk management and speculation on exchange rate movements. Understanding the Garman-Kohlhagen model and the impact of the Greeks allows traders to make informed decisions and construct tailored forex hedging strategies.
-    </p>
-  </section>
+  <Questions questions={page.questions} />
 </GuidePage>
