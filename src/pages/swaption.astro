@@ -1,111 +1,161 @@
 ---
 import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
 
 const page = {
   slug: 'swaption',
-  title: 'Swaptions – Black’s Model, Types, Greeks & Hedging',
+  title: 'Swaptions Explained – Payer, Receiver and Black Model',
   description:
-    'How swaptions work: payer and receiver types, pricing with Black’s model, Greeks, and strategies to hedge interest rate risk.',
-  heading: 'Swaptions – Definition, Pricing, Types & Risk Management',
+    'What a swaption is, the difference between payer and receiver, how a company caps the cost of a future loan, and how the Black model prices it.',
+  heading: 'Swaptions Explained: Payer, Receiver and the Black Model',
   product: 'Swaptions',
   calculator: 'Swaption Calculator',
   about:
-    'Deep-dive on swaptions covering payer vs receiver, Black’s model pricing (forward swap rate, annuity factor, volatility), Greeks, and risk management strategies.',
+    'Swaptions explained: payer and receiver types, a hedging example for a future loan, pricing with the Black model (forward swap rate, annuity, volatility), and the main risks.',
   topics: ['Swaption', 'Black’s Model', 'Forward Swap Rate', 'Annuity Factor', 'Interest Rate Options'],
   questions: [
     {
-      question: 'What is the difference between a payer and a receiver swaption?',
-      answer: 'A payer swaption gives the right to pay fixed and receive floating in the underlying swap (hedging rising rates), while a receiver swaption gives the right to receive fixed and pay floating (hedging falling rates).'
+      question: 'What is a swaption?',
+      answer: 'It is an option to enter an interest rate swap on a future date, at a fixed rate agreed today. If the market offers a better rate on that date, the holder lets the option expire.'
     },
     {
-      question: 'How are swaptions priced with Black’s model?',
-      answer: 'Black’s model prices swaptions using the forward swap rate, strike, time to expiry, swaption volatility, and the annuity factor—the present value of the fixed‑leg cash flows.'
+      question: 'What is the difference between a swaption and a cap?',
+      answer: 'A cap is a series of options, one for each interest payment, and each one is used only when it helps. A swaption is a single decision about the whole swap. For the same rate and period a cap is worth more.'
     },
     {
-      question: 'Which Greeks matter most for swaptions?',
-      answer: 'Delta (sensitivity to the forward swap rate), Vega (to volatility), Theta (time decay), Gamma (Delta’s curvature), and Rho (discount‑rate sensitivity) are commonly monitored.'
+      question: 'How is a swaption settled?',
+      answer: 'It depends on the contract. With physical settlement the two parties enter the swap. With cash settlement the holder receives the value of the swap at expiry.'
+    },
+    {
+      question: 'What is a Bermudan swaption?',
+      answer: 'It is a swaption that can be exercised on several dates, usually the payment dates of the swap. It is worth at least as much as a European one, and it is often used to hedge bonds that can be repaid early.'
     }
   ]
 };
+const types = [
+  ['You have the right to', 'Pay the fixed rate, receive the floating one', 'Receive the fixed rate, pay the floating one'],
+  ['It gains when', 'Rates rise', 'Rates fall'],
+  ['You use it at expiry if', 'The market swap rate is above the fixed rate', 'The market swap rate is below the fixed rate'],
+  ['Who buys it to hedge', 'Someone who will borrow', 'Someone who will invest, or who issued a fixed-rate bond that can be repaid early'],
+  ['Similar to', 'A call on the swap rate', 'A put on the swap rate']
+];
 ---
 <GuidePage {...page}>
   <section>
-    <h2>What Is a Swaption?</h2>
     <p>
-      A swaption is a financial derivative that grants the holder the right—but not the obligation—to enter into an interest rate swap agreement at a pre-specified fixed rate on a future date. Swaptions are widely used for hedging interest rate exposure and speculating on future rate movements.
+      A <strong>swaption</strong> is an option on an <a href="/swap.html">interest rate swap</a>. It gives you the right to enter a swap on a future date, at a fixed rate agreed today.
+      A swaption written <strong>1y5y</strong> expires in one year and is on a swap that lasts five years.
+      To price one with your own values, use the <a href="/swaption-calculator.html">swaption calculator</a>.
     </p>
   </section>
 
   <section>
-    <h2>Types and Key Characteristics</h2>
+    <h2>Payer and receiver swaptions</h2>
+    <table>
+      <thead>
+        <tr><td></td><th scope="col">Payer</th><th scope="col">Receiver</th></tr>
+      </thead>
+      <tbody>
+        {types.map(([name, payer, receiver]) => (
+          <tr><th scope="row">{name}</th><td>{payer}</td><td>{receiver}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p>The names refer to the fixed rate: the holder of a payer swaption pays it, the holder of a receiver swaption receives it.</p>
+  </section>
+
+  <section>
+    <h2>Example: limiting the cost of a future loan</h2>
     <p>
-      Swaptions are typically categorized based on the direction of the underlying swap and the style of exercise:
+      A company will borrow 1,000,000 in one year, for five years, at a floating rate. It fears that rates will rise before then.
+      It buys a 1y5y payer swaption with a fixed rate of 4.5%. With rates at 4% and a volatility of 25%, the swaption costs 9,355.
+      Spread over the five years of the loan, this is about 0.22% a year.
     </p>
+    <p>On the day of the loan the company looks at the market rate for a five-year swap, and decides:</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Market swap rate</th><th scope="col">Cost without the swaption</th><th scope="col">Uses it?</th><th scope="col">Cost with the swaption</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">3%</th><td>3.00%</td><td>No</td><td>3.22%</td></tr>
+        <tr><th scope="row">4%</th><td>4.00%</td><td>No</td><td>4.22%</td></tr>
+        <tr><th scope="row">5%</th><td>5.00%</td><td>Yes</td><td>4.72%</td></tr>
+        <tr><th scope="row">6%</th><td>6.00%</td><td>Yes</td><td>4.72%</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The cost can never be higher than 4.72%, and the company still gains if rates fall. In every row the floating rate is turned into a fixed one with a swap, at the market rate or at 4.5%.
+      The margin that the bank adds to the loan is not included.
+    </p>
+  </section>
+
+  <section>
+    <h2>How swaptions are priced</h2>
+    <p>The standard formula for European swaptions is the <strong>Black model</strong>:</p>
+    <p class="formula">Payer = L&nbsp;·&nbsp;A&nbsp;·&nbsp;[F&nbsp;·&nbsp;N(d1) −&nbsp;K&nbsp;·&nbsp;N(d2)]</p>
+    <p class="formula">Receiver = L&nbsp;·&nbsp;A&nbsp;·&nbsp;[K&nbsp;·&nbsp;N(−d2) −&nbsp;F&nbsp;·&nbsp;N(−d1)]</p>
+    <p class="formula">d1 = [ln(F / K) + σ²T&nbsp;/&nbsp;2] /&nbsp;(σ√T)</p>
+    <p class="formula">d2 = d1 − σ√T</p>
     <ul>
-      <li><strong>Payer Swaption:</strong> Gives the right to pay fixed and receive floating. Used to hedge against rising rates.</li>
-      <li><strong>Receiver Swaption:</strong> Gives the right to receive fixed and pay floating. Useful when expecting falling rates.</li>
-      <li><strong>European Style:</strong> Exercise allowed only at expiration (most common style).</li>
-      <li><strong>American Style:</strong> Allows early exercise at any time before expiry (less common).</li>
-      <li><strong>Underlying Swap:</strong> Defined by its notional amount, strike rate, and tenor (swap duration).</li>
+      <li><strong>L</strong> is the principal.</li>
+      <li><strong>F</strong> is the forward swap rate, the fair fixed rate today for a swap that starts at expiry.</li>
+      <li><strong>K</strong> is the fixed rate of the swaption.</li>
+      <li><strong>A</strong> is the annuity, the value today of 1 paid every year during the swap.</li>
+      <li><strong>σ</strong> is the volatility of the forward swap rate and <strong>T</strong> the time to expiry in years.</li>
     </ul>
   </section>
 
   <section>
-    <h2>How Swaptions Are Priced – Black’s Model</h2>
+    <h2>What changes the price</h2>
+    <p>These are the prices of the same 1y5y swaptions, for a principal of 1,000,000 and rates at 4%. First with different fixed rates:</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Fixed rate</th><th scope="col">Payer</th><th scope="col">Receiver</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">3%</th><td>45,093</td><td>2,287</td></tr>
+        <tr><th scope="row">3.5%</th><td>28,879</td><td>7,476</td></tr>
+        <tr><th scope="row">4%</th><td>17,033</td><td>17,033</td></tr>
+        <tr><th scope="row">4.5%</th><td>9,355</td><td>30,758</td></tr>
+        <tr><th scope="row">5%</th><td>4,849</td><td>47,655</td></tr>
+      </tbody>
+    </table>
+    <p>Then with a fixed rate of 4.5% and different volatilities:</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Volatility</th><th scope="col">Payer</th><th scope="col">Receiver</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">15%</th><td>3,355</td><td>24,758</td></tr>
+        <tr><th scope="row">25%</th><td>9,355</td><td>30,758</td></tr>
+        <tr><th scope="row">35%</th><td>15,973</td><td>37,376</td></tr>
+      </tbody>
+    </table>
     <p>
-      Swaptions are commonly valued using Black’s model, adapted from Black-Scholes. The model assumes a lognormal distribution for the forward swap rate. Key inputs include the forward swap rate (F), strike rate (K), volatility (σ), time to expiry (T), and the annuity factor (A):
-    </p>
-    <p class="formula">
-      Swaption Value = A · [F · N(d<sub>1</sub>) − K · N(d<sub>2</sub>)]<br>
-      d<sub>1</sub> = [ln(F/K) + 0.5 · σ²T] / (σ√T)<br>
-      d<sub>2</sub> = d<sub>1</sub> − σ√T
-    </p>
-    <p>
-      The annuity factor A reflects the present value of the fixed leg cash flows. Accurate volatility estimation and rate curve construction are essential for precise swaption pricing.
+      The two prices are equal when the fixed rate is the forward swap rate. Volatility adds the same amount to both, because their difference is a swap, and a swap does not depend on volatility.
     </p>
   </section>
 
   <section>
-    <h2>Swaption Greeks and Risk Sensitivities</h2>
-    <p>
-      Like vanilla options, swaptions exhibit sensitivities known as Greeks:
-    </p>
+    <h2>Greeks of swaptions</h2>
     <ul>
-      <li><strong>Delta:</strong> Measures sensitivity to changes in the forward swap rate.</li>
-      <li><strong>Gamma:</strong> Measures the rate of change of Delta; shows how Delta evolves as the asset price changes.</li>
-      <li><strong>Vega:</strong> Reflects sensitivity to volatility shifts in the swap market.</li>
-      <li><strong>Theta:</strong> Time decay as expiration approaches.</li>
-      <li><strong>Rho:</strong> Sensitivity to shifts in the discount (risk-free) interest rate.</li>
+      <li><strong>Delta</strong> measures the effect of the forward swap rate. It is positive for a payer and negative for a receiver, and it is hedged with swaps.</li>
+      <li><strong>Gamma</strong> shows how fast delta changes. It is highest near the forward rate and close to expiry.</li>
+      <li><strong>Vega</strong> is large for long expiries and long swaps. Many traders use swaptions to take a position on the volatility of rates.</li>
+      <li><strong>Theta</strong> is the loss of value as expiry approaches, if rates stay still.</li>
     </ul>
   </section>
 
   <section>
-    <h2>Risk Management and Hedging with Swaptions</h2>
-    <p>
-      Swaptions are key tools in interest rate risk management. Hedging strategies involve:
-    </p>
+    <h2>Risks and practical points</h2>
     <ul>
-      <li><strong>Dynamic Delta Hedging:</strong> Adjusting positions as interest rates move.</li>
-      <li><strong>Model Risk Mitigation:</strong> Ensuring appropriate model calibration for pricing accuracy.</li>
-      <li><strong>Liquidity Considerations:</strong> OTC nature of swaptions can limit liquidity compared to standardized instruments.</li>
+      <li><strong>Rates near zero.</strong> The Black model does not accept negative rates. In that case the market uses the Bachelier model, or a Black model with all rates shifted upwards.</li>
+      <li><strong>Two kinds of volatility.</strong> Quotes can be in percent, for the Black model, or in basis points, for the Bachelier one. Mixing them gives a wrong price.</li>
+      <li><strong>The other party.</strong> Swaptions are private contracts. If the seller fails, a winning swaption may not be paid in full, unless there is collateral.</li>
+      <li><strong>The loan may not happen.</strong> A swaption can simply expire or be sold. A swap agreed in advance would still have to be honored.</li>
     </ul>
+    <p>The rates and volatilities on this page are examples. This page is for study and is not financial advice.</p>
   </section>
 
-  <section>
-    <h2>Practical Use Cases</h2>
-    <p>
-      Examples include:
-    </p>
-    <ul>
-      <li>A corporation locking in future fixed-rate funding by purchasing a payer swaption.</li>
-      <li>An asset manager expecting falling rates may buy a receiver swaption to benefit from increased swap value.</li>
-    </ul>
-  </section>
-
-  <section>
-    <h2>Conclusion</h2>
-    <p>
-      Swaptions provide flexible, powerful tools for managing interest rate exposure. Their pricing through Black’s model and strategic use in hedging or speculation makes them indispensable instruments in the interest rate derivatives market.
-    </p>
-  </section>
+  <Questions questions={page.questions} />
 </GuidePage>

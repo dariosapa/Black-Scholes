@@ -17,7 +17,7 @@ sub { font-size: 0.8em; line-height: 1; vertical-align: sub; }
 /* ---------- Buttons ---------- */
 button.calculate-btn, .toggle-btn { width: 100%; border: none; border-radius: 8px; background: var(--primary); color: #fff; cursor: pointer; transition: all 0.3s; }
 button.calculate-btn { margin-top: 1rem; }
-.toggle-buttons-2, .toggle-buttons-3 { display: grid; gap: 0.5rem; margin-top: 1rem; }
+.toggle-buttons-1, .toggle-buttons-2, .toggle-buttons-3 { display: grid; gap: 0.5rem; margin-top: 1rem; }
 .toggle-buttons-2 { grid-template-columns: repeat(2, 1fr); }
 .toggle-buttons-3 { grid-template-columns: repeat(3, 1fr); }
 
