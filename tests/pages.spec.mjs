@@ -13,7 +13,7 @@ const SIZES = {
 
 // Example inputs, chosen from the label of each field
 const EXAMPLES = [
-  [/trigger/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
+  [/market price/i, 14], [/trigger/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
   [/notional|principal/i, 1000000], [/volat/i, 20], [/length/i, 5], [/time to maturity|maturity/i, 1],
   [/dividend yield/i, 2], [/dividend amount/i, 2], [/years to dividend/i, 0.5], [/cash payoff/i, 10],
   [/rate|probability/i, 5], [/years|time/i, 1]
@@ -119,6 +119,7 @@ const SHARED_LINKS = {
   'straddle-calculator.html#straddle-spot=100&straddle-strike=95&straddle-time=1&straddle-rate=5&straddle-vol=20': ['17.0597', '-17.0597'],
   'swap-calculator.html#notional=1000&maturity=3&frequency=2&rows=1:3,2:3.5,3:4': ['3.9336%'],
   'swaption-calculator.html#swaption-L=100&swaption-Sk=5&swaption-T=2&swaption-n=5&swaption-vol=25&swaption-m=2&swaption-compounding=continuous&swaption-rate=4&rows=1:3,3:4,7:5&mode=1': ['4.4595', '1.9064'],
+  'implied-volatility-calculator.html#iv-type=put&iv-price=6.25&iv-spot=100&iv-strike=95&iv-time=0.5&iv-rate=-1&iv-div=2': ['28.8127%', '20.3737'],
   'theory-calculator.html#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11.6721', '5.4004']
 };
 

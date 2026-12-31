@@ -232,6 +232,116 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Implied volatility ----------
+
+{
+  // Volatility found by halving an interval, with the prices of the reference
+  const search = (type, price, p) => {
+    let [low, high] = [1e-4, 5];
+    for (let i = 0; i < 60; i++) {
+      const vol = (low + high) / 2;
+      if (ref.vanilla(type, { ...p, vol }) < price) low = vol; else high = vol;
+    }
+    return low;
+  };
+  const open = ({ type, price, S, K, T, r, q }) => {
+    const page = openCalculator('implied-volatility');
+    page.set({
+      'iv-type': type, 'iv-price': price, 'iv-spot': S, 'iv-strike': K, 'iv-time': T, 'iv-rate': r * 100, 'iv-div': q * 100
+    });
+    page.run('calculateImpliedVolatility');
+    return page;
+  };
+
+  for (const [type, price, S, K, T, r, q] of [
+    ['call', 3, 100, 105, 0.25, 0.04, 0.01], ['put', 3, 100, 105, 0.25, 0.04, 0.09], ['put', 14, 100, 90, 2, -0.01, 0.03],
+    ['call', 45, 100, 60, 1, 0.03, 0], ['call', 0.0193, 1.1, 1.12, 0.5, 0.04, 0.025], ['put', 0.05, 100, 70, 0.1, 0.05, 0]
+  ]) {
+    const p = { S, K, T, r, q };
+    const lowest = Math.max((type === 'call' ? 1 : -1) * (S * Math.exp(-q * T) - K * Math.exp(-r * T)), 0);
+    if (price <= lowest) continue;
+    const page = open({ type, price, ...p });
+    const vol = search(type, price, p);
+    check(`Implied volatility, ${type} at ${price} S=${S} K=${K} T=${T} r=${r} q=${q}`, {
+      Volatility: [page.read('iv-result'), 100 * vol], Move: [page.read('iv-move'), S * vol * Math.sqrt(T)]
+    });
+  }
+
+  test('Implied volatility, from the price back to the volatility', () => {
+    const { impliedVolatility, blackScholes } = openCalculator('implied-volatility').window.Formulas;
+    let checked = 0;
+    for (const type of ['call', 'put']) for (const vol of [0.02, 0.1, 0.3, 1, 3]) for (const K of [40, 80, 100, 100.001, 125, 250]) {
+      for (const T of [0.01, 0.25, 1, 5]) for (const [r, q] of [[0.05, 0], [0, 0], [-0.01, 0.03]]) {
+        const p = { S: 100, K, T, r, q };
+        const price = blackScholes({ ...p, vol })[type].price;
+        const result = impliedVolatility({ ...p, type, price });
+        if (result.vol === null) continue; // no time value left: the price says nothing about volatility
+        checked++;
+        assert.ok(result.trials.length < 30, `${result.trials.length} attempts for ${type} ${vol} ${JSON.stringify(p)}`);
+        assert.ok(Math.abs(blackScholes({ ...p, vol: result.vol })[type].price - price) < 1e-10, `${type} ${vol} ${JSON.stringify(p)}`);
+      }
+    }
+    assert.ok(checked > 400, `only ${checked} cases`);
+  });
+
+  test('Implied volatility refuses impossible prices', () => {
+    const p = { S: 100, K: 60, T: 0.25, r: 0.04, q: 0.01 };
+    for (const [change, message] of [
+      [{ type: 'call', price: 40 }, /too low.* more than 40\.3473/], [{ type: 'call', price: 99.8 }, /too high.* less than 99\.7503/],
+      [{ type: 'put', price: 59.9 }, /too high.* less than 59\.4030/], [{ type: 'put', price: 45, K: 150 }, /too low.* more than 48\.7572/],
+      [{ type: 'call', price: '' }, /greater than zero/], [{ type: 'call', price: 50, T: 0 }, /greater than zero/]
+    ]) {
+      const page = open({ ...p, ...change });
+      assert.equal(page.document.getElementById('message').hidden, false);
+      assert.match(page.document.getElementById('message').textContent, message);
+      assert.equal(page.document.getElementById('iv-result').textContent, '–');
+      assert.equal(page.window.eval('payoffs'), null);
+    }
+  });
+
+  test('Implied volatility, example, table and answers', () => {
+    const page = openCalculator('implied-volatility');
+    const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+    const p = { S: 100, K: 105, T: 0.25, r: 0.04, q: 0.01 };
+    const vol = search('call', 3, p);
+    const price = v => ref.vanilla('call', { ...p, vol: v });
+    const vega = ref.greeks(x => ref.vanilla('call', x), { ...p, vol: 0.2 }).Vega;
+    const missing = 3 - price(0.2);
+    const second = 0.2 + missing / vega / 100;
+    assert.equal(page.document.getElementById('iv-result').textContent, `${(100 * vol).toFixed(4)}%`);
+    assert.equal(page.document.getElementById('iv-move').textContent, (100 * vol * 0.5).toFixed(4));
+    for (const number of [
+      `price 0.01 higher, the implied volatility would be ${(100 * search('call', 3.01, p)).toFixed(2)}%`,
+      `The model gives ${price(0.2).toFixed(4)}, less than 3`,
+      `Vega is ${vega.toFixed(4)}`,
+      `${missing.toFixed(4)} / ${vega.toFixed(4)} = ${(missing / vega).toFixed(2)} points`,
+      `Second attempt: ${(100 * second).toFixed(2)}%. The model gives ${price(second).toFixed(4)}`,
+      `leads to ${(100 * vol).toFixed(2)}%`,
+      `= ${(100 * vol * 0.5).toFixed(2)}. You can`,
+      `volatility of ${(100 * vol).toFixed(4)}% gives a call price of 3`,
+      `at least ${(100 * Math.exp(-0.0025) - 60 * Math.exp(-0.01)).toFixed(2)}`
+    ]) assert.ok(text.includes(number), number);
+    const rows = [...page.document.querySelectorAll('.iv-table tbody tr')];
+    assert.equal(rows.length, 5);
+    for (const row of rows) {
+      const [cost, shown] = [...row.children].map(cell => cell.textContent);
+      assert.equal(shown, `${(100 * search('call', Number(cost), p)).toFixed(2)}%`);
+    }
+  });
+
+  test('Implied volatility, chart: the model meets the market price at the result', () => {
+    const page = open({ type: 'put', price: 6.25, S: 100, K: 95, T: 0.5, r: -0.01, q: 0.02 });
+    const [chart] = page.window.eval('payoffs');
+    assert.ok(chart.grid.values.includes(chart.mark));
+    assert.ok(Math.abs(chart.lines[0].value(chart.mark) - 6.25) < 1e-9);
+    for (const x of chart.grid.values) {
+      const expected = ref.vanilla('put', { S: 100, K: 95, T: 0.5, r: -0.01, q: 0.02, vol: x / 100 });
+      assert.ok(Math.abs(chart.lines[0].value(x) - expected) < 1e-4, `price at ${x}%`);
+      assert.equal(chart.lines[1].value(x), 6.25);
+    }
+  });
+}
+
 // ---------- American options ----------
 // References computed outside this repository with an implicit finite-difference solver and,
 // for calls with one dividend, numerical integration at the ex-dividend date.
