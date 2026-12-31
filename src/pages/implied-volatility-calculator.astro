@@ -11,7 +11,7 @@ const page = {
   description:
     'Enter the market price of a European call or put and find its implied volatility, with the expected move of the stock, every step and a chart. Free.',
   heading: 'Implied Volatility Calculator',
-  related: { href: '/theory.html', text: 'Read the guide: vanilla options' },
+  guide: 'implied volatility and the smile',
   about:
     'Finds the volatility that makes the Black-Scholes price of a European call or put equal to its market price, with the expected move until expiry, every step and a chart.',
   questions: [
@@ -111,7 +111,7 @@ const fields = [
         <li><strong>Options deep in the money.</strong> Almost all of their price does not depend on volatility, so an error of one cent can move the result by several points. The line under the results shows how much. The option on the other side, with the same strike, is a better choice.</li>
         <li><strong>Very cheap options and short expiries.</strong> The smallest price step of the market is large compared with the price, so the result is only a rough figure.</li>
         <li><strong>European exercise.</strong> Options on single stocks are often American. For them, compare with the <a href="/american-calculator.html">American options calculator</a>.</li>
-        <li><strong>One option, one volatility.</strong> Options on the same stock with other strikes or expiries have other implied volatilities. This is normal: the real market does not follow the model exactly.</li>
+        <li><strong>One option, one volatility.</strong> Options on the same stock with other strikes or expiries have other implied volatilities. This is normal, and it is called the <a href="/implied-volatility.html">volatility smile</a>.</li>
         <li><strong>Not a forecast.</strong> The price of an option also pays its seller for the risk, so implied volatility is often higher than the moves that follow.</li>
       </ul>
       <p>The result is a reference for study and comparison, not financial advice.</p>
