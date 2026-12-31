@@ -21,8 +21,6 @@ body { color: #000; background: #fff; line-height: normal; }
 .hero .results { grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
 .hero .result-card { padding: 1rem 0.5rem; }
 .hero .result-card h3, .hero .price { margin: 0.25rem 0; }
-.greeks-table { display: table; font-size: 1rem; font-variant-numeric: tabular-nums; }
-.greeks-table tbody th { color: var(--primary); }
 .calculator-link { margin-top: 0.75rem; }
 .calculator-link a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
