@@ -1,84 +1,141 @@
 ---
 import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
 
 const page = {
   slug: 'forward-start-options',
-  title: 'Forward Start Options – Pricing, Greeks and Uses',
+  title: 'Forward Start Options Explained – Strike, Price and Uses',
   description:
-    'How forward start options work: the strike is set on a future date. Pricing, Greeks, risk management, and uses such as executive compensation.',
-  heading: 'Forward Start Options – Complete Guide to Definition, Valuation, Greeks, and Risk Management',
+    'How forward start options work: pay today, set the strike on a future date. Exact pricing formula, Greeks with numbers, and series called cliquets.',
+  heading: 'Forward Start Options Explained: Strike, Price and Uses',
   product: 'Forward Start Options',
   calculator: 'Forward Start Options Calculator',
   about:
-    'How forward start options work: the strike is set on a future date. Pricing, Greeks, risk management, and uses such as executive compensation.'
+    'Forward start options explained: how the strike is set on the start date, exact pricing formula, Greeks before the start, cliquets and practical uses.',
+  questions: [
+    {
+      question: 'What is a forward start option?',
+      answer: 'It is an option that you pay for today and that begins on a future date. The strike is set on that date, as a percentage of the stock price.'
+    },
+    {
+      question: 'How is a forward start option priced?',
+      answer: 'With an exact formula: price the same option as if it started today, then multiply by e^(−q × T1), where q is the dividend yield and T1 is the time to the start. Trees and simulations are not needed in the Black-Scholes model.'
+    },
+    {
+      question: 'What is a cliquet option?',
+      answer: 'It is a series of forward start options, one after the other. At the end of each period the gain is recorded and the strike is set again at the new stock price. Many cliquets also limit the gain of each period.'
+    },
+    {
+      question: 'Is a forward start option a bet on the stock price?',
+      answer: 'Only a little before the start, because the strike follows the stock. What matters most is the volatility that the market will expect after the start date.'
+    }
+  ]
 };
 ---
 <GuidePage {...page}>
-  <section id="forward-start-introduction">
-    <h2>What Are Forward Start Options?</h2>
+  <section>
     <p>
-      <strong>Forward start options</strong> are <em>exotic derivatives</em> that begin at a specified future date.
-      Unlike standard options, their <strong>strike price</strong> is set on the start date—often as a percentage or multiple of the
-      prevailing spot price. This design aligns future exposure with anticipated market conditions and is common in
-      <strong>executive compensation</strong> and long-horizon hedging.
+      A <strong>forward start option</strong> is a call or a put that you pay for today and that begins later.
+      The strike is not a fixed price. It is a percentage of the stock price on the <strong>start date</strong>, for example 100%.
+      After that date it is a normal European option until maturity.
+      To price one with your own values, use the <a href="/forward-start-options-calculator.html">forward start options calculator</a>.
     </p>
   </section>
 
-  <section id="forward-start-definitions">
-    <h2>Key Features and Characteristics</h2>
+  <section>
+    <h2>How the strike is set</h2>
+    <p>
+      Take a call that starts in six months, lasts one year and has a strike of 100% of the stock price at the start.
+      The stock is at 100 today, the rate is 4%, the volatility is 25% and the dividend yield is 2%. This is what the holder has on the start date:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Stock at the start</th><th scope="col">Strike</th><th scope="col">Value of the call</th><th scope="col">Share of the stock price</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">80</th><td>80</td><td>8.52</td><td>10.66%</td></tr>
+        <tr><th scope="row">100</th><td>100</td><td>10.66</td><td>10.66%</td></tr>
+        <tr><th scope="row">125</th><td>125</td><td>13.32</td><td>10.66%</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The last column never changes. The option always starts at the money, so it is always worth the same share of the stock price.
+      A rise before the start does not put the call in the money, and a fall does not ruin it.
+    </p>
+  </section>
+
+  <section>
+    <h2>How forward start options are priced</h2>
+    <p>
+      On the start date the option is worth a fixed number of shares: 0.1066 in the example. So its value today is the value of receiving that number of shares on the start date.
+      A share received later is worth less than one held now only because of the dividends paid in the meantime:
+    </p>
+    <p class="formula">Forward start price = e<sup>−q&nbsp;·&nbsp;T1</sup>&nbsp;·&nbsp;Price of the same option starting today</p>
+    <p>
+      Here T1 is the time to the start and q is the dividend yield. In the example the price is 0.9900 · 10.6553 = 10.55.
+      Without dividends the two prices are equal: waiting for the start costs nothing and saves nothing.
+    </p>
+  </section>
+
+  <section>
+    <h2>Greeks before the start</h2>
+    <p>
+      Before the start date this option behaves very differently from a normal one. The table compares the call of the example with a normal call that has strike 100 and the same maturity, one year and a half from today:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Greek</th><th scope="col">Forward start call</th><th scope="col">Normal call</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Delta</th><td>0.1055</td><td>0.5814</td></tr>
+        <tr><th scope="row">Gamma</th><td>0.0000</td><td>0.0123</td></tr>
+        <tr><th scope="row">Vega</th><td>0.3791</td><td>0.4595</td></tr>
+        <tr><th scope="row">Theta</th><td>0.2110</td><td>−4.4667</td></tr>
+        <tr><th scope="row">Rho</th><td>0.4585</td><td>0.6753</td></tr>
+      </tbody>
+    </table>
     <ul>
-      <li><strong>Deferred Activation:</strong> The contract is agreed today but becomes live on a future <em>start date</em>.</li>
-      <li><strong>Forward-Set Strike:</strong> Strike is typically defined as <em>k × S<sub>start</sub></em>, where <em>k</em> is fixed at trade and <em>S<sub>start</sub></em> is spot at activation.</li>
-      <li><strong>Two-Phase Lifecycle:</strong> A <em>pre-start</em> accrual phase followed by a standard option phase after activation.</li>
-      <li><strong>Strategic Use:</strong> Aligns incentives and risk with future performance windows or regulatory blackout periods.</li>
+      <li><strong>Delta</strong> is small and constant. It is the price divided by the stock price, and it is positive for the put too.</li>
+      <li><strong>Gamma</strong> is exactly zero in this model, so the delta hedge does not need adjusting when the stock moves.</li>
+      <li><strong>Vega</strong> is large for such a small delta. Before the start the option is above all a position on future volatility.</li>
+      <li><strong>Theta</strong> has no time decay, because the life of the option has not begun. It is slightly positive when there are dividends.</li>
     </ul>
+    <p>On the start date the Greeks jump to those of a normal option at the money. A hedge has to be ready for that day.</p>
   </section>
 
-  <section id="forward-start-pricing">
-    <h2>How Forward Start Options Are Priced</h2>
+  <section>
+    <h2>Cliquets: a series of forward start options</h2>
     <p>
-      Valuation applies a <strong>forward-start framework</strong> within models like <strong>Black–Scholes</strong>.
-      The price reflects today’s value of an option that will be struck as a function of <em>S<sub>start</sub></em> and then run
-      for its remaining life. Practitioners often use <em>closed-form adaptations</em> where available or
-      <strong>binomial trees</strong> / <strong>Monte Carlo</strong> to incorporate forward volatility, term structures, and day-count details.
+      A <strong>cliquet</strong> joins several forward start options. In this example there are four calls of three months each. The strike is set again at the start of every quarter, with the same stock, rate, volatility and dividends as before:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Period</th><th scope="col">Price today</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Months 0 to 3</th><td>5.20</td></tr>
+        <tr><th scope="row">Months 3 to 6</th><td>5.17</td></tr>
+        <tr><th scope="row">Months 6 to 9</th><td>5.15</td></tr>
+        <tr><th scope="row">Months 9 to 12</th><td>5.12</td></tr>
+        <tr><th scope="row">All four</th><td>20.64</td></tr>
+      </tbody>
+    </table>
+    <p>
+      A single call for the whole year costs 10.66, about half as much. The cliquet costs more because it keeps the gain of every good quarter, even if the stock falls in the next one.
+      This is why many cliquets sold to investors put a limit on the gain of each period.
     </p>
   </section>
 
-  <section id="forward-start-greeks">
-    <h2>Forward Start Option Greeks and Sensitivities</h2>
+  <section>
+    <h2>Uses and risks</h2>
     <ul>
-      <li><strong>Delta:</strong> Typically low before the start date and increases once the option becomes active, tracking the chosen moneyness.</li>
-      <li><strong>Gamma:</strong> Modest pre-start; rises after activation as the payoff becomes sensitive to spot moves.</li>
-      <li><strong>Theta:</strong> Limited time decay before activation; accelerates post-start as the live option approaches expiry.</li>
-      <li><strong>Vega:</strong> Elevated with respect to <em>forward</em> volatility—changes in implied vols around the start window have outsized impact.</li>
-      <li><strong>Rho:</strong> Sensitivity to interest rates evolves across phases—pre-start via discounting and forward levels; post-start via the live option’s rate exposure.</li>
+      <li><strong>Employee stock options:</strong> a promise to grant options in the future, with a strike equal to the stock price of that day, works like a forward start option.</li>
+      <li><strong>Protection that begins later:</strong> an investor who will receive money or shares on a known date can fix the cost of the protection today.</li>
+      <li><strong>Volatility risk:</strong> the price depends on the volatility after the start. If the market expects less of it when the option begins, the holder loses, even if the stock has not moved.</li>
+      <li><strong>Model risk:</strong> with a single volatility for all strikes and dates, Black-Scholes can miss part of the price. Banks use richer models for cliquets.</li>
     </ul>
+    <p>This page is for study and is not financial advice.</p>
   </section>
 
-  <section id="forward-start-hedging">
-    <h2>Risk Management and Hedging Considerations</h2>
-    <p>
-      Hedging is <strong>phase-dependent</strong>. Ahead of activation, traders manage exposure to forward volatility and rates; as the
-      start date approaches, hedges are adjusted to anticipated strike formation. After activation, standard delta-gamma-vega
-      techniques apply. Careful monitoring of <strong>vol term structure</strong> and event risk around the start window is essential.
-    </p>
-  </section>
-
-  <section id="forward-start-examples">
-    <h2>Practical Examples and Applications</h2>
-    <p>
-      <strong>Executive awards:</strong> Grants that start next quarter with strike set at a fixed multiple of spot on the start date.
-      <br><strong>Institutional hedging:</strong> Asset managers delay option engagement until a mandate begins, locking today’s terms while
-      aligning exposure with future inflows.
-    </p>
-  </section>
-
-  <section id="forward-start-conclusion">
-    <h2>Conclusion</h2>
-    <p>
-      Forward start options align <strong>future-dated exposure</strong> with strategic timelines. Their valuation depends on forward
-      volatility and rate dynamics, and their <strong>two-phase risk profile</strong> calls for dynamic, calendar-aware hedging.
-      When modeled and managed correctly, they offer flexible and efficient long-term option exposure.
-    </p>
-  </section>
+  <Questions questions={page.questions} />
 </GuidePage>
