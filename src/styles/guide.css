@@ -8,8 +8,22 @@ main p { margin-top: 1rem; }
 main ul { margin: 1rem 0; padding-left: 1.5rem; }
 main ul li { margin-bottom: 0.5rem; }
 main p.formula { font-style: italic; text-align: center; }
+/* Tables: they fit the screen instead of scrolling */
+main:not(.container) table { display: table; width: 100%; margin-top: 1rem; border-collapse: collapse; line-height: 1.4; }
+main th, main td { padding: 8px; border: 1px solid #ddd; text-align: left; vertical-align: top; }
+main th { background: var(--background); }
+main thead td { border: none; }
+main .numbers th, main .numbers td { text-align: right; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+main .numbers th:first-child { text-align: left; }
+main section a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 600px) {
   main section { margin-bottom: 1rem; }
   main h2 { margin-top: 1.5rem; }
   main h3 { margin-top: 1rem; }
+  main:not(.container) table { font-size: 0.875rem; }
+  main th, main td { padding: 8px 6px; }
+  main .numbers th, main .numbers td { padding: 8px 4px; }
+}
+@media (max-width: 359px) {
+  main:not(.container) .numbers { font-size: 0.75rem; }
 }
