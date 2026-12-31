@@ -22,6 +22,8 @@ export function openCalculator(name) {
       w.eval(`${shared('formulas.js')}\nwindow.Formulas = Formulas;`);
       w.eval(shared('common.js'));
       w.eval(shared('charts.js'));
+      // the chart library is not loaded: a chart visible from the start keeps waiting for it
+      w.loadChartLibrary = () => new Promise(() => {});
     }
   });
   const { document } = window;

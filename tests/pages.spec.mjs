@@ -13,6 +13,7 @@ const SIZES = {
 
 // Example inputs, chosen from the label of each field
 const EXAMPLES = [
+  [/^leg 1 market/i, 9.5], [/^leg 1 strike/i, 93], [/^leg 2 market/i, 2], [/^leg 2 strike/i, 110], [/^leg \d quantity/i, 1],
   [/number of steps/i, 10],   [/shares/i, 50], [/contracts/i, 3], [/market price/i, 14], [/trigger/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
   [/notional|principal/i, 1000000], [/volat/i, 20], [/length/i, 5], [/time to maturity|maturity/i, 1],
   [/dividend yield/i, 2], [/dividend amount/i, 2], [/years to dividend/i, 0.5], [/cash payoff/i, 10],
@@ -23,7 +24,7 @@ const PAYOFF_PAGES = {
   'theory-calculator.html': 93, 'index-options-calculator.html': 93, 'currency-calculator.html': 93,
   'discrete-div-calculator.html': 93, 'futures-options-calculator.html': 93, 'straddle-calculator.html': 93,
   'binary-calculator.html': 93, 'american-calculator.html': 93, 'gap-options-calculator.html': 105,
-  'greeks-calculator.html': 93
+  'greeks-calculator.html': 93, 'option-strategy-calculator.html': 93
 };
 
 // Everything a page needs comes from the site itself. Requests to other servers are stopped and reported.
@@ -71,7 +72,7 @@ function findProblems({ touch }) {
     });
   });
 
-  all('.greeks-table th, .greeks-table td, .tree-table th, .tree-table td').filter(cell => visible(cell) && cell.scrollWidth > cell.clientWidth + 1)
+  all('.greeks-table th, .greeks-table td, .auto-table th, .auto-table td').filter(cell => visible(cell) && cell.scrollWidth > cell.clientWidth + 1)
     .slice(0, 5).forEach(cell => problems.push(`the text of the table cell "${name(cell)}" overflows it`));
 
   if (touch) {
@@ -121,6 +122,7 @@ const SHARED_LINKS = {
   'futures-options-calculator.html#foSpot=100&foStrike=95&foTime=1&foRate=5&foVol=20&foDiv=1': ['12.6305', '3.9923'],
   'gap-options-calculator.html#gap-S=100&gap-x1=100&gap-x2=90&gap-r=3&gap-q=1&gap-T=1&gap-vol=30': ['12.0123', '10.0518'],
   'index-options-calculator.html#iSpot=4000&iStrike=4100&iTime=0.5&iRate=4&iVol=18&iDiv=1.5': ['179.2671', '227.9695'],
+  'option-strategy-calculator.html#st-strategy=custom&st-spot=100&st-time=0.5&st-vol=30&st-rate=3&st-div=1&st-type1=stock&st-side1=1&st-qty1=1&st-strike1=&st-price1=98&st-type2=put&st-side2=1&st-qty2=1&st-strike2=95&st-price2=5.5&st-type3=call&st-side3=-1&st-qty3=1&st-strike3=110&st-price3=4&st-type4=&st-side4=1&st-qty4=1&st-strike4=&st-price4=': ['99.5000', '10.5000', '4.5000'],
   'straddle-calculator.html#straddle-spot=100&straddle-strike=95&straddle-time=1&straddle-rate=5&straddle-vol=20': ['17.0597', '-17.0597'],
   'swap-calculator.html#notional=1000&maturity=3&frequency=2&rows=1:3,2:3.5,3:4': ['3.9336%'],
   'swaption-calculator.html#swaption-L=100&swaption-Sk=5&swaption-T=2&swaption-n=5&swaption-vol=25&swaption-m=2&swaption-compounding=continuous&swaption-rate=4&rows=1:3,3:4,7:5&mode=1': ['4.4595', '1.9064'],
@@ -195,6 +197,26 @@ test('The CSV file follows the values on the page, not the last calculation', as
   expect(results[1][1]).not.toBe('5.3231');
 });
 
+test('Choosing a strategy fills in the legs, and changing a leg makes it your own', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.goto('/option-strategy-calculator.html');
+  await page.locator('#decline-all').click();
+  await expect(page.locator('#stGraph canvas')).toBeVisible();
+  await page.locator('#st-strategy').selectOption('iron-condor');
+  await expect(page.locator('[data-strike]:visible')).toHaveCount(4);
+  await expect(page.locator('#st-strike1')).toHaveValue('85');
+  await expect(page.locator('#st-note')).toContainText('You receive');
+  await page.locator('#st-strategy').selectOption('covered-call');
+  await expect(page.locator('[data-strike]:visible')).toHaveCount(1);
+  await page.locator('#st-type1').selectOption('');
+  await expect(page.locator('#st-strategy')).toHaveValue('custom');
+  await page.locator('.calculate-btn').click();
+  await expect(page.locator('#st-loss')).toHaveText('Unlimited');
+  // a result without a limit is not an error for the CSV file
+  const { tables: [, , results] } = await downloadCSV(page);
+  expect(results[3]).toEqual(['Maximum Loss', 'Unlimited']);
+});
+
 test('A box of the binomial tree shows its calculation, by click and from the keyboard', async ({ page }) => {
   await stayLocal(page.context(), []);
   await page.goto('/binomial-tree-calculator.html');
@@ -251,7 +273,7 @@ for (const file of pages) {
       if (file.endsWith('-calculator.html') || file === 'index.html') {
         const fields = page.locator('.calculator input[type=number]:visible');
         for (const field of await fields.all()) {
-          const label = await field.evaluate(el => (el.labels[0]?.textContent || '') + (el.getAttribute('aria-label') || ''));
+          const label = await field.evaluate(el => el.getAttribute('aria-label') || el.labels[0]?.textContent || '');
           const example = EXAMPLES.find(([pattern]) => pattern.test(label));
           expect(example, `no example value for the field "${label}" of ${file}`).toBeTruthy();
           await field.fill(String(example[1]));
