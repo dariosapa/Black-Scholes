@@ -1,115 +1,141 @@
 ---
 import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
 
 const page = {
   slug: 'gap-options',
-  title: 'Gap Options – Pricing, Greeks, Risk and Strategies',
+  title: 'Gap Options Explained – Payoff, Pricing and Hedging',
   description:
-    'How gap options work: one strike triggers the payoff, another sets its size. Pricing, Greeks, hedging risks and practical applications.',
-  heading: 'Gap Options – Complete Guide to Pricing, Greeks, and Risk Management',
+    'How gap options work: one strike triggers the payoff, another sets its size. With payoff table, exact pricing formula, examples and hedging risks.',
+  heading: 'Gap Options Explained: Payoff, Pricing and Hedging',
   product: 'Gap Options',
   calculator: 'Gap Options Calculator',
   about:
-    'Gap options explained: trigger strike (K1), payment strike (K2), pricing models, Greeks sensitivity, hedging and practical applications.',
+    'Gap options explained: payoff strike (x1), trigger strike (x2), exact pricing formula, effect of the trigger on the price, and hedging near the trigger.',
   questions: [
     {
       question: 'What is a gap option?',
-      answer: 'A gap option is an exotic option with two strikes: a trigger strike (K1) that activates the option and a payment strike (K2) used to calculate payoff.'
+      answer: 'It is a European option with two strikes. The trigger strike decides if the option pays at expiry, and the payoff strike is used to calculate the amount.'
     },
     {
-      question: 'How are gap options priced?',
-      answer: 'Gap options are priced with adapted Black–Scholes models and often require numerical methods such as Monte Carlo or finite differences due to their discontinuous payoff.'
+      question: 'How is a gap option priced?',
+      answer: 'With an exact formula, a small change to Black-Scholes: the trigger strike goes into d1 and d2, and the payoff strike is the amount that is discounted. Simulations are not needed.'
     },
     {
-      question: 'What risks do gap options carry?',
-      answer: 'They involve non-linear risk around the trigger strike, making hedging complex. Dynamic adjustments are needed to manage sharp changes in Delta and Gamma.'
+      question: 'Is a gap call cheaper than a normal call?',
+      answer: 'It is never more expensive than a normal call with strike equal to its payoff strike. Compared with a normal call struck at the trigger, it costs more when the trigger is above the payoff strike, because it pays more.'
+    },
+    {
+      question: 'Why is a gap option difficult to hedge?',
+      answer: 'Because the payoff jumps at the trigger. If the stock is near that price just before expiry, delta changes very quickly and the hedge needs large trades for small moves.'
     }
   ]
 };
 ---
 <GuidePage {...page}>
-  <section id="gap-options-introduction">
-    <h2>What Are Gap Options?</h2>
+  <section>
     <p>
-      <strong>Gap options</strong> are a type of <strong>exotic option</strong> that feature two distinct strike prices, providing a more flexible payoff design compared to standard vanilla options.
-      The first strike, called the <strong>trigger strike</strong> (<em>K<sub>1</sub></em>), determines when the option payoff is activated.
-      The second strike, known as the <strong>payment strike</strong> (<em>K<sub>2</sub></em>), is used to calculate the actual payoff once the option is triggered.
-      This <strong>dual-strike structure</strong> makes gap options attractive for traders seeking <strong>customized risk/reward profiles</strong>, premium efficiency, and targeted exposure to large price moves.
+      A <strong>gap option</strong> is a European call or put with two strikes. The <strong>trigger strike</strong> (x2) decides if the option pays.
+      The <strong>payoff strike</strong> (x1) decides how much. In a normal option the two are the same number.
+      To price one with your own values, use the <a href="/gap-options-calculator.html">gap options calculator</a>.
     </p>
   </section>
 
-  <section id="gap-options-definitions-characteristics">
-    <h2>Gap Option Types and Features</h2>
+  <section>
+    <h2>What a gap option pays</h2>
+    <p>At expiry, with the stock price at S:</p>
+    <p class="formula">Gap call = S − x1 if S &gt; x2, otherwise&nbsp;0</p>
+    <p class="formula">Gap put = x1 − S if S &lt; x2, otherwise&nbsp;0</p>
+    <p>Take a payoff strike of 100 and a trigger of 110, and compare the two options with a normal call and put with strike 100:</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Stock at expiry</th><th scope="col">Gap call</th><th scope="col">Normal call</th><th scope="col">Gap put</th><th scope="col">Normal put</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">90</th><td>0</td><td>0</td><td>10</td><td>10</td></tr>
+        <tr><th scope="row">105</th><td>0</td><td>5</td><td>−5</td><td>0</td></tr>
+        <tr><th scope="row">109</th><td>0</td><td>9</td><td>−9</td><td>0</td></tr>
+        <tr><th scope="row">111</th><td>11</td><td>11</td><td>0</td><td>0</td></tr>
+        <tr><th scope="row">120</th><td>20</td><td>20</td><td>0</td><td>0</td></tr>
+      </tbody>
+    </table>
     <p>
-      Gap options share similarities with vanilla calls and puts but introduce an additional level of customization. Their main characteristics include:
+      Between 109 and 111 the gap call goes from nothing to 11: this is the gap.
+      The put shows a second surprise: between the two strikes its payoff is <strong>negative</strong>, and the holder has to pay.
+      The same happens to a gap call when its trigger is below its payoff strike.
     </p>
+  </section>
+
+  <section>
+    <h2>How gap options are priced</h2>
+    <p>In the Black-Scholes model a gap option has an exact formula:</p>
+    <p class="formula">Gap call = S&nbsp;·&nbsp;e<sup>−qT</sup>&nbsp;·&nbsp;N(d1) −&nbsp;x1&nbsp;·&nbsp;e<sup>−rT</sup>&nbsp;·&nbsp;N(d2)</p>
+    <p class="formula">Gap put = x1&nbsp;·&nbsp;e<sup>−rT</sup>&nbsp;·&nbsp;N(−d2) −&nbsp;S&nbsp;·&nbsp;e<sup>−qT</sup>&nbsp;·&nbsp;N(−d1)</p>
+    <p class="formula">d1 = [ln(S / x2) + (r − q + σ² / 2)&nbsp;·&nbsp;T] /&nbsp;(σ√T)</p>
+    <p class="formula">d2 = d1 − σ√T</p>
+    <p>
+      The trigger x2 appears only in d1 and d2, which measure how likely the option is to pay. The payoff strike x1 appears only as the amount paid.
+      With x1 = x2 you get back the formula of a normal option.
+    </p>
+    <p>
+      A gap call is also the sum of two simpler options: a normal call with strike x2, and a <a href="/binary.html">binary option</a> that pays x2 − x1 above the trigger.
+    </p>
+  </section>
+
+  <section>
+    <h2>How the trigger changes the price</h2>
+    <p>
+      The stock is at 100, the payoff strike is 100, expiry is in six months, the rate is 4%, the volatility is 25% and there are no dividends. Only the trigger changes:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Trigger</th><th scope="col">Gap call</th><th scope="col">Gap put</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">80</th><td>4.53</td><td>2.55</td></tr>
+        <tr><th scope="row">90</th><td>6.93</td><td>4.95</td></tr>
+        <tr><th scope="row">100</th><td>8.01</td><td>6.03</td></tr>
+        <tr><th scope="row">110</th><td>7.03</td><td>5.05</td></tr>
+        <tr><th scope="row">120</th><td>4.94</td><td>2.96</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Both prices are highest when the trigger is equal to the payoff strike, which is the normal option.
+      Moving the trigger one way removes payoffs that were positive. Moving it the other way adds payoffs that are negative. In both cases the option is worth less.
+    </p>
+  </section>
+
+  <section>
+    <h2>Why hedging is hard near the trigger</h2>
+    <p>
+      Delta tells you how many shares hedge the option. This is the delta of the gap call of the first example, with trigger 110, as expiry approaches:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Time to expiry</th><th scope="col">Stock at 100</th><th scope="col">Stock at 110</th><th scope="col">Stock at 120</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">6 months</th><td>0.56</td><td>0.78</td><td>0.92</td></tr>
+        <tr><th scope="row">1 month</th><td>0.34</td><td>1.03</td><td>1.12</td></tr>
+        <tr><th scope="row">1 week</th><td>0.03</td><td>1.56</td><td>1.04</td></tr>
+        <tr><th scope="row">1 day</th><td>0.00</td><td>3.28</td><td>1.00</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The delta of a normal call stays between 0 and 1. Here, one day before expiry and with the stock at the trigger, the hedge needs more than three shares for each option.
+      A small move away from 110 makes most of them useless. Sellers often reduce this risk by hedging a payoff that rises steeply near the trigger instead of jumping.
+    </p>
+  </section>
+
+  <section>
+    <h2>Where gap options are used</h2>
     <ul>
-      <li><strong>Trigger Strike (K<sub>1</sub>):</strong> The threshold price of the underlying asset that activates the payoff mechanism.</li>
-      <li><strong>Payment Strike (K<sub>2</sub>):</strong> The strike used in the payoff calculation once the option is active.</li>
-      <li><strong>Exotic Structure:</strong> Separating trigger and payment strikes lowers the upfront premium while enabling tailored strategies.</li>
-      <li><strong>Premium Efficiency:</strong> Provides cost-effective leverage by allowing investors to structure exposure around specific market moves.</li>
+      <li><strong>Insurance:</strong> a policy may pay the whole loss, but only if the loss is larger than a set amount. This is the payoff of a gap put with the trigger below the payoff strike.</li>
+      <li><strong>Cheaper protection:</strong> someone who fears only a large fall can give up the payments for small ones and pay a lower premium.</li>
+      <li><strong>Structured products:</strong> a gap option describes any payment that starts at a certain level, but is measured from another one.</li>
     </ul>
+    <p>This page is for study and is not financial advice.</p>
   </section>
 
-  <section id="gap-options-pricing-valuation">
-    <h2>How Gap Options Are Priced</h2>
-    <p>
-      Valuing gap options requires adapting traditional models because of their discontinuous payoff. The <strong>Black–Scholes framework</strong> can be modified to reflect the probability of hitting the trigger strike.
-    </p>
-    <p class="formula">
-      <strong>Gap Call Payoff:</strong> {'{'} S − K<sub>2</sub> if S ≥ K<sub>1</sub>; otherwise 0 {'}'}
-    </p>
-    <p>
-      Because of the complexity, market practitioners often use <strong>numerical methods</strong> such as <em>Monte Carlo simulations</em> or <em>finite difference techniques</em> to obtain accurate valuations.
-    </p>
-  </section>
-
-  <section id="gap-options-greeks-sensitivity">
-    <h2>Gap Option Greeks &amp; Sensitivity Analysis</h2>
-    <p>
-      The dual-strike structure significantly affects option sensitivities, making the Greeks behave differently than in vanilla options:
-    </p>
-    <ul>
-      <li><strong>Delta:</strong> Shifts sharply when the underlying approaches K<sub>1</sub>, reflecting changes in activation probability.</li>
-      <li><strong>Gamma:</strong> Often spikes around the trigger strike due to binary activation behavior.</li>
-      <li><strong>Theta:</strong> Time decay accelerates as the underlying asset moves closer to K<sub>1</sub>.</li>
-      <li><strong>Vega:</strong> Extremely sensitive to volatility, since volatility strongly influences the chance of breaching K<sub>1</sub>.</li>
-      <li><strong>Rho:</strong> Interest rate sensitivity remains relevant but interacts with the dual-strike design.</li>
-    </ul>
-  </section>
-
-  <section id="gap-options-hedging-strategies-risks">
-    <h2>Risk Management and Hedging with Gap Options</h2>
-    <p>
-      Hedging gap options requires <strong>dynamic strategies</strong> due to their non-linear payoff. Traders must closely monitor:
-    </p>
-    <ul>
-      <li>The probability of the underlying asset crossing the trigger strike.</li>
-      <li>Adjustments to hedge ratios as market conditions evolve.</li>
-      <li>Increased risk near the trigger threshold, where sudden activation can shift exposures dramatically.</li>
-    </ul>
-    <p>
-      Active rebalancing is crucial to mitigate sharp changes in Delta and Gamma.
-    </p>
-  </section>
-
-  <section id="gap-options-practical-examples-applications">
-    <h2>Common Use Cases and Real-World Applications</h2>
-    <p>
-      Gap options are often employed in speculative or hedging strategies where cost efficiency is key. Examples include:
-    </p>
-    <ul>
-      <li><strong>Cost-Effective Leverage:</strong> A trader purchases a gap call with K<sub>1</sub> slightly above spot and a lower K<sub>2</sub>, enabling leveraged upside potential without paying high premiums.</li>
-      <li><strong>Tailored Risk Exposure:</strong> Institutions may use gap options to structure payoffs aligned with specific market events or thresholds.</li>
-    </ul>
-  </section>
-
-  <section id="gap-options-conclusion">
-    <h2>Summary</h2>
-    <p>
-      Gap options provide <strong>innovative payoff flexibility</strong> by separating the trigger strike from the payment strike.
-      Their valuation requires <strong>advanced modeling</strong> beyond Black–Scholes, and their risk profile demands <strong>dynamic hedging strategies</strong>.
-      When used effectively, gap options deliver cost-efficient leverage and customizable exposure—making them powerful instruments in the world of exotic derivatives.
-    </p>
-  </section>
+  <Questions questions={page.questions} />
 </GuidePage>
