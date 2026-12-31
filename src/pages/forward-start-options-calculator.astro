@@ -14,30 +14,61 @@ const page = {
   heading: 'Forward Start Options Calculator',
   guide: 'forward start options',
   about:
-    'Calculate the value of forward-starting call and put options using the Black-Scholes formula. Includes Greeks and a payoff chart for financial modeling.'
+    'Calculate the value of forward-starting call and put options using the Black-Scholes formula. Includes Greeks and a payoff chart for financial modeling.',
+  questions: [
+    {
+      question: 'What do I enter as the strike?',
+      answer: 'A percentage of the stock price on the start date, not a price. With 100 the strike is equal to the stock price of that day. With 110 it is 10% higher, so the call starts out of the money and the put in the money.'
+    },
+    {
+      question: 'Why does the start date have so little effect on the price?',
+      answer: 'Because the strike moves with the stock, waiting does not make the option better or worse. Only the dividends paid before the start reduce the price. Without dividends, an option that starts in five years costs the same as one that starts today with the same length.'
+    },
+    {
+      question: 'Why is gamma zero?',
+      answer: 'Until the start date the option is worth a fixed fraction of the stock price. Its delta does not change when the stock moves, so gamma is zero. It becomes positive on the start date, when the strike is fixed.'
+    },
+    {
+      question: 'Can theta be positive?',
+      answer: 'Yes, with a dividend yield. Before the start the life of the option does not get shorter, so there is no time decay. Fewer dividends are left to miss, and the price rises slowly.'
+    },
+    {
+      question: 'Which volatility should I use?',
+      answer: 'The one the market expects between the start and the maturity, called forward volatility. If options to T1 imply 20% for 0.5 years and options to T2 imply 25% for 1.5 years, it is √((0.25² × 1.5 − 0.20² × 0.5) / 1) = 27.16%.'
+    },
+    {
+      question: 'What happens on the start date?',
+      answer: 'The strike is set and the contract becomes a normal European option. From then on, use the vanilla options calculator with that strike and the time left to maturity.'
+    }
+  ]
 };
 const fields = [
-  { id: 'fsS', label: 'Spot Price', step: '0.0001' },
+  { id: 'fsS', label: 'Spot Price', step: '0.0001', value: '100' },
   { id: 'fsX', label: 'Strike (% of Price at Start)', value: '100' },
-  { id: 'fsStart', label: 'Option Start T1 (years)' },
-  { id: 'fsTime', label: 'Maturity T2 (years)' },
-  { id: 'fsRate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'fsVol', label: 'Volatility (%)' },
-  { id: 'fsDiv', label: 'Dividend Yield (%)', signed: true }
+  { id: 'fsStart', label: 'Option Start T1 (years)', value: '0.5' },
+  { id: 'fsTime', label: 'Maturity T2 (years)', value: '1.5' },
+  { id: 'fsRate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'fsVol', label: 'Volatility (%)', value: '25' },
+  { id: 'fsDiv', label: 'Dividend Yield (%)', signed: true, value: '2' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateForwardStartOptions()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'fsCallPrice', title: 'Forward Start Call Option' }, { id: 'fsPutPrice', title: 'Forward Start Put Option' }]}
+    cards={[{ id: 'fsCallPrice', title: 'Forward Start Call', value: '10.5493' }, { id: 'fsPutPrice', title: 'Forward Start Put', value: '8.6277' }]}
     sections={[{ id: 'fsCalculations', name: 'Calculations' }, { id: 'fsGreeks', name: 'Greeks' }, { id: 'fsGraph', name: 'Graph' }]}
+    note={{ id: 'fs-note', text: 'If the same options started today, the call would cost 10.6553 and the put 8.7144.' }}
   />
   <Calculations id="fsCalculations" content="fsCalculationsContent" />
   <Greeks
     id="fsGreeks"
     content="fsGreeksCalculationsContent"
-    columns={[{ title: 'Call Greeks', prefix: 'fsCall' }, { title: 'Put Greeks', prefix: 'fsPut' }]}
+    columns={[
+      { title: 'Call Greeks', prefix: 'fsCall', values: ['0.1055', '0.0000', '0.3791', '0.2110', '0.4585'] },
+      { title: 'Put Greeks', prefix: 'fsPut', values: ['0.0863', '0.0000', '0.3791', '0.1726', '-0.4927'] }
+    ]}
     units="Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. All of them refer to today, before the option starts."
   />
   <PayoffCharts
@@ -45,6 +76,41 @@ const fields = [
     count={1}
     note="Price of the option today for different strikes. The dashed line marks the strike you entered."
   />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How a forward start option works</h2>
+      <p>You pay for the option today, but it begins later, on the <strong>start date</strong> T1. On that day the strike is set as a percentage of the stock price. From then on it is a normal European option until the <strong>maturity</strong> T2.</p>
+      <p>The price rests on one fact: on the start date the option is worth a fixed fraction of the stock price, whatever that price is. If the stock doubles before T1, the strike doubles too, and so does the value of the option. This gives a simple exact formula:</p>
+      <div class="formula">
+        <p><strong>Forward start price</strong> = e<sup>−q&nbsp;×&nbsp;T1</sup> × Price of the same option starting today</p>
+      </div>
+      <p>The option starting today has the same length, T2 − T1, and a strike with the same percentage of the spot price. The first factor removes the dividends paid before the start, which the holder of the option does not receive.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>The calculator opens with a stock at 100. The option starts in six months, with a strike equal to the stock price of that day, and lasts one year. The rate is 4%, the volatility is 25% and the dividend yield is 2%.</p>
+      <ol>
+        <li><strong>Price the option as if it started today.</strong> A normal call with strike 100 and one year to expiry is worth 10.6553.</li>
+        <li><strong>Remove the dividends before the start.</strong> The factor is e<sup>−0.02 × 0.5</sup> = 0.9900.</li>
+        <li><strong>Multiply.</strong> 10.6553 × 0.9900 = 10.55, the price of the forward start call.</li>
+      </ol>
+      <p>You can check the first step with the <a href="/theory-calculator.html">vanilla options calculator</a>. A normal call that starts today and ends on the same date, after one year and a half, costs 13.12. The forward start call is cheaper because it lasts six months less.</p>
+      <p>Now see what happens on the start date. If the stock is at 125, the strike is 125 and the call is worth 13.32. If the stock is at 80, the strike is 80 and the call is worth 8.52. In both cases this is 10.66% of the stock price.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One constant volatility.</strong> The price depends on the volatility after the start date, which nobody knows today. This is the main risk of the contract.</li>
+        <li><strong>One constant interest rate.</strong> In practice the rate that matters is the one between the start and the maturity.</li>
+        <li><strong>A steady dividend yield.</strong> Real dividends arrive on a few dates, and those before the start count in a different way from those after it.</li>
+        <li><strong>European exercise.</strong> The option can be exercised only at maturity.</li>
+      </ul>
+      <p>For the uses of these options and a series of them, read the <a href="/forward-start-options.html">guide to forward start options</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -64,12 +130,13 @@ const fields = [
 
     function calculateForwardStartOptions() {
       try {
+        document.getElementById('message').hidden = true;
         const inputs = readForwardStart();
         const { S, alpha, T1, T2, r, vol: sigma, q } = inputs;
         if (!(S > 0 && alpha > 0 && T1 > 0 && sigma > 0)) {
-          throw new Error("Please enter a spot price, strike, start and volatility greater than zero.");
+          throw new Error('Please enter a spot price, strike, start and volatility greater than zero.');
         }
-        if (!(T2 > T1)) throw new Error("Maturity (T2) must be later than the option start (T1).");
+        if (!(T2 > T1)) throw new Error('The maturity must be later than the option start.');
 
         const result = Formulas.forwardStart(inputs);
         const { life, d1, d2, discQ, pvStrike, spotStart } = result;
@@ -79,6 +146,8 @@ const fields = [
 
         setText('fsCallPrice', call.toFixed(4));
         setText('fsPutPrice', put.toFixed(4));
+        const today = Formulas.blackScholes({ S, K: alpha * S, T: life, r, vol: sigma, q });
+        setText('fs-note', `If the same options started today, the call would cost ${today.call.price.toFixed(4)} and the put ${today.put.price.toFixed(4)}.`);
         setGreeks('fsCall', result.call);
         setGreeks('fsPut', result.put);
 
@@ -94,7 +163,7 @@ const fields = [
           <p><strong>d2</strong> = d1 − σ√τ = ${n(d2)}</p>
 
           <h4>Step 3: Value today of the stock at T1</h4>
-          <p>S e<sup>−q T1</sup> = ${n(S)}×e<sup>−${n(q * T1)}</sup> = ${n(spotStart)}</p>
+          <p>S e<sup>−q T1</sup> = ${n(S)}×e<sup>${n(-q * T1)}</sup> = ${n(spotStart)}</p>
 
           <h4>Step 4: Call & Put Prices</h4>
           <p><strong>Call</strong> = S e<sup>−q T1</sup> [ e<sup>−qτ</sup> N(d1) − α e<sup>−rτ</sup> N(d2) ]</p>
@@ -131,8 +200,18 @@ const fields = [
           ]
         }];
       } catch (error) {
-        alert("Error: " + error.message);
+        payoffs = null;
+        document.querySelectorAll('#forward-start-options-calculator .price').forEach(el => { el.textContent = '–'; });
+        setText('fs-note', '');
+        for (const id of ['fsCalculationsContent', 'fsGreeksCalculationsContent']) {
+          setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
+        }
+        setText('message', error.message);
+        document.getElementById('message').hidden = false;
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateForwardStartOptions);
   </script>
 </CalculatorPage>
