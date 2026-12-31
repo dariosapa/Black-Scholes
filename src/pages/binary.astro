@@ -1,97 +1,162 @@
 ---
 import GuidePage from '../layouts/GuidePage.astro';
+import Questions from '../components/Questions.astro';
 
 const page = {
   slug: 'binary',
-  title: 'Binary Options – Pricing, Greeks & Risk Management',
+  title: 'Binary Options Explained – Pricing, Hedging and Rules',
   description:
-    'How binary (digital) options work: all-or-nothing payoffs, Black-Scholes pricing, the main Greeks, and why they are hard to hedge.',
-  heading: 'Binary Options – Complete Guide to Pricing, Greeks, and Risk Management',
+    'How binary options are priced with Black-Scholes, why they are hard to hedge, what a platform payout really costs, and where their sale is banned.',
+  heading: 'Binary Options Explained: Pricing, Hedging and Rules',
   product: 'Binary Options',
   calculator: 'Binary Options Calculator',
   about:
-    'Guide to binary (digital) options: all-or-nothing payoffs, Black-Scholes pricing using e^-rT · N(d2), Greeks, and hedging strategies.'
+    'Guide to binary (digital) options: cash-or-nothing and asset-or-nothing payoffs, exact pricing formulas, replication with call spreads, hedging, and rules for retail clients.',
+  questions: [
+    {
+      question: 'What is a binary option?',
+      answer: 'It is an option with only two outcomes at expiry. If the price is on the right side of the strike it pays a fixed amount, or the asset itself. Otherwise it pays nothing. It is also called a digital option.'
+    },
+    {
+      question: 'How is a binary option priced?',
+      answer: 'A cash-or-nothing call is worth Q × e^(−rT) × N(d2): the payoff, discounted to today and multiplied by the probability of receiving it in the Black-Scholes model. The formula is exact, so no simulation is needed.'
+    },
+    {
+      question: 'Are binary options legal?',
+      answer: 'It depends on the country and on the client. The United Kingdom, Australia and most countries of the European Union prohibit their sale to retail clients. In the United States some are traded on regulated exchanges.'
+    },
+    {
+      question: 'Why do banks use digital options?',
+      answer: 'They are building blocks of other products, such as notes that pay a coupon only if an index is above a level on a certain date. Banks trade them with each other and hedge them with normal options.'
+    }
+  ]
 };
 ---
 <GuidePage {...page}>
-  <section id="binary-options-introduction">
-    <h2>What Are Binary Options?</h2>
+  <section>
     <p>
-      <strong>Binary options</strong>, also called <strong>digital options</strong>, are financial derivatives with a simple <em>all-or-nothing payoff</em>.
-      If a specified condition is met at expiration, the option pays a fixed amount; otherwise, the payoff is zero.
-      This straightforward structure makes binary options unique compared to traditional vanilla options.
+      A <strong>binary option</strong>, or digital option, pays all or nothing. A <strong>cash-or-nothing</strong> option pays a fixed amount if it ends in the money.
+      An <strong>asset-or-nothing</strong> option pays the value of the asset. Whether they pay depends only on the side of the strike where the price ends, not on the distance from it.
+      To price all four types with your own values, use the <a href="/binary-calculator.html">binary options calculator</a>.
     </p>
   </section>
 
-  <section id="binary-options-definitions">
-    <h2>Key Characteristics of Binary Options</h2>
+  <section>
+    <h2>What binary options pay</h2>
+    <p>With a strike of 105 and a cash payoff of 10, this is what each option pays at expiry, next to a normal call with the same strike:</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Stock at expiry</th><th scope="col">Cash call</th><th scope="col">Cash put</th><th scope="col">Asset call</th><th scope="col">Normal call</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">90</th><td>0</td><td>10</td><td>0</td><td>0</td></tr>
+        <tr><th scope="row">104</th><td>0</td><td>10</td><td>0</td><td>0</td></tr>
+        <tr><th scope="row">106</th><td>10</td><td>0</td><td>106</td><td>1</td></tr>
+        <tr><th scope="row">130</th><td>10</td><td>0</td><td>130</td><td>25</td></tr>
+      </tbody>
+    </table>
+    <p>From 104 to 106 the cash call goes from nothing to its full payoff. The normal call grows little by little.</p>
+  </section>
+
+  <section>
+    <h2>How binary options are priced</h2>
+    <p>In the Black-Scholes model, for a stock without dividends:</p>
+    <p class="formula">Cash call = Q&nbsp;·&nbsp;e<sup>−rT</sup>&nbsp;·&nbsp;N(d2)</p>
+    <p class="formula">Asset call = S&nbsp;·&nbsp;N(d1)</p>
     <p>
-      Binary options differ from standard options due to their discontinuous payoff.
-      Main features include:
+      The puts use N(−d2) and N(−d1). N(d2) is the probability of ending above the strike in the model.
+      The table shows the prices with six months to expiry, a rate of 4% and a volatility of 25%:
     </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Stock today</th><th scope="col">Cash call</th><th scope="col">Cash put</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">80</th><td>0.64</td><td>9.16</td></tr>
+        <tr><th scope="row">90</th><td>1.94</td><td>7.86</td></tr>
+        <tr><th scope="row">100</th><td>3.93</td><td>5.87</td></tr>
+        <tr><th scope="row">110</th><td>6.01</td><td>3.79</td></tr>
+        <tr><th scope="row">120</th><td>7.67</td><td>2.13</td></tr>
+      </tbody>
+    </table>
+    <p>In every row the two prices add up to 9.80, the value today of a certain payment of 10.</p>
+  </section>
+
+  <section>
+    <h2>Building a binary option with normal options</h2>
+    <p>
+      You can come close to a cash call by buying normal calls with a strike just below 105 and selling the same number with a strike just above it.
+      The closer the two strikes, the closer the cost to the exact price of 3.929 with the stock at 100:
+    </p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Strikes</th><th scope="col">Number of calls</th><th scope="col">Cost</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">100 and 110</th><td>1</td><td>3.948</td></tr>
+        <tr><th scope="row">102.5 and 107.5</th><td>2</td><td>3.934</td></tr>
+        <tr><th scope="row">104 and 106</th><td>5</td><td>3.930</td></tr>
+      </tbody>
+    </table>
+    <p>
+      This is how dealers hedge digital options in practice. They choose strikes that are not too close, because the number of calls grows quickly.
+      It also explains why the price depends on how volatility changes between nearby strikes.
+    </p>
+  </section>
+
+  <section>
+    <h2>Why hedging is hard near the strike</h2>
+    <p>This is the delta of the cash call of the example, with strike 105 and payoff 10, as expiry approaches:</p>
+    <table class="numbers">
+      <thead>
+        <tr><th scope="col">Time to expiry</th><th scope="col">Stock at 95</th><th scope="col">Stock at 105</th><th scope="col">Stock at 115</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">6 months</th><td>0.20</td><td>0.21</td><td>0.17</td></tr>
+        <tr><th scope="row">1 month</th><td>0.22</td><td>0.52</td><td>0.21</td></tr>
+        <tr><th scope="row">1 week</th><td>0.02</td><td>1.10</td><td>0.03</td></tr>
+        <tr><th scope="row">1 day</th><td>0.00</td><td>2.90</td><td>0.00</td></tr>
+      </tbody>
+    </table>
+    <p>
+      One day before expiry the hedge needs almost three shares if the stock is at the strike, and none a few steps away. No one can trade fast enough to follow it exactly.
+    </p>
+    <p>
+      Volatility also works differently. If it rises from 25% to 50%, the cash call gains with the stock at 95, from 2.88 to 3.37, and loses with the stock at 115, from 6.91 to 5.44.
+      When the option is already in the money, a quiet market is better for the holder.
+    </p>
+  </section>
+
+  <section>
+    <h2>What a platform payout really costs</h2>
+    <p>
+      Many platforms do not show a price. They offer a return, for example 80%: you stake 100, and you receive 180 if you are right and nothing if you are wrong.
+      To break even you must be right 55.6% of the time, which is 100 / 180. If the real chance is 50%, you lose 10 on average for every 100 you stake.
+      Over many trades, this difference is hard to overcome.
+    </p>
+  </section>
+
+  <section>
+    <h2>Rules and fraud</h2>
     <ul>
-      <li><strong>All-or-Nothing Payoff:</strong> The option pays a fixed amount if in-the-money, and nothing otherwise.</li>
-      <li><strong>Fixed Payout:</strong> The payout does not depend on the magnitude of the price move.</li>
-      <li><strong>Discontinuous Payoff:</strong> A small change in the underlying price near the strike can switch the outcome completely.</li>
+      <li>
+        <strong>European Union:</strong> ESMA prohibited the sale to retail clients for a time, and let the measure expire in July 2019 because
+        <a href="https://www.esma.europa.eu/press-news/esma-news/esma-ceases-renewal-product-intervention-measure-relating-binary-options">most national regulators had permanent bans</a> at least as strict.
+        In July 2026 it <a href="https://www.esma.europa.eu/press-news/esma-news/esma-reminds-firms-existing-rules-and-obligations-under-binary-option-measures">reminded firms</a> that these bans also cover event contracts, when they are financial instruments.
+      </li>
+      <li>
+        <strong>United Kingdom:</strong> the FCA has <a href="https://www.fca.org.uk/news/statements/fca-confirms-permanent-ban-sale-binary-options-retail-consumers">banned the sale to retail consumers</a> since 2 April 2019.
+      </li>
+      <li>
+        <strong>Australia:</strong> ASIC has <a href="https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2022-releases/22-243mr-asic-s-binary-options-ban-extended-until-2031">extended its ban for retail clients</a> until 1 October 2031.
+      </li>
+      <li>
+        <strong>United States:</strong> some binary options trade on regulated exchanges. The CFTC and the SEC <a href="https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/fraudadv_binaryoptions.html">warn about other platforms</a>,
+        after complaints about withheld money, identity theft and software changed to make clients lose.
+      </li>
     </ul>
+    <p>Rules checked in December 2026. They can change, so ask the regulator of your country. This page is for study and is not financial or legal advice.</p>
   </section>
 
-  <section id="binary-options-pricing">
-    <h2>How Binary Options Are Priced</h2>
-    <p>
-      Pricing binary options involves calculating the <strong>risk-neutral probability</strong> that the option will finish in-the-money.
-      Within the Black–Scholes framework, the value of a binary call option is:
-    </p>
-    <p class="formula">
-      Price = e<sup>-rT</sup> · N(d<sub>2</sub>)
-    </p>
-    <p>
-      where:
-      <br>r = risk-free interest rate
-      <br>T = time to expiration
-      <br>N(d<sub>2</sub>) = cumulative standard normal probability
-    </p>
-    <p>
-      Because of their discontinuous payoff, binary options often require refined analytical methods or numerical techniques to ensure accurate valuation.
-    </p>
-  </section>
-
-  <section id="binary-options-greeks">
-    <h2>Understanding the Greeks in Binary Options</h2>
-    <p>
-      Binary options exhibit extreme sensitivities compared to vanilla options:
-    </p>
-    <ul>
-      <li><strong>Delta:</strong> Changes abruptly near the strike, since even a small price shift can determine the outcome.</li>
-      <li><strong>Gamma:</strong> Often very high near the strike, reflecting sharp changes in Delta.</li>
-      <li><strong>Theta:</strong> Time decay accelerates as expiration approaches, especially when probabilities shift rapidly.</li>
-      <li><strong>Vega:</strong> Volatility has a strong impact, as it affects the likelihood of finishing in-the-money.</li>
-    </ul>
-  </section>
-
-  <section id="binary-options-hedging">
-    <h2>Risk Management and Hedging</h2>
-    <p>
-      Hedging binary options is challenging due to their discontinuous payoff.
-      Traders often use <strong>dynamic hedging strategies</strong> that adjust positions frequently, especially when the underlying price is close to the strike.
-      Additional risks include <strong>model risk</strong> and <strong>liquidity constraints</strong>.
-    </p>
-  </section>
-
-  <section id="binary-options-examples">
-    <h2>Practical Examples and Applications</h2>
-    <p>
-      Binary options are commonly used for <strong>short-term speculation</strong>.
-      For example, a trader might buy a binary option ahead of an earnings release or macroeconomic announcement, seeking to profit from the outcome of the event rather than the size of the move.
-    </p>
-  </section>
-
-  <section id="binary-options-conclusion">
-    <h2>Summary</h2>
-    <p>
-      Binary options provide a clear and simple payoff mechanism that can generate significant returns under the right conditions.
-      However, their valuation, Greeks, and hedging require specialized techniques and vigilant monitoring.
-      While binary options can be powerful tools, their risks demand careful risk management and strategy design.
-    </p>
-  </section>
+  <Questions questions={page.questions} />
 </GuidePage>
