@@ -9,7 +9,8 @@ The tests read the built site in `dist/`, so build it first. GitHub Actions runs
   that calculators take every formula from `formulas.js` and that no file is too heavy.
 - `pages.spec.mjs` opens every page at every screen size in Chromium, Firefox and WebKit (the engine
   of Safari) and checks sideways scrolling, top bar, touch targets, field text, cookie banner, payoff
-  charts, JavaScript errors and requests to other servers.
+  charts, JavaScript errors and requests to other servers. It also opens the links that visitors copy from a
+  calculator, and one saved link for each calculator: they must keep working when the pages change.
 
 ```
 npm ci && npm run build

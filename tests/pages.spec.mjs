@@ -87,6 +87,53 @@ function findProblems({ touch }) {
   return problems;
 }
 
+// Links as visitors may have saved them. If one of these fails, links already shared have stopped working.
+const SHARED_LINKS = {
+  '#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11.6721', '5.4004'],
+  'american-calculator.html#aSpot=100&aStrike=95&aTime=1&aRate=5&aVol=20&rows=2:0.25,2:0.75': ['10.8670', '5.1621'],
+  'binary-calculator.html#binary-S=100&binary-K=95&binary-Q=20&binary-r=-1&binary-T=1&binary-vol=30': ['10.0009', '10.2001', '61.3190', '38.6810'],
+  'cds-calculator.html#cds-notional=100&cds-rfr=5&cds-recovery=40&cds-maturity=5&cds-interval=2&cds-compounding=continuous&cds-flat-dp=2': ['0.0122', '0.0203 x'],
+  'cds-calculator.html#cds-notional=100&cds-rfr=5&cds-recovery=40&cds-maturity=5&cds-interval=1&cds-compounding=discrete&cds-flat-dp=&rows=1:1,3:2,5:3&mode=1': ['0.0132', '0.0221 x'],
+  'chooser-options-calculator.html#chooser-spot=100&chooser-strike=95&chooser-T1=0.5&chooser-T2=2&chooser-rate=3&chooser-vol=30&chooser-div=1': ['24.7434', '32.2121'],
+  'currency-calculator.html#cSpot=1.25&cStrike=1.30&cRate=4&fcRate=-0.5&cTime=1&cVol=10': ['0.053656', '0.046416'],
+  'discrete-div-calculator.html#dSpot=100&dStrike=95&dTime=1&dRate=5&dVol=20&rows=2:0.25,2:0.75': ['10.6394', '4.9077'],
+  'forward-start-options-calculator.html#fsS=100&fsX=110&fsStart=1&fsTime=2&fsRate=3&fsVol=30&fsDiv=1': ['8.6886', '16.3556'],
+  'futures-calculator.html#future-spot=200&future-rate=3&future-time=2&future-carry=-1': ['216.6574'],
+  'futures-options-calculator.html#foSpot=100&foStrike=95&foTime=1&foRate=5&foVol=20&foDiv=1': ['12.6305', '3.9923'],
+  'gap-options-calculator.html#gap-S=100&gap-x1=100&gap-x2=90&gap-r=3&gap-q=1&gap-T=1&gap-vol=30': ['12.0123', '10.0518'],
+  'index-options-calculator.html#iSpot=4000&iStrike=4100&iTime=0.5&iRate=4&iVol=18&iDiv=1.5': ['179.2671', '227.9695'],
+  'straddle-calculator.html#straddle-spot=100&straddle-strike=95&straddle-time=1&straddle-rate=5&straddle-vol=20': ['17.0597', '-17.0597'],
+  'swap-calculator.html#notional=1000&maturity=3&frequency=2&rows=1:3,2:3.5,3:4': ['3.9336%'],
+  'swaption-calculator.html#swaption-L=100&swaption-Sk=5&swaption-T=2&swaption-n=5&swaption-vol=25&swaption-m=2&swaption-compounding=continuous&swaption-rate=4&rows=1:3,3:4,7:5&mode=1': ['4.4595', '1.9064'],
+  'theory-calculator.html#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11.6721', '5.4004']
+};
+
+test('Links already shared keep opening the same calculation', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  const messages = [];
+  page.on('dialog', dialog => { messages.push(dialog.message()); dialog.dismiss(); });
+  const calculators = pages.filter(file => file.endsWith('-calculator.html'));
+  expect(Object.keys(SHARED_LINKS).map(link => link.split('#')[0] || 'index.html')).toEqual(expect.arrayContaining(calculators));
+  for (const [link, results] of Object.entries(SHARED_LINKS)) {
+    await page.goto('about:blank');
+    await page.goto(`/${link}`);
+    await expect(page.locator('.results .price'), link).toHaveText(results);
+  }
+  expect(messages).toEqual([]);
+});
+
+test('A link with values that are not numbers changes nothing', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.goto('/american-calculator.html#aSpot=%3Cimg%3E&aStrike=abc&aVol=20&rows=x:y&mode=1&other=1');
+  await expect(page.locator('#aSpot')).toHaveValue('100');
+  await expect(page.locator('.dividend-row input').first()).toHaveValue('');
+  await expect(page.locator('.results .price')).toHaveText(['10.4506', '6.0905']);
+  // another link opened from the same page
+  await page.evaluate(() => { location.hash = 'aSpot=110&rows=2:0.5'; });
+  await expect(page.locator('#aSpot')).toHaveValue('110');
+  await expect(page.locator('.dividend-row input').first()).toHaveValue('2');
+});
+
 for (const file of pages) {
   for (const [kind, sizes] of Object.entries(SIZES)) {
     test(`${file} on ${kind} screens`, async ({ browser, browserName }) => {
@@ -159,6 +206,19 @@ for (const file of pages) {
             expect(chart.prices, `${chart.id}: the strike is a point of the line`).toContain(strike);
           }
         }
+
+        // the link with the values opens the same calculation in a new page
+        await page.locator('.share-btn').click();
+        await expect(page.locator('.share-status')).toHaveText(/this page with the same values/);
+        const copy = await context.newPage();
+        copy.on('pageerror', error => errors.push(error.message));
+        copy.on('dialog', dialog => { errors.push(`message box: ${dialog.message()}`); dialog.dismiss(); });
+        await copy.goto(page.url());
+        await expect(copy.locator('.results .price')).toHaveText(results.map(text => text.trim()));
+        const inputs = opened => opened.locator('.calculator input:not(.share-address), .calculator select')
+          .evaluateAll(all => all.map(input => input.value));
+        expect(await inputs(copy), 'values of the shared link').toEqual(await inputs(page));
+        await copy.close();
         await checkSizes('with results');
       }
 
