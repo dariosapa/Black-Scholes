@@ -20,7 +20,7 @@ const { id, button } = Astro.props;
     <button class="remove-variable-rate" aria-label="Remove row" onclick="this.parentElement.remove()">×</button>
   </div>
 </template>
-<button class="calculate-btn secondary" onclick="addRateRow()">{button}</button>
+<button class="calculate-btn secondary" data-share-add onclick="addRateRow()">{button}</button>
 <script is:inline define:vars={{ id }}>
   window.addRateRow = () => {
     document.getElementById(id).append(document.getElementById('rateRow').content.cloneNode(true));

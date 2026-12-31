@@ -31,9 +31,9 @@ const fields = [
     <div class="input-group">
       <input type="number" inputmode="decimal" aria-label="Default Probability (%)" id="cds-flat-dp" step="0.01" />
     </div>
-    <button class="calculate-btn secondary" onclick="toggleCDSMode()">Switch to Annual Mode</button>
+    <button class="calculate-btn secondary" data-share-mode="1" onclick="toggleCDSMode()">Switch to Annual Mode</button>
   </div>
-  <div id="cds-annual-mode" style="display:none;">
+  <div id="cds-annual-mode" data-share-panel style="display:none;">
     <h3 class="subheading">Default Probabilities by Year</h3>
     <p class="empty-note">Each yearly probability applies from the previous row up to year T, given no earlier default. The last one also covers later years.</p>
     <table id="cds-pd-table">
@@ -48,8 +48,8 @@ const fields = [
         </tr>
       </tbody>
     </table>
-    <button class="calculate-btn secondary" onclick="addRow('cds-pd-table')">Add PD Row</button>
-    <button class="calculate-btn secondary" onclick="toggleCDSMode()">Switch to Flat Mode</button>
+    <button class="calculate-btn secondary" data-share-add onclick="addRow('cds-pd-table')">Add PD Row</button>
+    <button class="calculate-btn secondary" data-share-mode="0" onclick="toggleCDSMode()">Switch to Flat Mode</button>
   </div>
   <button class="calculate-btn" onclick="calculateCDS()">Calculate CDS Spread</button>
   <Results cards={[{ id: 'cds-spread', title: 'CDS Spread (s)' }, { id: 'cds-binary-spread', title: 'Binary CDS Spread (s*)' }]} />

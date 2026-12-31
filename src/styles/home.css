@@ -26,6 +26,10 @@ body { color: #000; background: #fff; line-height: normal; }
 .calculator-link { margin-top: 0.75rem; }
 .calculator-link a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
+/* aligned with the link above it */
+.hero .share { margin-top: 0; text-align: left; }
+.hero .share-btn { padding: 0; }
+
 /* ---------- Sections: grey and white bands ---------- */
 .band { padding: 4rem max(1.25rem, calc((100% - 1200px) / 2)); background: var(--background); }
 .band.plain { background: #fff; }

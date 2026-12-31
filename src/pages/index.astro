@@ -6,6 +6,7 @@ import Base from '../layouts/Base.astro';
 import Fields from '../components/Fields.astro';
 import Questions from '../components/Questions.astro';
 import Results from '../components/Results.astro';
+import ShareLink from '../components/ShareLink.astro';
 import greeksImage from '../assets/greeks.png';
 import payoffGraphs from '../assets/payoff-graphs.png';
 import stepByStep from '../assets/step-by-step.png';
@@ -98,6 +99,7 @@ const data = {
     <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />
     <script is:inline defer src="/formulas.js"></script>
     <script is:inline defer src="/common.js"></script>
+    <script is:inline defer src="/share.js"></script>
   </Fragment>
 
   <div role="main">
@@ -112,7 +114,7 @@ const data = {
         <Fields fields={fields} />
         <button class="calculate-btn" onclick="calculateHome()">Calculate Price</button>
         <p id="message" class="calculator-message error" role="alert" hidden></p>
-        <Results cards={[{ id: 'callPrice', title: 'Call Option', value: '10.4506' }, { id: 'putPrice', title: 'Put Option', value: '5.5735' }]} />
+        <Results cards={[{ id: 'callPrice', title: 'Call Option', value: '10.4506' }, { id: 'putPrice', title: 'Put Option', value: '5.5735' }]} share={false} />
         <table class="greeks-table">
           <thead>
             <tr><th scope="col">Greek</th><th scope="col">Call</th><th scope="col">Put</th></tr>
@@ -128,6 +130,7 @@ const data = {
           </tbody>
         </table>
         <p class="calculator-link"><a href="/theory-calculator.html">See every step and the payoff charts</a></p>
+        <ShareLink />
       </div>
 
       <div class="hero-image">
