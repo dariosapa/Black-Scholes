@@ -1882,3 +1882,47 @@ for (const rate of [0, -1]) {
       .map(q => [`${100 * q}%`, points(ref.vanilla('call', { ...p, q })), points(ref.vanilla('put', { ...p, q }))]));
   });
 }
+
+{
+  // The futures options page opens with this example, and its text explains it
+  const page = openCalculator('futures-options');
+  const p = { K: 80, T: 0.5, r: 0.04, vol: 0.35 };
+  const F = 75 * Math.exp((0.04 - 0.02) * 0.5);
+  const price = (type, future = F) => ref.black76(type, { ...p, F: future });
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const two = x => x.toFixed(2).replace('-', '−');
+  const whole = x => Math.round(x).toLocaleString('en');
+  check('Futures options, example already filled in',
+    pairs(page, callPut(ref.black76, { ...p, F }, (t, x) => `fo${t}${x}`), { spot: 'F' }));
+  check('Futures options, same price as an option on the spot with the same expiry', Object.fromEntries(['call', 'put']
+    .map(type => [type, [page.read(type === 'call' ? 'foCallPrice' : 'foPutPrice'), ref.vanilla(type, { ...p, S: 75, q: 0.02 })]])));
+  test('Futures options, the static values are those of the calculation', () => {
+    const shown = () => ['.calculator .price', '#fo-note'].flatMap(s => [...page.document.querySelectorAll(s)]).map(el => el.textContent);
+    const before = shown();
+    page.run('calculateFuturesOptions');
+    assert.deepEqual(shown(), before);
+    assert.ok(before.at(-1).includes(F.toFixed(4)));
+  });
+
+  test('Futures options, worked example', () => {
+    const call = price('call');
+    const delta = ref.greeks(x => ref.black76('call', x), { ...p, F }, { spot: 'F' }).Delta;
+    for (const phrase of [
+      `= ${two(F)}. Cost of the protection`, `costs ${two(call)} a barrel, so ${whole(1e4 * call)} for 10,000`, `80 + ${two(call)} = ${two(80 + call)}`,
+      `would pay ${two(F)} in every case`, `The delta of the call is ${delta.toFixed(4)}`, `futures on ${whole(1e4 * delta)} barrels`,
+      `the call costs ${two(price('call', 75))} and the put ${two(price('put', 75))}`,
+      `${two(price('call', 75))} − ${two(price('put', 75))} = ${two(price('call', 75) - price('put', 75))}`,
+      `(75 − 80) × ${Math.exp(-0.02).toFixed(4)} = ${two(-5 * Math.exp(-0.02))}`
+    ]) assert.ok(text.includes(phrase), phrase);
+    const rows = [...page.document.querySelectorAll('.numbers tbody tr')].map(row => [...row.children].map(cell => cell.textContent));
+    assert.deepEqual(rows, [60, 70, 80, 90, 100].map(X => [String(X), two(X), two(Math.min(X, 80) + call)]));
+  });
+
+  test('Futures options, the futures price entered directly', () => {
+    page.set({ foSpot: 75, foRate: 4, foDiv: 4 });
+    page.run('calculateFuturesOptions');
+    assert.match(page.document.getElementById('fo-note').textContent, / 75\.0000\.$/);
+    assert.equal(page.read('foCallPrice').toFixed(4), price('call', 75).toFixed(4));
+    assert.equal(page.read('foPutPrice').toFixed(4), price('put', 75).toFixed(4));
+  });
+}

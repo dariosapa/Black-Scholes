@@ -14,15 +14,37 @@ const page = {
   heading: 'Futures Options Calculator',
   guide: 'options on futures and forwards',
   about:
-    'Calculate call and put option prices on futures and forwards using the Black-Scholes formula. Includes Greeks and payoff charts.'
+    'Calculate call and put option prices on futures and forwards using the Black-76 formula. Includes Greeks and payoff charts.',
+  questions: [
+    {
+      question: 'I already know the futures price. How do I use it?',
+      answer: 'Enter it as the spot price, and write the same number for the interest rate and the dividend yield. The two cancel out, so the calculator uses your price as it is. The line under the results shows the futures price of the calculation.'
+    },
+    {
+      question: 'What is the dividend yield for a commodity?',
+      answer: 'It is what the owner of the goods gains by holding them, minus the cost of storing them, as a yearly percentage. Enter a negative number if storage costs more. For a future on a stock index, enter the dividend yield of the index.'
+    },
+    {
+      question: 'Why is rho negative for both the call and the put?',
+      answer: 'Rho here keeps the futures price fixed. A higher rate then changes only the value today of a payment that arrives at expiry, and makes it smaller. For a normal option on a stock, a higher rate also raises the forward price, so the call gains.'
+    },
+    {
+      question: 'What do I receive when I exercise an option on a future?',
+      answer: 'Usually a position in the future at the strike price, and the difference from the market price in cash. From that moment the position has the daily settlement and the margin of every future. Some options pay only the difference in cash: check the rules of the contract.'
+    },
+    {
+      question: 'Can these options be exercised early?',
+      answer: 'Many options on exchange-traded futures can, because they are American. This calculator prices European options. With a positive rate an American one is worth a little more, mainly when it is deep in the money.'
+    }
+  ]
 };
 const fields = [
-  { id: 'foSpot', label: 'Spot Price', step: '0.0001' },
-  { id: 'foStrike', label: 'Strike Price', step: '0.0001' },
-  { id: 'foTime', label: 'Maturity (years)' },
-  { id: 'foRate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'foVol', label: 'Volatility (%)' },
-  { id: 'foDiv', label: 'Dividend Yield (%)', signed: true }
+  { id: 'foSpot', label: 'Spot Price', step: '0.0001', value: '75' },
+  { id: 'foStrike', label: 'Strike Price', step: '0.0001', value: '80' },
+  { id: 'foTime', label: 'Maturity (years)', value: '0.5' },
+  { id: 'foRate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'foVol', label: 'Volatility (%)', value: '35' },
+  { id: 'foDiv', label: 'Dividend Yield (%)', signed: true, value: '2' }
 ];
 ---
 <CalculatorPage {...page}>
@@ -30,17 +52,75 @@ const fields = [
   <button class="calculate-btn" onclick="calculateFuturesOptions()">Calculate Price</button>
   <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'foCallPrice', title: 'Call Option' }, { id: 'foPutPrice', title: 'Put Option' }]}
+    cards={[{ id: 'foCallPrice', title: 'Call Option', value: '5.6173' }, { id: 'foPutPrice', title: 'Put Option', value: '9.7795' }]}
     sections={[{ id: 'foCalculations', name: 'Calculations' }, { id: 'foGreeks', name: 'Greeks' }, { id: 'foGraph', name: 'Graph' }]}
+    note={{ id: 'fo-note', text: 'Futures price used in the calculation: 75.7538.' }}
   />
   <Calculations id="foCalculations" content="foCalculationsContent" />
   <Greeks
     id="foGreeks"
     content="foGreeksContent"
-    columns={[{ title: 'Call Greeks', prefix: 'foCall' }, { title: 'Put Greeks', prefix: 'foPut' }]}
+    columns={[
+      { title: 'Call Greeks', prefix: 'foCall', values: ['0.4524', '0.0208', '0.2085', '-7.0725', '-0.0281'] },
+      { title: 'Put Greeks', prefix: 'foPut', values: ['-0.5278', '0.0208', '0.2085', '-6.9060', '-0.0489'] }
+    ]}
     units="Delta per 1 of the futures price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. Theta and rho keep the futures price fixed."
   />
   <PayoffCharts id="foGraph" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How futures options are priced</h2>
+      <p>Buying a future costs nothing at the start: you only agree on a price F for a later date. For this reason the Black-76 model uses the futures price in the place of the stock price, and discounts the whole result to today:</p>
+      <div class="formula">
+        <p><strong>Call</strong> = e<sup>−rT</sup> [F N(d1) − K N(d2)]</p>
+        <p><strong>Put</strong> = e<sup>−rT</sup> [K N(−d2) − F N(−d1)]</p>
+        <p><strong>Futures price</strong> F = S e<sup>(r − q)T</sup></p>
+      </div>
+      <p>The calculator finds F from the spot price, the interest rate r and the yield q. The same formula works for options on forwards.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: a limit to the cost of oil</h2>
+      <p>The calculator opens with oil at 75 a barrel, strike 80, six months to expiry, a rate of 4%, a volatility of 35% and a yield of 2%. A company will buy 10,000 barrels in six months and fears a higher price.</p>
+      <ol>
+        <li><strong>Futures price.</strong> 75 × e<sup>(0.04 − 0.02) × 0.5</sup> = 75.75.</li>
+        <li><strong>Cost of the protection.</strong> A call with strike 80 costs 5.62 a barrel, so 56,173 for 10,000 barrels.</li>
+        <li><strong>Result at expiry.</strong> Above 80 the call pays the difference. The company never pays more than 80 + 5.62 = 85.62 a barrel.</li>
+      </ol>
+      <p>Total cost of a barrel in six months:</p>
+      <table class="numbers">
+        <thead><tr><th>Price at expiry</th><th>Without calls</th><th>With calls</th></tr></thead>
+        <tbody>
+          <tr><td>60</td><td>60.00</td><td>65.62</td></tr>
+          <tr><td>70</td><td>70.00</td><td>75.62</td></tr>
+          <tr><td>80</td><td>80.00</td><td>85.62</td></tr>
+          <tr><td>90</td><td>90.00</td><td>85.62</td></tr>
+          <tr><td>100</td><td>100.00</td><td>85.62</td></tr>
+        </tbody>
+      </table>
+      <p>With a future the company would pay 75.75 in every case, without a premium but also without the gain of a lower price. To compare the two contracts, read the <a href="/futures.html">guide to futures and forwards</a>.</p>
+      <h3>Delta is measured on the future</h3>
+      <p>The delta of the call is 0.4524. Whoever sells calls on 10,000 barrels can cover the risk of small moves by buying futures on 4,524 barrels, and has to adjust the number as the price moves.</p>
+    </section>
+
+    <section class="text">
+      <h2>If you start from the futures price</h2>
+      <p>On an exchange you usually read the price of the future, not the spot price. Enter it in the first field, and use the same number for rate and yield. With a future at 75, a rate of 4% and a yield of 4%, the call costs 5.28 and the put 10.18.</p>
+      <p>You can check the result with put-call parity. The call minus the put must be equal to (F − K) e<sup>−rT</sup>: 5.28 − 10.18 = −4.90, and (75 − 80) × 0.9802 = −4.90.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One expiry for both.</strong> When F comes from the spot price, the calculator assumes that the option and the future end on the same day. Often the option ends earlier: in that case start from the futures price.</li>
+        <li><strong>European exercise only.</strong> An American option is worth the same or more.</li>
+        <li><strong>One volatility.</strong> In the market it changes with the strike, and futures with a near expiry often move more than those with a later one.</li>
+        <li><strong>Positive prices only.</strong> The model does not work with a futures price of zero or below, which has happened for oil and electricity.</li>
+      </ul>
+      <p>The <a href="/futures-options.html">guide to options on futures</a> explains the contracts and their uses. The <a href="/futures-calculator.html">futures calculator</a> shows every step of the futures price. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -72,6 +152,7 @@ const fields = [
         // Output prices
         setText('foCallPrice', callPrice.toFixed(4));
         setText('foPutPrice',  putPrice.toFixed(4));
+        setText('fo-note', `Futures price used in the calculation: ${F.toFixed(4)}.`);
 
         // Output Greeks
         setText('foCallDelta', callDelta.toFixed(4));
@@ -116,8 +197,12 @@ const fields = [
         });
       } catch (error) {
         payoffs = null;
+        setText('fo-note', '');
         showProblem(error.message, ['foCalculationsContent', 'foGreeksContent']);
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateFuturesOptions);
   </script>
 </CalculatorPage>
