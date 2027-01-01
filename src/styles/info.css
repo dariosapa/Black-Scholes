@@ -10,6 +10,8 @@ main {
 main h1 { font-size: 1.75rem; color: var(--primary); margin-bottom: 1rem; text-align: center; }
 main h2 { font-size: 1.25rem; margin-top: 1.5rem; margin-bottom: 0.75rem; color: var(--primary); }
 main p, main li { font-size: 1rem; margin-bottom: 0.75rem; }
+/* Links inside a sentence do not depend on color alone */
+main p a, main li a, main td a { text-decoration: underline; text-underline-offset: 3px; }
 main ul { padding-left: 1.5rem; margin-bottom: 1rem; }
 @media (max-width: 600px) {
   main { padding: 1rem; margin: 1rem; width: auto; }

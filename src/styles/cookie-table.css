@@ -9,5 +9,4 @@
   .table-responsive tr { background: var(--card-bg); margin-bottom: 1rem; padding: 0.5rem; border-radius: var(--card-radius); box-shadow: var(--card-shadow); }
   .table-responsive td { border: none; border-bottom: 1px solid #eee; position: relative; padding-left: 50%; font-size: 0.8rem; }
   .table-responsive td:before { position: absolute; left: 0.5rem; width: 45%; padding-right: 0.5rem; white-space: nowrap; font-weight: 600; content: attr(data-label); }
-  .table-responsive td:nth-child(3), .table-responsive th:nth-child(3) { display: none; }
 }

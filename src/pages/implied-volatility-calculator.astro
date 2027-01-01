@@ -172,7 +172,7 @@ const fields = [
           <p>A European ${type} is worth more than max(${symbols[0]}, 0) = ${limits.low.toFixed(digits)} and less than ${symbols[1]} = ${limits.high.toFixed(digits)}. The market price ${price.toFixed(digits)} is between the two.</p>
           <h4>Step 2: Try a volatility and correct it</h4>
           <p>Each attempt prices the option with the Black-Scholes formula. The difference from the market price, together with vega, gives the next attempt.</p>
-          <table>
+          <table class="auto-table">
             <thead><tr><th>Attempt</th><th>Volatility (%)</th><th>Model price</th><th>Difference</th><th>Vega</th></tr></thead>
             <tbody>${trials.map((trial, i) => `
               <tr>
