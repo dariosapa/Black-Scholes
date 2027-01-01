@@ -1773,3 +1773,67 @@ for (const rate of [0, -1]) {
     Short: { priceId: 'straddle-short-price', prefix: 'straddleShort', params, price: p => -price(p) }
   }));
 }
+
+{
+  // The straddle page opens with this example, and its text explains it
+  const page = openCalculator('straddle');
+  const p = { S: 100, K: 100, T: 0.25, r: 0.04, vol: 0.3, q: 0 };
+  const price = changes => ref.straddle({ ...p, ...changes });
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const two = x => x.toFixed(2).replace('-', '−');
+  const premium = price();
+  const example = open => pairs(open, {
+    Long: { priceId: 'straddle-long-price', prefix: 'straddleLong', params: p, price: ref.straddle },
+    Short: { priceId: 'straddle-short-price', prefix: 'straddleShort', params: p, price: x => -ref.straddle(x) }
+  });
+  check('Straddle, example already filled in', example(page));
+  test('Straddle, the static values are those of the calculation', () => {
+    const shown = () => ['.calculator .price', '#straddle-note'].flatMap(s => [...page.document.querySelectorAll(s)]).map(el => el.textContent);
+    const before = shown();
+    page.run('calculateStraddle');
+    assert.deepEqual(shown(), before);
+    assert.doesNotMatch(page.document.getElementById('straddleCalculationsContent').textContent, /−-|--/); // no double minus signs
+  });
+
+  test('Straddle, worked example and answers', () => {
+    // probability of ending outside the breakevens, from the distribution of the price at expiry
+    const above = x => ref.N((Math.log(p.S / x) + (p.r - p.vol ** 2 / 2) * p.T) / (p.vol * Math.sqrt(p.T)));
+    const call = ref.vanilla('call', p);
+    const put = ref.vanilla('put', p);
+    const theta = ref.greeks(ref.straddle, p).Theta;
+    for (const phrase of [
+      `The call costs ${two(call)} and the put ${two(put)}`, `${two(call)} + ${two(put)} = ${two(premium)}`,
+      `100 − ${two(premium)} = ${two(100 - premium)} and 100 + ${two(premium)} = ${two(100 + premium)}`,
+      `20 − ${two(premium)} = ${two(20 - premium)}`, `5 − ${two(premium)} = ${two(5 - premium)}`,
+      `probability of ${(100 * (above(100 + premium) + 1 - above(100 - premium))).toFixed(0)}%`,
+      `= ${two(0.8 * 100 * 0.3 * Math.sqrt(0.25))}, near the exact ${two(premium)}`,
+      `Theta is ${two(theta)} per year, about ${two(-theta / 365)} per day`,
+      `below ${two(100 - premium)} or above ${two(100 + premium)}`,
+      `at 105 at expiry, the example loses ${two(premium - 5)}`,
+      `is worth ${two(price({ S: 105, vol: 0.2 }))}, less than the ${two(premium)} paid`,
+      `has a delta of ${two(ref.greeks(ref.straddle, p).Delta)}`
+    ]) assert.ok(text.includes(phrase), phrase);
+    assert.ok(text.includes('about 102.15 in the example'));
+    assert.ok(Math.abs(ref.greeks(ref.straddle, { ...p, K: 102.15 }).Delta) < 1e-3);
+  });
+
+  test('Straddle, table of the changes before expiry', () => {
+    const rows = [...page.document.querySelectorAll('.numbers tbody tr')].map(row => [...row.children].slice(1).map(cell => cell.textContent));
+    const expected = [{ T: 2 / 12 }, { vol: 0.25 }, { S: 110 }, { S: 110, vol: 0.25 }].map(price)
+      .map(value => [two(value), (value > premium ? '+' : '') + two(value - premium)]);
+    assert.deepEqual(rows, expected);
+  });
+
+  test('Straddle, breakevens in the note', () => {
+    const note = values => {
+      const other = openCalculator('straddle');
+      other.set(values);
+      other.run('calculateStraddle');
+      return other.document.getElementById('straddle-note').textContent;
+    };
+    const far = ref.straddle({ S: 100, K: 50, T: 5, r: 0.04, vol: 0.6, q: 0 });
+    assert.ok(far > 50);
+    assert.match(note({ 'straddle-strike': 50, 'straddle-time': 5, 'straddle-vol': 60 }), new RegExp(`ends above ${(50 + far).toFixed(2)}\\.$`));
+    assert.equal(note({ 'straddle-vol': '' }), '');
+  });
+}
