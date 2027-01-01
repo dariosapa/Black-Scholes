@@ -1,0 +1,120 @@
+---
+// Calculator of vanilla options in Spanish. When the English one changes, check this one too.
+import CalculatorPage from '../../layouts/CalculatorPage.astro';
+import Calculations from '../../components/Calculations.astro';
+import Fields from '../../components/Fields.astro';
+import Greeks from '../../components/Greeks.astro';
+import PayoffCharts from '../../components/PayoffCharts.astro';
+import Results from '../../components/Results.astro';
+import VanillaScript from '../../components/VanillaScript.astro';
+
+const page = {
+  slug: 'theory',
+  title: 'Calculadora de opciones: griegas, pasos y gráficos',
+  description:
+    'Calcule delta, gamma, vega, theta y rho de opciones europeas call y put, con cada paso y los gráficos. Aprenda a leer las griegas con un ejemplo.',
+  heading: 'Calculadora de opciones vanilla',
+  related: { href: '/theory.html', text: 'Guía: opciones vanilla (en inglés)' },
+  about:
+    'Calcula el precio y las griegas de opciones europeas call y put con el modelo de Black-Scholes, con cada paso y los gráficos de ganancia y pérdida.',
+  questions: [
+    {
+      question: '¿Qué es una opción vanilla?',
+      answer: 'Una call o una put normal, con precio de ejercicio y vencimiento fijos y sin condiciones especiales. Esta calculadora valora opciones europeas, que solo se pueden ejercer al vencimiento.'
+    },
+    {
+      question: '¿Delta es la probabilidad de que la opción termine dentro del dinero?',
+      answer: 'Se le acerca, pero no es lo mismo. En una call sin dividendos delta es N(d1), mientras que la probabilidad neutral al riesgo de terminar dentro del dinero es N(d2), que siempre es menor.'
+    },
+    {
+      question: '¿Por qué la call y la put tienen la misma gamma y la misma vega?',
+      answer: 'Por la paridad put-call. Con el mismo precio de ejercicio y el mismo vencimiento, call menos put vale la acción menos el precio de ejercicio descontado, ajustado por dividendos. Esa diferencia no tiene gamma y no depende de la volatilidad, así que las dos opciones deben tener los mismos valores.'
+    },
+    {
+      question: '¿Puede theta ser positiva?',
+      answer: 'Sí, en algunas opciones europeas. Una put muy dentro del dinero gana valor con el paso del tiempo, porque se acerca el momento de cobrar el precio de ejercicio. Lo mismo puede pasar con una call muy dentro del dinero sobre una acción con dividendos altos.'
+    },
+    {
+      question: '¿Cómo obtengo las griegas de una posición?',
+      answer: 'Multiplique cada griega por el número de contratos y por las acciones de cada contrato, a menudo 100. En las opciones vendidas, cambie el signo. Después sume los resultados de todas las opciones sobre la misma acción.'
+    },
+    {
+      question: '¿Cómo cubro la delta?',
+      answer: 'Opere la cantidad opuesta de acciones. Si tiene calls con una delta total de 44, venda 44 acciones. La cobertura solo vale para movimientos pequeños: gamma indica con qué rapidez cambia delta y cada cuánto hay que ajustarla.'
+    }
+  ]
+};
+const fields = [
+  { id: 'spot', label: 'Precio de la acción', step: '0.0001', value: '100' },
+  { id: 'strike', label: 'Precio de ejercicio', step: '0.0001', value: '105' },
+  { id: 'time', label: 'Vencimiento (años)', value: '0.5' },
+  { id: 'rate', label: 'Tasa libre de riesgo (%)', signed: true, value: '4' },
+  { id: 'vol', label: 'Volatilidad (%)', value: '25' },
+  { id: 'div', label: 'Rentabilidad por dividendo (%)', signed: true, value: '2' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculatePrices()">Calcular precio</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'callPrice', title: 'Opción call', value: '5,3231' }, { id: 'putPrice', title: 'Opción put', value: '9,2390' }]}
+    sections={[{ id: 'vanillaCalculations', name: 'cálculo' }, { id: 'vanillaGreeks', name: 'griegas', open: true }, { id: 'vanillaGraph', name: 'gráficos' }]}
+  />
+  <Calculations id="vanillaCalculations" content="calculationsContent" />
+  <Greeks
+    id="vanillaGreeks"
+    content="greeksCalculationsContent"
+    open
+    columns={[
+      { title: 'Griegas de la call', prefix: 'call', values: ['0,4434', '0,0222', '0,2769', '-7,5964', '0,1951'] },
+      { title: 'Griegas de la put', prefix: 'put', values: ['-0,5466', '0,0222', '0,2769', '-5,4597', '-0,3195'] }
+    ]}
+  />
+  <PayoffCharts id="vanillaGraph" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>Cómo leer las griegas</h2>
+      <p>El precio dice cuánto vale una opción ahora. Las griegas dicen cómo cambia ese precio cuando se mueve un dato y los demás quedan igual. Las dos últimas columnas muestran el signo para quien ha comprado la opción:</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Griega</th><th scope="col">Cambio del precio cuando…</th><th scope="col">Call</th><th scope="col">Put</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Delta</th><td>la acción sube 1</td><td>+</td><td>−</td></tr>
+          <tr><th scope="row">Gamma</th><td>la acción se mueve 1: aquí lo que cambia es delta</td><td>+</td><td>+</td></tr>
+          <tr><th scope="row">Vega</th><td>la volatilidad sube un punto porcentual</td><td>+</td><td>+</td></tr>
+          <tr><th scope="row">Theta</th><td>pasa el tiempo. El valor es anual: divídalo entre 365 para tener un día</td><td>casi siempre −</td><td>casi siempre −</td></tr>
+          <tr><th scope="row">Rho</th><td>la tasa de interés sube un punto porcentual</td><td>+</td><td>−</td></tr>
+        </tbody>
+      </table>
+      <p>Gamma y vega son mayores cuando el precio de la acción está cerca del precio de ejercicio. Al acercarse el vencimiento, gamma crece cerca del precio de ejercicio, mientras que vega disminuye.</p>
+    </section>
+
+    <section class="text">
+      <h2>Ejemplo: estimar un cambio de precio</h2>
+      <p>La calculadora se abre con una acción a 100, precio de ejercicio 105, seis meses hasta el vencimiento, una tasa del 4 %, una volatilidad del 25 % y una rentabilidad por dividendo del 2 %. La call vale 5,3231. A partir de ahí, las griegas dan una estimación rápida del nuevo precio, que comparamos con el cálculo completo.</p>
+      <ol>
+        <li><strong>La acción sube a 102.</strong> Delta suma 2 × 0,4434 = 0,8868. Gamma suma 0,5 × 0,0222 × 2² = 0,0444. La estimación es 6,2543 y el cálculo completo da 6,2541.</li>
+        <li><strong>La acción salta a 110.</strong> Solo con delta se obtiene 5,3231 + 10 × 0,4434 = 9,76. Con gamma se suman 0,5 × 0,0222 × 10² = 1,11 y la estimación es 10,87. El cálculo completo da 10,83: sin gamma el error sería mayor que 1.</li>
+        <li><strong>La volatilidad sube al 27 %.</strong> Vega suma 2 × 0,2769 = 0,5538, así que la estimación es 5,8769. El cálculo completo da 5,8777.</li>
+        <li><strong>Pasan treinta días.</strong> Theta resta 7,5964 × 30 / 365 = 0,6244, así que la estimación es 4,70. El cálculo completo da 4,67.</li>
+      </ol>
+      <p>Puede comprobar cada resultado: cambie ese dato en la calculadora y deje los demás como están. Para el último, introduzca un vencimiento de 0,4178.</p>
+    </section>
+
+    <section class="text">
+      <h2>Límites</h2>
+      <ul>
+        <li><strong>Las griegas son locales.</strong> Funcionan bien con movimientos pequeños. Después de uno grande, vuelva a calcular el precio.</li>
+        <li><strong>Un dato cada vez.</strong> En el mercado los datos se mueven juntos: cuando una acción cae, su volatilidad suele subir.</li>
+        <li><strong>Solo opciones europeas.</strong> Para opciones que se pueden ejercer antes, use la <a href="/american-calculator.html" hreflang="en">calculadora de opciones americanas</a> (en inglés).</li>
+        <li><strong>Una sola volatilidad para todos los precios de ejercicio.</strong> El mercado usa valores distintos. Para encontrar la volatilidad que hay detrás de un precio de mercado, use la <a href="/implied-volatility-calculator.html" hreflang="en">calculadora de volatilidad implícita</a> (en inglés).</li>
+      </ul>
+      <p>La fórmula y los supuestos del modelo están en la <a href="/es.html">calculadora Black-Scholes</a>. El resultado es una referencia para estudiar y comparar, no un consejo de inversión.</p>
+    </section>
+  </Fragment>
+
+  <VanillaScript />
+</CalculatorPage>
