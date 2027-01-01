@@ -1,0 +1,120 @@
+---
+// Calculator of vanilla options in German. When the English one changes, check this one too.
+import CalculatorPage from '../../layouts/CalculatorPage.astro';
+import Calculations from '../../components/Calculations.astro';
+import Fields from '../../components/Fields.astro';
+import Greeks from '../../components/Greeks.astro';
+import PayoffCharts from '../../components/PayoffCharts.astro';
+import Results from '../../components/Results.astro';
+import VanillaScript from '../../components/VanillaScript.astro';
+
+const page = {
+  slug: 'theory',
+  title: 'Optionsrechner: Griechen, Rechenweg und Diagramme',
+  description:
+    'Delta, Gamma, Vega, Theta und Rho europäischer Calls und Puts berechnen, mit jedem Rechenschritt und Diagrammen. So lesen Sie die Griechen richtig.',
+  heading: 'Optionsrechner für Vanilla-Optionen',
+  related: { href: '/theory.html', text: 'Leitfaden: Vanilla-Optionen (auf Englisch)' },
+  about:
+    'Berechnet Preis und Griechen europäischer Call- und Put-Optionen mit dem Black-Scholes-Modell, mit jedem Rechenschritt und Diagrammen für Gewinn und Verlust.',
+  questions: [
+    {
+      question: 'Was ist eine Vanilla-Option?',
+      answer: 'Ein gewöhnlicher Call oder Put mit festem Basispreis und festem Verfallstag, ohne besondere Bedingungen. Dieser Rechner bewertet europäische Optionen, die nur bei Verfall ausgeübt werden können.'
+    },
+    {
+      question: 'Ist Delta die Wahrscheinlichkeit, dass die Option im Geld endet?',
+      answer: 'Es liegt nahe daran, ist aber nicht dasselbe. Bei einem Call ohne Dividende ist Delta gleich N(d1). Die risikoneutrale Wahrscheinlichkeit, im Geld zu enden, ist N(d2) und damit immer kleiner.'
+    },
+    {
+      question: 'Warum haben Call und Put dasselbe Gamma und dasselbe Vega?',
+      answer: 'Wegen der Put-Call-Parität. Bei gleichem Basispreis und gleichem Verfall ist Call minus Put so viel wert wie die Aktie minus den abgezinsten Basispreis, bereinigt um Dividenden. Diese Differenz hat kein Gamma und hängt nicht von der Volatilität ab. Also müssen beide Optionen dieselben Werte haben.'
+    },
+    {
+      question: 'Kann Theta positiv sein?',
+      answer: 'Ja, bei manchen europäischen Optionen. Ein Put, der tief im Geld liegt, gewinnt mit der Zeit an Wert, weil der Erhalt des Basispreises näher rückt. Dasselbe kann bei einem Call tief im Geld auf eine Aktie mit hoher Dividendenrendite geschehen.'
+    },
+    {
+      question: 'Wie erhalte ich die Griechen einer Position?',
+      answer: 'Multiplizieren Sie jeden Griechen mit der Zahl der Kontrakte und mit den Aktien je Kontrakt, oft 100. Bei verkauften Optionen kehren Sie das Vorzeichen um. Dann addieren Sie die Werte aller Optionen auf dieselbe Aktie.'
+    },
+    {
+      question: 'Wie sichere ich das Delta ab?',
+      answer: 'Handeln Sie die entgegengesetzte Menge an Aktien. Wenn Ihre Calls zusammen ein Delta von 44 haben, verkaufen Sie 44 Aktien. Die Absicherung gilt nur für kleine Bewegungen: Gamma zeigt, wie schnell sich Delta ändert und wie oft Sie anpassen müssen.'
+    }
+  ]
+};
+const fields = [
+  { id: 'spot', label: 'Aktienkurs', step: '0.0001', value: '100' },
+  { id: 'strike', label: 'Basispreis', step: '0.0001', value: '105' },
+  { id: 'time', label: 'Laufzeit (Jahre)', value: '0.5' },
+  { id: 'rate', label: 'Risikofreier Zins (%)', signed: true, value: '4' },
+  { id: 'vol', label: 'Volatilität (%)', value: '25' },
+  { id: 'div', label: 'Dividendenrendite (%)', signed: true, value: '2' }
+];
+---
+<CalculatorPage {...page}>
+  <Fields fields={fields} />
+  <button class="calculate-btn" onclick="calculatePrices()">Preis berechnen</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
+  <Results
+    cards={[{ id: 'callPrice', title: 'Call-Option', value: '5,3231' }, { id: 'putPrice', title: 'Put-Option', value: '9,2390' }]}
+    sections={[{ id: 'vanillaCalculations', name: 'Rechenweg' }, { id: 'vanillaGreeks', name: 'Griechen', open: true }, { id: 'vanillaGraph', name: 'Diagramme' }]}
+  />
+  <Calculations id="vanillaCalculations" content="calculationsContent" />
+  <Greeks
+    id="vanillaGreeks"
+    content="greeksCalculationsContent"
+    open
+    columns={[
+      { title: 'Call-Griechen', prefix: 'call', values: ['0,4434', '0,0222', '0,2769', '-7,5964', '0,1951'] },
+      { title: 'Put-Griechen', prefix: 'put', values: ['-0,5466', '0,0222', '0,2769', '-5,4597', '-0,3195'] }
+    ]}
+  />
+  <PayoffCharts id="vanillaGraph" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>So lesen Sie die Griechen</h2>
+      <p>Der Preis sagt, was eine Option heute wert ist. Die Griechen sagen, wie sich dieser Preis ändert, wenn sich eine Eingabe bewegt und die anderen gleich bleiben. Die letzten beiden Spalten zeigen das Vorzeichen für den Käufer der Option:</p>
+      <table>
+        <thead>
+          <tr><th scope="col">Grieche</th><th scope="col">Änderung des Preises, wenn …</th><th scope="col">Call</th><th scope="col">Put</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Delta</th><td>die Aktie um 1 steigt</td><td>+</td><td>−</td></tr>
+          <tr><th scope="row">Gamma</th><td>die Aktie sich um 1 bewegt: Hier ändert sich Delta</td><td>+</td><td>+</td></tr>
+          <tr><th scope="row">Vega</th><td>die Volatilität um einen Prozentpunkt steigt</td><td>+</td><td>+</td></tr>
+          <tr><th scope="row">Theta</th><td>Zeit vergeht. Der Wert gilt für ein Jahr: Für einen Tag teilen Sie ihn durch 365</td><td>meist −</td><td>meist −</td></tr>
+          <tr><th scope="row">Rho</th><td>der Zinssatz um einen Prozentpunkt steigt</td><td>+</td><td>−</td></tr>
+        </tbody>
+      </table>
+      <p>Gamma und Vega sind am größten, wenn der Aktienkurs nahe am Basispreis liegt. Kurz vor dem Verfall wächst Gamma in der Nähe des Basispreises, während Vega kleiner wird.</p>
+    </section>
+
+    <section class="text">
+      <h2>Beispiel: eine Preisänderung schätzen</h2>
+      <p>Der Rechner öffnet sich mit einer Aktie bei 100, Basispreis 105, sechs Monaten Laufzeit, einem Zins von 4 %, einer Volatilität von 25 % und einer Dividendenrendite von 2 %. Der Call ist 5,3231 wert. Von hier aus schätzen wir den neuen Preis mit den Griechen und vergleichen ihn mit der vollständigen Berechnung.</p>
+      <ol>
+        <li><strong>Die Aktie steigt auf 102.</strong> Delta bringt 2 × 0,4434 = 0,8868. Gamma bringt 0,5 × 0,0222 × 2² = 0,0444. Die Schätzung ist 6,2543, die vollständige Berechnung ergibt 6,2541.</li>
+        <li><strong>Die Aktie springt auf 110.</strong> Delta allein ergibt 5,3231 + 10 × 0,4434 = 9,76. Mit Gamma kommen 0,5 × 0,0222 × 10² = 1,11 dazu, und die Schätzung ist 10,87. Die vollständige Berechnung ergibt 10,83: Ohne Gamma wäre der Fehler größer als 1.</li>
+        <li><strong>Die Volatilität steigt auf 27 %.</strong> Vega bringt 2 × 0,2769 = 0,5538, die Schätzung ist also 5,8769. Die vollständige Berechnung ergibt 5,8777.</li>
+        <li><strong>Dreißig Tage vergehen.</strong> Theta kostet 7,5964 × 30 / 365 = 0,6244, die Schätzung ist also 4,70. Die vollständige Berechnung ergibt 4,67.</li>
+      </ol>
+      <p>Sie können jedes Ergebnis nachprüfen: Ändern Sie im Rechner nur die jeweilige Eingabe. Für das letzte geben Sie eine Laufzeit von 0,4178 ein.</p>
+    </section>
+
+    <section class="text">
+      <h2>Grenzen</h2>
+      <ul>
+        <li><strong>Die Griechen gelten lokal.</strong> Für kleine Bewegungen sind sie recht genau. Nach einer großen berechnen Sie den Preis neu.</li>
+        <li><strong>Eine Eingabe nach der anderen.</strong> Am Markt bewegt sich vieles gleichzeitig: Wenn eine Aktie fällt, steigt oft ihre Volatilität.</li>
+        <li><strong>Nur europäische Optionen.</strong> Für Optionen, die früher ausgeübt werden können, gibt es den <a href="/american-calculator.html" hreflang="en">Rechner für amerikanische Optionen</a> (auf Englisch).</li>
+        <li><strong>Eine Volatilität für alle Basispreise.</strong> Der Markt verwendet verschiedene Werte. Die Volatilität hinter einem Marktpreis findet der <a href="/implied-volatility-calculator.html" hreflang="en">Rechner für die implizite Volatilität</a> (auf Englisch).</li>
+      </ul>
+      <p>Die Formel und die Annahmen des Modells finden Sie beim <a href="/de.html">Black-Scholes-Rechner</a>. Das Ergebnis dient dem Lernen und Vergleichen und ist keine Anlageberatung.</p>
+    </section>
+  </Fragment>
+
+  <VanillaScript />
+</CalculatorPage>

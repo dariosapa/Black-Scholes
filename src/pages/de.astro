@@ -1,0 +1,275 @@
+---
+// Home page in German. The texts are written for this page: when the English one changes, check this one too.
+import '../styles/reset.css';
+import '../styles/calculator.css';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Fields from '../components/Fields.astro';
+import HomeScript from '../components/HomeScript.astro';
+import Questions from '../components/Questions.astro';
+import Results from '../components/Results.astro';
+import ShareLink from '../components/ShareLink.astro';
+import greeksImage from '../assets/greeks.png';
+import payoffGraphs from '../assets/payoff-graphs.png';
+import stepByStep from '../assets/step-by-step.png';
+import teamWhiteboard from '../assets/team-whiteboard.png';
+import theoryGuide from '../assets/theory-guide.png';
+import { productGroups } from '../data/products';
+import '../styles/text.css';
+import '../styles/home.css';
+
+const title = 'Black-Scholes-Rechner: Optionspreis und Griechen';
+const description =
+  'Kostenloser Black-Scholes-Rechner: sechs Eingaben, und Sie sehen die Preise von Call und Put mit allen Griechen. Mit Formel, Beispiel und Grenzen.';
+
+// The calculator opens with the numbers of the worked example. The tests check these results.
+const fields = [
+  { id: 'spot', label: 'Aktienkurs', step: '0.0001', value: '100' },
+  { id: 'strike', label: 'Basispreis', step: '0.0001', value: '100' },
+  { id: 'time', label: 'Laufzeit (Jahre)', value: '1' },
+  { id: 'rate', label: 'Zinssatz (%)', signed: true, value: '5' },
+  { id: 'vol', label: 'Volatilität (%)', value: '20' },
+  { id: 'div', label: 'Dividende (%)', signed: true, value: '0' }
+];
+const greeks = [
+  ['Delta', 'Δ', '0,6368', '-0,3632'],
+  ['Gamma', 'Γ', '0,0188', '0,0188'],
+  ['Vega', 'ν', '0,3752', '0,3752'],
+  ['Theta', 'θ', '-6,4140', '-1,6579'],
+  ['Rho', 'ρ', '0,5323', '-0,4189']
+];
+
+const questions = [
+  {
+    question: 'Wie gebe ich eine Laufzeit in Tagen ein?',
+    answer: 'Teilen Sie die Tage durch 365. Eine Option, die in 30 Tagen verfällt, hat eine Laufzeit von 30 / 365 = 0,0822 Jahren.'
+  },
+  {
+    question: 'Welche Volatilität soll ich verwenden?',
+    answer: 'Einen Jahreswert, der zur Laufzeit der Option passt. Mit der impliziten Volatilität ähnlicher Optionen erhalten Sie einen marktnahen Preis. Die historische Volatilität der Aktie ergibt einen Preis, der auf vergangenen Bewegungen beruht.'
+  },
+  {
+    question: 'Gilt der Rechner auch für amerikanische Optionen?',
+    answer: 'Er bewertet europäische Optionen. Ein amerikanischer Call auf eine Aktie ohne Dividende hat denselben Preis, solange die Zinsen nicht negativ sind. Bei amerikanischen Puts und bei Calls auf Aktien mit Dividende hat die vorzeitige Ausübung einen Wert: Dafür gibt es einen eigenen Rechner auf Englisch.'
+  },
+  {
+    question: 'Wie werden Dividenden berücksichtigt?',
+    answer: 'Als stetige jährliche Dividendenrendite. Das passt gut zu Indizes und zu Aktien, die häufig ausschütten. Wenn Sie Betrag und Datum jeder Dividende kennen, ist der Rechner für diskrete Dividenden (auf Englisch) genauer.'
+  },
+  {
+    question: 'Warum weicht der Marktpreis vom Ergebnis ab?',
+    answer: 'Meist, weil der Markt eine andere Volatilität erwartet. Auch vorzeitige Ausübung, Dividenden, die Spanne zwischen Geld- und Briefkurs und der verwendete Zinssatz können den Unterschied erklären.'
+  },
+  {
+    question: 'Ist Theta ein Wert pro Tag oder pro Jahr?',
+    answer: 'Pro Jahr. Teilen Sie ihn durch 365, um zu sehen, wie viel Wert die Option an einem Tag verliert, wenn sich sonst nichts ändert.'
+  },
+  {
+    question: 'Ist der Rechner kostenlos?',
+    answer: 'Ja. Er funktioniert ohne Anmeldung, und die Berechnung läuft in Ihrem Browser.'
+  }
+];
+
+const names: Record<string, string> = {
+  greeks: 'Griechen einer Position', 'implied-volatility': 'Implizite Volatilität', american: 'Amerikanische Optionen',
+  'binomial-tree': 'Binomialbaum', 'monte-carlo': 'Monte-Carlo-Simulation', 'discrete-div': 'Optionen mit diskreten Dividenden',
+  'index-options': 'Indexoptionen', currency: 'Währungsoptionen', 'futures-options': 'Optionen auf Futures und Forwards',
+  binary: 'Binäre Optionen', 'gap-options': 'Gap-Optionen', 'chooser-options': 'Chooser-Optionen',
+  'forward-start-options': 'Forward-Start-Optionen', 'option-strategy': 'Optionsstrategien', straddle: 'Straddle',
+  futures: 'Futures und Forwards', swap: 'Zinsswaps', swaption: 'Swaptions', cds: 'Credit Default Swaps'
+};
+const groupTitles: Record<string, string> = {
+  Options: 'Optionen', 'Exotic options and strategies': 'Exotische Optionen und Strategien', 'Futures, rates and credit': 'Futures, Zinsen und Kredit'
+};
+
+const url = 'https://calculatorblackscholes.com/de.html';
+const data = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Black-Scholes-Rechner',
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'de',
+      description: 'Bewertet europäische Call- und Put-Optionen mit dem Black-Scholes-Modell und berechnet Delta, Gamma, Vega, Theta und Rho.',
+      url,
+      image: 'https://calculatorblackscholes.com/og-image.png',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      author: { '@type': 'Organization', name: 'CalculatorBlackScholes.com' }
+    },
+    {
+      '@type': 'FAQPage',
+      inLanguage: 'de',
+      mainEntity: questions.map(({ question, answer }) => ({
+        '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer }
+      }))
+    }
+  ]
+};
+---
+<Base title={title} description={description}>
+  <Fragment slot="head">
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(data)} />
+    <script is:inline defer src="/formulas.js"></script>
+    <script is:inline defer src="/common.js"></script>
+    <script is:inline defer src="/share.js"></script>
+    <script is:inline defer src="/export.js"></script>
+  </Fragment>
+
+  <div role="main">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="hero-subheading">Optionspreise kostenlos berechnen</p>
+        <h1 class="hero-title"><span class="together">Black-Scholes</span>-Rechner</h1>
+        <p class="hero-subtitle">Berechnen Sie den Preis europäischer Calls und Puts mit ihren Griechen. Ändern Sie das Beispiel und rechnen Sie los.</p>
+      </div>
+
+      <div class="calculator" id="calculator">
+        <Fields fields={fields} />
+        <button class="calculate-btn" onclick="calculateHome()">Preis berechnen</button>
+        <p id="message" class="calculator-message error" role="alert" hidden></p>
+        <Results cards={[{ id: 'callPrice', title: 'Call-Option', value: '10,4506' }, { id: 'putPrice', title: 'Put-Option', value: '5,5735' }]} share={false} />
+        <table class="greeks-table">
+          <thead>
+            <tr><th scope="col">Grieche</th><th scope="col">Call</th><th scope="col">Put</th></tr>
+          </thead>
+          <tbody>
+            {greeks.map(([name, symbol, call, put]) => (
+              <tr>
+                <th scope="row">{name} {symbol}</th>
+                <td id={`call${name}`}>{call}</td>
+                <td id={`put${name}`}>{put}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="calculator-link"><a href="/de/optionsrechner.html">Rechenweg und Diagramme ansehen</a></p>
+        <ShareLink />
+      </div>
+
+      <div class="hero-image">
+        <Image src={teamWhiteboard} alt="Drei Personen besprechen ein Diagramm an einer Tafel" quality={70} loading="eager" />
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="text">
+        <h2>So funktioniert der Rechner</h2>
+        <p>Das Black-Scholes-Modell liefert den fairen Preis einer europäischen Option, also einer Option, die nur am Ende der Laufzeit ausgeübt werden kann. Es braucht sechs Eingaben:</p>
+        <ul>
+          <li><strong>Aktienkurs (S):</strong> der heutige Kurs der Aktie.</li>
+          <li><strong>Basispreis (K):</strong> der Preis, zu dem Sie die Aktie mit der Option kaufen oder verkaufen dürfen. Er heißt auch Ausübungspreis oder Strike.</li>
+          <li><strong>Laufzeit (T):</strong> die verbleibende Zeit in Jahren. Sechs Monate sind 0,5.</li>
+          <li><strong>Zinssatz (r):</strong> der risikofreie Jahreszins für denselben Zeitraum, stetig verzinst.</li>
+          <li><strong>Volatilität (σ):</strong> wie stark der Aktienkurs in einem Jahr typischerweise schwankt. Nur diesen Wert müssen Sie schätzen, und schon kleine Änderungen wirken sich deutlich aus. Der <a href="/implied-volatility-calculator.html" hreflang="en">Rechner für die implizite Volatilität</a> (auf Englisch) findet den Wert, den der Markt verwendet.</li>
+          <li><strong>Dividendenrendite (q):</strong> die jährlichen Dividenden in Prozent des Kurses. Ohne Dividende geben Sie 0 ein.</li>
+        </ul>
+
+        <h3>Die Black-Scholes-Formel</h3>
+        <div class="formula">
+          <p>Call = S e<sup>−qT</sup> N(d<sub>1</sub>) − K e<sup>−rT</sup> N(d<sub>2</sub>)</p>
+          <p>Put = K e<sup>−rT</sup> N(−d<sub>2</sub>) − S e<sup>−qT</sup> N(−d<sub>1</sub>)</p>
+          <p>d<sub>1</sub> = [ln(S / K) + (r − q + σ² / 2) T] / (σ√T)</p>
+          <p>d<sub>2</sub> = d<sub>1</sub> − σ√T</p>
+        </div>
+        <p>N(x) ist die Wahrscheinlichkeit, dass eine standardnormalverteilte Zufallsvariable kleiner als x ist. Im Modell ist N(d<sub>2</sub>) die Wahrscheinlichkeit, dass der Call im Geld endet, und zwar in einer Welt, in der jede Anlage den risikofreien Zins bringt.</p>
+
+        <h3>Was die Griechen aussagen</h3>
+        <ul>
+          <li><strong>Delta:</strong> Änderung des Optionspreises, wenn sich die Aktie um 1 bewegt.</li>
+          <li><strong>Gamma:</strong> Änderung des Deltas, wenn sich die Aktie um 1 bewegt.</li>
+          <li><strong>Vega:</strong> Änderung des Preises, wenn die Volatilität um einen Prozentpunkt steigt.</li>
+          <li><strong>Theta:</strong> Änderung des Preises durch den Zeitablauf, pro Jahr.</li>
+          <li><strong>Rho:</strong> Änderung des Preises, wenn der Zinssatz um einen Prozentpunkt steigt.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band plain">
+      <div class="text">
+        <h2>Beispielrechnung</h2>
+        <p>Eine Aktie kostet 100 und zahlt keine Dividende. Wir bewerten einen Call und einen Put mit Basispreis 100 und einem Jahr Laufzeit. Der Zinssatz beträgt 5 %, die Volatilität 20 %. Diese Zahlen stehen bereits im Rechner.</p>
+        <ol>
+          <li><strong>d<sub>1</sub> und d<sub>2</sub> berechnen.</strong> d<sub>1</sub> = [ln(100 / 100) + (0,05 + 0,2² / 2) × 1] / (0,2 × √1) = 0,35 und d<sub>2</sub> = 0,35 − 0,2 = 0,15.</li>
+          <li><strong>Werte der Normalverteilung ablesen.</strong> N(0,35) = 0,6368 und N(0,15) = 0,5596.</li>
+          <li><strong>Basispreis abzinsen.</strong> 100 × e<sup>−0,05</sup> = 95,1229.</li>
+          <li><strong>Call bewerten.</strong> 100 × 0,6368 − 95,1229 × 0,5596 = 10,45.</li>
+          <li><strong>Put bewerten.</strong> 95,1229 × 0,4404 − 100 × 0,3632 = 5,57.</li>
+        </ol>
+        <p>Die Put-Call-Parität bestätigt das Ergebnis: Call − Put = 10,4506 − 5,5735 = 4,8771. Genauso viel ergibt der Aktienkurs minus den abgezinsten Basispreis, 100 − 95,1229.</p>
+      </div>
+    </section>
+
+    <section class="band offer-section">
+      <h2 class="offer-title">Was Sie auf dieser Website finden</h2>
+      <div class="offer-container">
+        <div class="offer-item">
+          <Image src={stepByStep} alt="" class="foto12" width={160} />
+          <h3 class="offer-item-title">Jeder Schritt</h3>
+          <p class="offer-item-text">Der Optionsrechner schreibt die Formel mit Ihren Zahlen aus. So prüfen Sie Übungsaufgaben oder ein eigenes Modell.</p>
+        </div>
+        <div class="offer-item">
+          <Image src={greeksImage} alt="" class="foto13" width={218} />
+          <h3 class="offer-item-title">Die Griechen</h3>
+          <p class="offer-item-text">Sie sehen, wie eine Option auf Kurs, Zeit, Volatilität und Zinsen reagiert, mit der Formel hinter jeder Zahl.</p>
+        </div>
+        <div class="offer-item">
+          <Image src={payoffGraphs} alt="" class="foto14" width={170} />
+          <h3 class="offer-item-title">Diagramme</h3>
+          <p class="offer-item-text">Gewinn und Verlust bei Verfall für Käufer und Verkäufer, mit Basispreis und Break-even.</p>
+        </div>
+        <div class="offer-item">
+          <Image src={theoryGuide} alt="" class="foto15" width={220} />
+          <h3 class="offer-item-title">Theorie</h3>
+          <p class="offer-item-text">Leitfäden auf Englisch erklären, was ein Produkt ist, wie es bewertet und wofür es genutzt wird.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band plain">
+      <div class="text">
+        <h2>Grenzen des Modells</h2>
+        <p>Black-Scholes beruht auf Annahmen, die auf echten Märkten nur teilweise zutreffen:</p>
+        <ul>
+          <li><strong>Ausübung nur am Laufzeitende.</strong> Für Optionen, die früher ausgeübt werden können, gibt es den <a href="/american-calculator.html" hreflang="en">Rechner für amerikanische Optionen</a> (auf Englisch).</li>
+          <li><strong>Stetige Dividendenrendite.</strong> Für Dividenden mit bekanntem Betrag und Datum gibt es den <a href="/discrete-div-calculator.html" hreflang="en">Rechner für diskrete Dividenden</a> (auf Englisch).</li>
+          <li><strong>Konstante Volatilität und Zinsen.</strong> Am Markt ändert sich die Volatilität mit der Zeit, und Optionen mit verschiedenen Basispreisen haben verschiedene implizite Volatilitäten.</li>
+          <li><strong>Kurse ohne Sprünge.</strong> Plötzliche Bewegungen, etwa nach Quartalszahlen, sind häufiger, als das Modell annimmt.</li>
+          <li><strong>Keine Handelskosten.</strong> Das Modell nimmt an, dass Sie jederzeit ohne Gebühren handeln können.</li>
+        </ul>
+        <p>Das Ergebnis dient dem Lernen und Vergleichen und ist keine Anlageberatung.</p>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="calculators">
+        <h2>Alle Rechner</h2>
+        <p class="language-note">Der Rechner für Vanilla-Optionen ist auf Deutsch, die anderen Seiten sind auf Englisch.</p>
+        <div class="calculator-groups">
+          {productGroups.map(group => (
+            <div>
+              <h3>{groupTitles[group.title]}</h3>
+              <ul>
+                {group.products.map(({ slug, guide }) => (
+                  <li>
+                    {slug === 'theory'
+                      ? <a href="/de/optionsrechner.html">Vanilla-Optionen</a>
+                      : <a href={`/${slug}-calculator.html`} hreflang="en">{names[slug]}</a>}
+                    {guide !== false && <a href={`/${slug}.html`} class="guide" hreflang="en" aria-label={`Leitfaden auf Englisch: ${names[slug] ?? 'Vanilla-Optionen'}`}>Leitfaden</a>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="band plain">
+      <Questions questions={questions} />
+    </section>
+  </div>
+
+  <HomeScript />
+</Base>
