@@ -1,6 +1,8 @@
 ---
 // The one component for the charts of the calculators. The page's script fills it with
 // showPayoffCharts(id, charts), from public/charts.js.
+import { texts } from '../i18n';
+
 interface Props {
   id: string;
   count?: number;
@@ -8,9 +10,10 @@ interface Props {
   // Visible when the page opens
   open?: boolean;
 }
+const { t } = texts(Astro.url);
 const {
   id, count = 2, open = false,
-  note = 'Profit or loss if the option is held to expiry, after the premium. The dashed line marks the strike.'
+  note = t('Profit or loss if the option is held to expiry, after the premium. The dashed line marks the strike.')
 } = Astro.props;
 ---
 <div id={id} class:list={['graph-container', { first: open }]} style={`display:${open ? 'block' : 'none'};`}>
@@ -24,7 +27,7 @@ const {
         </div>
       ))}
     </div>
-    <p class="chart-note">{note} Tap or hover over a chart to read the values.</p>
+    <p class="chart-note">{note} {t('Tap or hover over a chart to read the values.')}</p>
   </div>
 </div>
 

@@ -1,12 +1,14 @@
 ---
 // Menu that opens another calculator, or another guide on the pages of the guides.
 import { productGroups } from '../data/products';
+import { texts } from '../i18n';
 
 interface Props {
   current: string;
   guides?: boolean;
 }
 const { current, guides = false } = Astro.props;
+const { t, lang, versions } = texts(Astro.url);
 const withoutGuide = productGroups.flatMap(group => group.products).filter(p => p.guide === false).map(p => p.slug);
 const options = [
   ['theory', 'Vanilla Options'],
@@ -32,9 +34,15 @@ const options = [
 ].filter(([slug]) => !guides || !withoutGuide.includes(slug));
 ---
 <div class="calculator-selector">
-  <select id="derivativeType" aria-label={guides ? 'Choose a guide' : 'Choose a calculator'}>
-    <option value="">Select a derivative...</option>
-    {options.map(([slug, name]) => <option value={guides ? `/${slug}.html` : `/${slug}-calculator.html`} selected={slug === current}>{name}</option>)}
+  <select id="derivativeType" aria-label={t(guides ? 'Choose a guide' : 'Choose a calculator')}>
+    <option value="">{t('Select a derivative...')}</option>
+    {lang !== 'en' && <option value={versions.find(version => version.lang === lang)?.path} selected>{t('Vanilla Options')}</option>}
+    {lang !== 'en' && (
+      <optgroup label={t('In English')}>
+        {options.map(([slug, name]) => <option value={`/${slug}-calculator.html`}>{name}</option>)}
+      </optgroup>
+    )}
+    {lang === 'en' && options.map(([slug, name]) => <option value={guides ? `/${slug}.html` : `/${slug}-calculator.html`} selected={slug === current}>{name}</option>)}
   </select>
 </div>
 <script is:inline>

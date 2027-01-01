@@ -5,6 +5,7 @@ import Fields from '../components/Fields.astro';
 import Greeks from '../components/Greeks.astro';
 import PayoffCharts from '../components/PayoffCharts.astro';
 import Results from '../components/Results.astro';
+import VanillaScript from '../components/VanillaScript.astro';
 
 const page = {
   slug: 'theory',
@@ -115,100 +116,5 @@ const fields = [
     </section>
   </Fragment>
 
-  <script is:inline>
-    // Charts of the last calculated prices
-    let payoffs = null;
-
-    function renderSection(id) {
-      if (id === 'vanillaGraph') showPayoffCharts(id, payoffs);
-    }
-
-    function calculatePrices() {
-      try {
-        document.getElementById('message').hidden = true;
-        // 1. Read inputs and validate
-        const S     = number('spot');
-        const K     = number('strike');
-        const T     = number('time');
-        const r     = (number('rate') || 0) / 100;
-        const sigma = (number('vol') || 0) / 100;
-        const q     = (number('div') || 0) / 100;
-
-        if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
-          throw new Error('Please enter a spot price, strike, maturity and volatility greater than zero.');
-        }
-
-        // 2. Prices and Greeks
-        const { d1, d2, call, put } = Formulas.blackScholes({ S, K, T, r, vol: sigma, q });
-        const callPrice = call.price;
-        const putPrice  = put.price;
-
-        // 4. Display numeric prices
-        setText('callPrice', callPrice.toFixed(4));
-        setText('putPrice',  putPrice.toFixed(4));
-
-        // 5. Build “Calculations” HTML
-        const steps = `
-          <h4>Step 1: Compute d1 and d2</h4>
-          <p><strong>d1</strong> = [ ln(S/K) + (r − q + ½σ²)×T ] ÷ (σ√T)</p>
-          <p>= [ ln(${S.toFixed(4)}/${K.toFixed(4)}) 
-              + (${r.toFixed(4)} − ${q.toFixed(4)} + ½×${sigma.toFixed(4)}²)×${T.toFixed(4)} ]
-            ÷ (${sigma.toFixed(4)}×√${T.toFixed(4)})
-            = ${d1.toFixed(4)}</p>
-          <p><strong>d2</strong> = d1 − σ√T
-            = ${d1.toFixed(4)} − ${sigma.toFixed(4)}×√${T.toFixed(4)}
-            = ${d2.toFixed(4)}</p>
-
-          <h4>Step 2: Call & Put Prices</h4>
-          <p><strong>Call</strong> = S e<sup>−qT</sup> N(d1) − K e<sup>−rT</sup> N(d2)</p>
-          <p>= ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(${d1.toFixed(4)}) 
-            − ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
-            = ${callPrice.toFixed(4)}</p>
-          <p><strong>Put</strong>  = K e<sup>−rT</sup> N(−d2) − S e<sup>−qT</sup> N(−d1)</p>
-          <p>= ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
-            − ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(−${d1.toFixed(4)})
-            = ${putPrice.toFixed(4)}</p>
-        `;
-        setHTML('calculationsContent', steps);
-
-        // 7. Display numeric Greeks
-        setText('callDelta', call.delta.toFixed(4));
-        setText('putDelta',  put.delta.toFixed(4));
-        setText('callGamma', call.gamma.toFixed(4));
-        setText('putGamma',  call.gamma.toFixed(4));
-        setText('callVega',  call.vega.toFixed(4));
-        setText('putVega',   call.vega.toFixed(4));
-        setText('callTheta', call.theta.toFixed(4));
-        setText('putTheta',  put.theta.toFixed(4));
-        setText('callRho',   call.rho.toFixed(4));
-        setText('putRho',    put.rho.toFixed(4));
-
-        // 8. Build “Greeks” HTML with explicit formulas
-        const greekSteps = `
-          <p><strong>Delta Call</strong> = e<sup>-qT</sup>×N(d1) = ${call.delta.toFixed(4)}</p>
-          <p><strong>Delta Put</strong>  = e<sup>-qT</sup>×[N(d1) - 1] = ${put.delta.toFixed(4)}</p>
-          <p><strong>Gamma</strong>     = e<sup>-qT</sup>×N'(d1)/(Sσ√T) = ${call.gamma.toFixed(4)}</p>
-          <p><strong>Vega</strong>      = S×e<sup>-qT</sup>×√T×N'(d1)×0.01 = ${call.vega.toFixed(4)}</p>
-          <p><strong>Theta Call</strong> = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) - rK×e<sup>-rT</sup>×N(d2) + qS×e<sup>-qT</sup>×N(d1)] = ${call.theta.toFixed(4)}</p>
-          <p><strong>Theta Put</strong>  = [-(S×e<sup>-qT</sup>×N'(d1)×σ)/(2√T) + rK×e<sup>-rT</sup>×N(-d2) - qS×e<sup>-qT</sup>×N(-d1)] = ${put.theta.toFixed(4)}</p>
-          <p><strong>Rho Call</strong>   = K×T×e<sup>-rT</sup>×N(d2)×0.01 = ${call.rho.toFixed(4)}</p>
-          <p><strong>Rho Put</strong>    = -K×T×e<sup>-rT</sup>×N(-d2)×0.01 = ${put.rho.toFixed(4)}</p>
-        `;
-        setHTML('greeksCalculationsContent', greekSteps);
-
-        payoffs = callAndPutPayoffs({ center: S, strike: K, call: callPrice, put: putPrice });
-      } catch (e) {
-        payoffs = null;
-        document.querySelectorAll('#theory-calculator .price').forEach(el => { el.textContent = '–'; });
-        for (const id of ['calculationsContent', 'greeksCalculationsContent']) {
-          setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
-        }
-        setText('message', e.message);
-        document.getElementById('message').hidden = false;
-      }
-    }
-
-    // The page opens with an example: write its steps too
-    document.addEventListener('DOMContentLoaded', calculatePrices);
-  </script>
+  <VanillaScript />
 </CalculatorPage>

@@ -2,6 +2,8 @@
 import font from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 
 // Everything search engines, social networks and browsers read about a page.
+import { texts } from '../i18n';
+
 interface Props {
   title: string;
   description: string;
@@ -10,6 +12,7 @@ const { title, description } = Astro.props;
 // The home page is "/", the other pages keep .html in their address
 const path = Astro.url.pathname.replace(/^\/(index(\.html)?)?$/, '/');
 const url = new URL(path === '/' || path.endsWith('.html') ? path : `${path}.html`, Astro.site).href;
+const { t, lang, versions } = texts(Astro.url);
 const image = new URL('/og-image.png', Astro.site).href;
 ---
 <meta charset="UTF-8" />
@@ -17,8 +20,11 @@ const image = new URL('/og-image.png', Astro.site).href;
 <title>{title}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={url} />
+{versions.map(version => <link rel="alternate" hreflang={version.lang} href={new URL(version.path, Astro.site).href} />)}
+{versions.length > 0 && <link rel="alternate" hreflang="x-default" href={new URL(versions[0].path, Astro.site).href} />}
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="CalculatorBlackScholes.com" />
+{lang !== 'en' && <meta property="og:locale" content={t('en_US')} />}
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={url} />

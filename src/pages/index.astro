@@ -4,6 +4,7 @@ import '../styles/calculator.css';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Fields from '../components/Fields.astro';
+import HomeScript from '../components/HomeScript.astro';
 import Questions from '../components/Questions.astro';
 import Results from '../components/Results.astro';
 import ShareLink from '../components/ShareLink.astro';
@@ -255,25 +256,5 @@ const data = {
     </section>
   </div>
 
-  <script is:inline>
-    function calculateHome() {
-      const [S, K, T, rate, vol, div] = ['spot', 'strike', 'time', 'rate', 'vol', 'div'].map(number);
-      const valid = [S, K, T, vol].every(x => x > 0);
-      const { call, put } = Formulas.blackScholes({ S, K, T, r: (rate || 0) / 100, vol: vol / 100, q: (div || 0) / 100 });
-      const usable = valid && [call, put].every(option => Object.values(option).every(Number.isFinite));
-      const message = document.getElementById('message');
-      message.hidden = usable;
-      if (!usable) {
-        message.textContent = valid
-          ? 'These numbers are outside the range the model can handle. Please check them.'
-          : 'Please enter a spot price, strike, maturity and volatility greater than zero.';
-        document.querySelectorAll('#calculator .price, #calculator td').forEach(el => { el.textContent = '–'; });
-        return;
-      }
-      setText('callPrice', call.price.toFixed(4));
-      setText('putPrice', put.price.toFixed(4));
-      setGreeks('call', call);
-      setGreeks('put', put);
-    }
-  </script>
+  <HomeScript />
 </Base>
