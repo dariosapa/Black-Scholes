@@ -43,6 +43,26 @@ function showProblem(text, steps) {
   document.getElementById('message').hidden = false;
 }
 
+// Reads the dividend rows. Rows that cannot be used are counted, so the user can be told.
+function readDividends(containerId, T) {
+  const dividends = [];
+  let ignored = 0;
+  document.querySelectorAll(`#${containerId} .dividend-row`).forEach(row => {
+    const amountText = row.querySelector('.dividend-amount').value;
+    const timeText = row.querySelector('.dividend-time').value;
+    const amount = parseFloat(amountText);
+    const time = parseFloat(timeText);
+    if (amount > 0 && time > 0 && time <= T) dividends.push({ amount, time });
+    else if (amount !== 0 && (amountText !== '' || timeText !== '')) ignored++;
+  });
+  dividends.sort((a, b) => a.time - b.time);
+  return { dividends, ignored };
+}
+function ignoredDividends(count) {
+  return count === 0 ? '' :
+    `${count === 1 ? '1 dividend was' : count + ' dividends were'} ignored: enter a positive amount and a date between 0 and the option's maturity.`;
+}
+
 // Greeks of an option, in the elements named after a prefix, e.g. callDelta
 function setGreeks(prefix, option) {
   for (const name of ['Delta', 'Gamma', 'Vega', 'Theta', 'Rho']) {

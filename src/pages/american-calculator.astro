@@ -126,22 +126,6 @@ const fields = [
       if (id === 'americanGraph') showPayoffCharts(id, payoffs);
     }
 
-    // Reads the dividend rows. Rows that cannot be used are counted, so the user can be told.
-    function readDividends(containerId, T) {
-      const dividends = [];
-      let ignored = 0;
-      document.querySelectorAll(`#${containerId} .dividend-row`).forEach(row => {
-        const amountText = row.querySelector('.dividend-amount').value;
-        const timeText = row.querySelector('.dividend-time').value;
-        const amount = parseFloat(amountText);
-        const time = parseFloat(timeText);
-        if (amount > 0 && time > 0 && time <= T) dividends.push({ amount, time });
-        else if (amount !== 0 && (amountText !== '' || timeText !== '')) ignored++;
-      });
-      dividends.sort((a, b) => a.time - b.time);
-      return { dividends, ignored };
-    }
-
     function describeTree(name, result) {
       const { fine, coarse, steps } = result;
       const root = fine.root;
@@ -315,8 +299,7 @@ const fields = [
           <hr>
           ${describeGreeks('American Put', putGreeks)}
         `);
-        showAmericanMessage(ignored === 0 ? '' :
-          `${ignored === 1 ? '1 dividend was' : ignored + ' dividends were'} ignored: enter a positive amount and a date between 0 and the option's maturity.`);
+        showAmericanMessage(ignoredDividends(ignored));
       } catch (error) {
         payoffs = null;
         document.querySelectorAll('#american-calculator .price').forEach(el => { el.textContent = '–'; });

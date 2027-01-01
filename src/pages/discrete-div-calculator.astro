@@ -15,33 +15,111 @@ const page = {
   heading: 'Discrete Dividend Options Calculator',
   guide: 'options with discrete dividends',
   about:
-    'Calculate European options adjusted for discrete dividends using the Black-Scholes model. Includes Greeks, payoff charts, and dividend present value logic.'
+    'Calculate European options adjusted for discrete dividends using the Black-Scholes model. Includes Greeks, payoff charts, and dividend present value logic.',
+  questions: [
+    {
+      question: 'Which date should I enter for a dividend?',
+      answer: 'The ex-dividend date, in years from today. From that day a buyer of the stock no longer receives the dividend, and the price falls. For a date in three months, enter 0.25. Use Add Dividend for more than one.'
+    },
+    {
+      question: 'Why do dividends make a call cheaper and a put more expensive?',
+      answer: 'On the ex-dividend date the stock falls by about the amount of the dividend, and the holder of the option does not receive the money. A lower price is bad for a call and good for a put.'
+    },
+    {
+      question: 'What if the company has not announced the dividend yet?',
+      answer: 'Enter your estimate, and try a higher and a lower one. In the example, if the first dividend is 3 instead of 2, the call falls from 11.92 to 11.30 and the put rises from 7.11 to 7.49.'
+    },
+    {
+      question: 'Can I use this calculator for American options?',
+      answer: 'No, it prices European options. With dividends the difference can matter: an American call is sometimes worth exercising just before an ex-dividend date. The American options calculator of this site accepts the same dividends and shows when this happens.'
+    },
+    {
+      question: 'What happens to a dividend after the expiry?',
+      answer: 'It is ignored, because it does not change the price of the stock before the option ends. The line under the results tells you when a dividend has been left out.'
+    }
+  ]
 };
 const fields = [
-  { id: 'dSpot', label: 'Spot Price', step: '0.0001' },
-  { id: 'dStrike', label: 'Strike Price', step: '0.0001' },
-  { id: 'dTime', label: 'Maturity (years)' },
-  { id: 'dRate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'dVol', label: 'Volatility (%)' }
+  { id: 'dSpot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'dStrike', label: 'Strike Price', step: '0.0001', value: '95' },
+  { id: 'dTime', label: 'Maturity (years)', value: '1' },
+  { id: 'dRate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'dVol', label: 'Volatility (%)', value: '25' }
 ];
 ---
 <CalculatorPage {...page}>
   <Fields fields={fields} />
-  <Dividends id="dividendContainer" />
+  <Dividends id="dividendContainer" rows={[['2', '0.25'], ['2', '0.75']]} />
   <button class="calculate-btn" onclick="calculateDiscreteDividendOptions()">Calculate Price</button>
   <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'dCallPrice', title: 'Call Option' }, { id: 'dPutPrice', title: 'Put Option' }]}
+    cards={[{ id: 'dCallPrice', title: 'Call Option', value: '11.9151' }, { id: 'dPutPrice', title: 'Put Option', value: '7.1110' }]}
     sections={[{ id: 'discreteCalculations', name: 'Calculations' }, { id: 'discreteGreeks', name: 'Greeks' }, { id: 'discreteGraph', name: 'Graph' }]}
+    note={{ id: 'd-note', text: 'Stock price without the value of the dividends: 96.0790.' }}
   />
   <Calculations id="discreteCalculations" content="discreteCalculationsContent" />
   <Greeks
     id="discreteGreeks"
     content="discreteGreeksContent"
-    columns={[{ title: 'Call Greeks', prefix: 'dCall' }, { title: 'Put Greeks', prefix: 'dPut' }]}
+    columns={[
+      { title: 'Call Greeks', prefix: 'dCall', values: ['0.6294', '0.0157', '0.3630', '-6.5779', '0.4978'] },
+      { title: 'Put Greeks', prefix: 'dPut', values: ['-0.3706', '0.0157', '0.3630', '-2.7701', '-0.4344'] }
+    ]}
     units="Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year. For theta, expiry and dividend dates get closer together."
   />
   <PayoffCharts id="discreteGraph" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How the dividends enter the price</h2>
+      <p>The price of a stock contains the dividends that it will pay. Whoever holds a European option does not receive them, so the calculator takes them out. It subtracts from the stock price the value today of each dividend D paid at time t, and uses the result in the Black-Scholes formula:</p>
+      <div class="formula">
+        <p><strong>S*</strong> = S − sum of D e<sup>−rt</sup></p>
+        <p><strong>Call</strong> = S* N(d1) − K e<sup>−rT</sup> N(d2)</p>
+        <p><strong>Put</strong> = K e<sup>−rT</sup> N(−d2) − S* N(−d1)</p>
+      </div>
+      <p>Only the dividends with an ex-dividend date before the expiry count. This is often called the escrowed dividend model.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>The calculator opens with a stock at 100, strike 95, one year to expiry, a rate of 4% and a volatility of 25%. The stock pays 2 in three months and 2 in nine months.</p>
+      <ol>
+        <li><strong>First dividend.</strong> 2 × e<sup>−0.04 × 0.25</sup> = 1.9801.</li>
+        <li><strong>Second dividend.</strong> 2 × e<sup>−0.04 × 0.75</sup> = 1.9409.</li>
+        <li><strong>Price without dividends.</strong> S* = 100 − 1.9801 − 1.9409 = 96.0790.</li>
+        <li><strong>Options.</strong> With 96.0790 in the place of the stock price, the call costs 11.92 and the put 7.11.</li>
+      </ol>
+      <p>You can check them with put-call parity. The call minus the put must be equal to S* − K e<sup>−rT</sup>: 11.9151 − 7.1110 = 4.8040, and 96.0790 − 91.2750 = 4.8040.</p>
+    </section>
+
+    <section class="text">
+      <h2>Amount and date: which one matters more</h2>
+      <p>Prices of the example with other dividends:</p>
+      <table class="numbers">
+        <thead><tr><th>Dividends</th><th>Call</th><th>Put</th></tr></thead>
+        <tbody>
+          <tr><td>None</td><td>14.50</td><td>5.77</td></tr>
+          <tr><td>2 in three months and 2 in nine</td><td>11.92</td><td>7.11</td></tr>
+          <tr><td>4 in three months</td><td>11.89</td><td>7.13</td></tr>
+          <tr><td>4 in nine months</td><td>11.94</td><td>7.10</td></tr>
+        </tbody>
+      </table>
+      <p>Forgetting the dividends makes the call look worth 14.50 instead of 11.92. The date changes little, as long as it is before the expiry: for a European option only the value today of the dividends counts.</p>
+      <p>A continuous yield is the other way to describe dividends. Here a yield of 4% in the <a href="/theory-calculator.html">vanilla options calculator</a> gives almost the same prices. It suits an index with many dividends, while single amounts suit a stock with a few.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>Known dividends.</strong> Amounts and dates are treated as certain. In reality a company can change them.</li>
+        <li><strong>Volatility of S*.</strong> The volatility refers to the stock price without the dividends. It is a little higher than the one of the full price, and other models can give slightly different results.</li>
+        <li><strong>European exercise only.</strong> For options that can be exercised early, use the <a href="/american-calculator.html">American options calculator</a>.</li>
+        <li><strong>No taxes.</strong> Because of taxes the stock can fall by less than the dividend.</li>
+      </ul>
+      <p>The <a href="/discrete-div.html">guide to options with discrete dividends</a> explains the effects on the Greeks and on hedging. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -66,12 +144,7 @@ const fields = [
         }
 
         // 2. Dividends paid before expiry
-        const dividends = [];
-        document.querySelectorAll('.dividend-row').forEach(row => {
-          const amount = parseFloat(row.querySelector('.dividend-amount').value) || 0;
-          const time   = parseFloat(row.querySelector('.dividend-time'  ).value) || 0;
-          if (amount > 0 && time > 0 && time <= T) dividends.push({ amount, time });
-        });
+        const { dividends, ignored } = readDividends('dividendContainer', T);
         if (Formulas.pvDividends(dividends, r, 0, 0) >= S) throw new Error('The dividends are worth more than the stock today. Please check their amounts.');
 
         // 3. Black-Scholes on S* = S - PV(dividends)
@@ -83,6 +156,7 @@ const fields = [
         // 7. Display numeric prices & Greeks
         setText('dCallPrice', call.toFixed(4));
         setText('dPutPrice',  put.toFixed(4));
+        setText('d-note', `Stock price without the value of the dividends: ${Sstar.toFixed(4)}. ${ignoredDividends(ignored)}`.trim());
         setText('dCallDelta', callDelta.toFixed(4));
         setText('dPutDelta',  putDelta.toFixed(4));
         setText('dCallGamma', gamma.toFixed(4));
@@ -113,10 +187,10 @@ const fields = [
 
           <h4>Step 3: Call & Put Prices</h4>
           <p><strong>Call</strong> = ${Sstar.toFixed(4)}×N(${d1.toFixed(4)}) 
-            − ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)}) 
+            − ${K.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)}) 
             = ${call.toFixed(4)}</p>
-          <p><strong>Put</strong>  = ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
-            − ${Sstar.toFixed(4)}×N(−${d1.toFixed(4)}) 
+          <p><strong>Put</strong>  = ${K.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${(-d2).toFixed(4)}) 
+            − ${Sstar.toFixed(4)}×N(${(-d1).toFixed(4)}) 
             = ${put.toFixed(4)}</p>
         `;
         setHTML('discreteCalculationsContent', calcHTML);
@@ -139,8 +213,12 @@ const fields = [
         payoffs = callAndPutPayoffs({ center: Sstar, strike: K, call, put, prefix: 'Discrete Dividend' });
       } catch (e) {
         payoffs = null;
+        setText('d-note', '');
         showProblem(e.message, ['discreteCalculationsContent', 'discreteGreeksContent']);
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateDiscreteDividendOptions);
   </script>
 </CalculatorPage>

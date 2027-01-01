@@ -2,8 +2,10 @@
 // Rows for dividends of known amount and date.
 interface Props {
   id: string;
+  // Dividends of the example, when the page opens with one: amount and years
+  rows?: [amount: string, time: string][];
 }
-const { id } = Astro.props;
+const { id, rows = [] } = Astro.props;
 ---
 <div id={id} class="dividends"></div>
 <template id="dividendRow">
@@ -20,9 +22,13 @@ const { id } = Astro.props;
   </div>
 </template>
 <button class="calculate-btn secondary" data-share-add onclick="addDividendRow()">Add Dividend</button>
-<script is:inline define:vars={{ id }}>
-  window.addDividendRow = () => {
-    document.getElementById(id).append(document.getElementById('dividendRow').content.cloneNode(true));
+<script is:inline define:vars={{ id, rows }}>
+  window.addDividendRow = (amount = '', time = '') => {
+    const row = document.getElementById('dividendRow').content.cloneNode(true);
+    row.querySelector('.dividend-amount').value = amount;
+    row.querySelector('.dividend-time').value = time;
+    document.getElementById(id).append(row);
   };
-  addDividendRow();
+  if (rows.length) rows.forEach(row => addDividendRow(...row));
+  else addDividendRow();
 </script>
