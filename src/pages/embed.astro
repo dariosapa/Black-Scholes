@@ -40,7 +40,8 @@ const start = 'spot=100&amp;strike=100&amp;time=1&amp;vol=20&amp;rate=5&amp;div=
   <p>In a page written in HTML, paste it among the paragraphs. In a website builder, use the block for HTML or for embedded code. In WordPress it is called Custom HTML.</p>
 
   <h2>Preview</h2>
-  <iframe id="embed-preview" src="/widget.html" title="Preview of the calculator" width="100%" height={HEIGHTS.greeks} loading="lazy"></iframe>
+  {/* Not "lazy": Safari would load the first address again when the preview comes into view, and lose the chosen values */}
+  <iframe id="embed-preview" src="/widget.html" title="Preview of the calculator" width="100%" height={HEIGHTS.greeks}></iframe>
 
   <h2>Good to know</h2>
   <ul>
