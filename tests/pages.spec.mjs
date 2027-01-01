@@ -3,7 +3,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
-const pages = readdirSync(fileURLToPath(new URL('../dist/', import.meta.url))).filter(f => f.endsWith('.html')).sort();
+const pages = readdirSync(fileURLToPath(new URL('../dist/', import.meta.url))).filter(f => f.endsWith('.html'))
+  .filter(f => f !== 'widget.html').sort(); // the widget has no menu and no banner: it has its own tests
 
 const SIZES = {
   touch: [[320, 568], [360, 800], [390, 844], [430, 932], [844, 390], [768, 1024]],
@@ -29,8 +30,8 @@ const PAYOFF_PAGES = {
 };
 
 // Everything a page needs comes from the site itself. Requests to other servers are stopped and reported.
-async function stayLocal(context, outside) {
-  await context.route(url => url.hostname !== '127.0.0.1', route => {
+async function stayLocal(context, outside, hosts = ['127.0.0.1']) {
+  await context.route(url => !hosts.includes(url.hostname), route => {
     outside.push(route.request().url());
     return route.abort();
   });
@@ -217,6 +218,69 @@ test('Choosing a strategy fills in the legs, and changing a leg makes it your ow
   // a result without a limit is not an error for the CSV file
   const { tables: [, , results] } = await downloadCSV(page);
   expect(results[3]).toEqual(['Maximum Loss', 'Unlimited']);
+});
+
+for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 800]]) {
+  test(`The widget inside the page of another site, ${width}x${height}`, async ({ page }) => {
+    const outside = [];
+    await stayLocal(page.context(), outside, ['127.0.0.1', 'localhost']);
+    await page.setViewportSize({ width, height });
+    await page.goto('/embed.html');
+    const code = await page.locator('#embed-code').inputValue();
+    expect(code).toContain('https://calculatorblackscholes.com/widget.html#spot=100&amp;strike=100&amp;time=1&amp;vol=20&amp;rate=5&amp;div=0"');
+    // the code as a site would use it, with the address of the site under test
+    const { origin } = new URL(page.url());
+    const local = code.replace('https://calculatorblackscholes.com', origin).replace('spot=100', 'spot=110');
+    for (const [html, tall] of [[local, 680], [local.replace('div=0', 'div=0&amp;greeks=0').replace('height="680"', 'height="485"'), 485]]) {
+      // "localhost" is another site for the browser, although the server is the same
+      await page.goto(`${origin.replace('127.0.0.1', 'localhost')}/about.html`);
+      await page.setContent(`<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:16px"><h1>My page</h1>${html}<p>More text</p>`);
+      const frame = page.frameLocator('iframe');
+      await page.locator('iframe').scrollIntoViewIfNeeded(); // it loads only when it is about to be seen
+      await expect(frame.locator('#callPrice')).toHaveText('17.6630');
+      await expect(frame.locator('#greeks')).toBeVisible({ visible: tall === 680 });
+      const layout = await frame.locator('body').evaluate(() => {
+        const all = selector => [...document.querySelectorAll(selector)];
+        return {
+          sideways: document.documentElement.scrollWidth - innerWidth,
+          hidden: document.querySelector('main').getBoundingClientRect().height - innerHeight,
+          small: all('input, button, a').filter(el => el.getBoundingClientRect().height < 43.5).map(el => el.id),
+          text: all('input').filter(el => parseFloat(getComputedStyle(el).fontSize) < 16).map(el => el.id),
+          cut: all('label, h1, .price').filter(el => el.scrollWidth > el.clientWidth).map(el => el.textContent)
+        };
+      });
+      expect(layout.hidden, 'content taller than the frame').toBeLessThanOrEqual(0);
+      expect({ ...layout, hidden: 0 }).toEqual({ sideways: 0, hidden: 0, small: [], text: [], cut: [] });
+      await expect(frame.locator('.source a')).toHaveAttribute('href', '/#spot=110&strike=100&time=1&rate=5&vol=20&div=0');
+      await expect(frame.locator('.source a')).toHaveAttribute('target', '_blank');
+      await frame.locator('#spot').fill('');
+      await frame.locator('.calculate-btn').click();
+      await expect(frame.locator('#message')).toContainText('greater than zero');
+      await expect(frame.locator('.results')).toBeHidden();
+    }
+    expect(await page.context().cookies(), 'cookies').toEqual([]);
+    expect(outside, 'requests to other servers').toEqual([]);
+  });
+}
+
+test('The code of the widget follows the chosen values', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.goto('/embed.html');
+  await page.locator('#decline-all').click();
+  const code = page.locator('#embed-code');
+  const preview = page.frameLocator('#embed-preview');
+  await page.locator('#em-strike').fill('95');
+  await page.locator('#em-rate').fill('-1');
+  await page.locator('#em-div').fill('');
+  await expect(code).toHaveValue(/#spot=100&amp;strike=95&amp;time=1&amp;vol=20&amp;rate=-1".*height="680"/);
+  await page.locator('#embed-preview').scrollIntoViewIfNeeded();
+  await expect(preview.locator('#strike')).toHaveValue('95');
+  await expect(preview.locator('#callPrice')).toHaveText('9.9922');
+  await page.locator('#em-greeks').selectOption('0');
+  await expect(code).toHaveValue(/greeks=0".*height="485"/);
+  await expect(preview.locator('#greeks')).toBeHidden();
+  await page.locator('#copy-code').click();
+  await expect(page.locator('#copy-status')).toHaveText(/Code copied|The code is selected/);
 });
 
 test('A box of the binomial tree shows its calculation, by click and from the keyboard', async ({ page }) => {

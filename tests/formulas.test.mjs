@@ -81,6 +81,11 @@ for (const [S, K, T, r, vol, q] of [
   home.run('calculateHome');
   check(`Home page ${title('q')}`, pairs(home, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)));
 
+  const widget = openCalculator('widget.html');
+  widget.set(inputs(['spot', 'strike', 'time', 'rate', 'vol', 'div']));
+  widget.run('calculateWidget');
+  check(`Widget ${title('q')}`, pairs(widget, callPut(ref.vanilla, p, (t, x) => t.toLowerCase() + x)));
+
   const index = openCalculator('index-options');
   index.set(inputs(['iSpot', 'iStrike', 'iTime', 'iRate', 'iVol', 'iDiv']));
   index.run('calculateIndexOptions');
@@ -684,6 +689,14 @@ for (const [S, K, T, r, vol, q] of [
     assert.equal(page.document.getElementById('message').hidden, true);
   });
 }
+
+test('Widget: the static values are those of the calculation', () => {
+  const page = openCalculator('widget.html');
+  const read = () => [...page.document.querySelectorAll('.price, td')].map(el => el.textContent);
+  const before = read();
+  page.run('calculateWidget');
+  assert.deepEqual(read(), before);
+});
 
 // ---------- Guide to implied volatility ----------
 

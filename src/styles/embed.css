@@ -1,0 +1,7 @@
+/* Page with the code of the widget */
+#embed-fields .input-grid { margin-bottom: 0; }
+.code-label { display: block; margin-bottom: 0.5rem; color: var(--primary); font-weight: 600; }
+#embed-code { display: block; width: 100%; padding: 12px; border: 2px solid #E2E8F0; border-radius: 8px; background: var(--background); color: #000; font-family: 'Courier New', monospace; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; resize: vertical; }
+#embed-code:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+#copy-status { min-height: 1.6em; margin-top: 0.5rem; }
+#embed-preview { display: block; max-width: 480px; margin: 0 auto 1rem; border: 1px solid #E2E8F0; border-radius: 12px; }

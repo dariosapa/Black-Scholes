@@ -1,0 +1,27 @@
+/* The calculator shown inside other sites. It has the same height at every width, because the page
+   that shows it gives it a fixed space. */
+:root { --primary: #01796F; --background: #F8FAFC; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #fff; color: #000; font-family: 'Inter', sans-serif; line-height: 1.4; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, input { font-family: inherit; font-size: 16px; }
+[hidden] { display: none !important; }
+.calculator { max-width: 480px; margin: 0 auto; padding: 14px; }
+h1 { margin-bottom: 10px; font-size: 1.125rem; white-space: nowrap; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.fields > div { min-width: 0; }
+label { display: block; overflow: hidden; margin-bottom: 3px; color: var(--primary); font-size: 0.8125rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+input { width: 100%; height: 44px; padding: 0 10px; border: 2px solid #E2E8F0; border-radius: 8px; background: var(--background); color: #000; }
+.calculate-btn { width: 100%; height: 46px; margin-top: 14px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; }
+.calculate-btn:hover { background: #015F57; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+#message { margin-top: 14px; padding: 0.75rem 1rem; border-left: 4px solid #B91C1C; background: var(--background); color: #B91C1C; }
+.results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.results > div { min-width: 0; padding: 10px 4px; border-radius: 8px; background: var(--background); color: var(--primary); text-align: center; }
+h2 { font-size: 0.9375rem; }
+.price { overflow: hidden; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
+table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px; border: 1px solid #ddd; text-align: center; }
+th { background: var(--background); }
+tbody th { color: var(--primary); }
+.source { font-size: 0.8125rem; text-align: center; }
+.source a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; text-underline-offset: 3px; }
