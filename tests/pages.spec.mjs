@@ -351,6 +351,50 @@ test('From one language to the other, on a phone', async ({ page }) => {
   }
 });
 
+// The cookie policy says that nothing but the choice itself is saved without consent
+for (const [choice, loads, act] of [
+  ['no choice', false, async () => {}],
+  ['Decline All', false, page => page.locator('#decline-all').click()],
+  ['Accept All', true, page => page.locator('#accept-all').click()],
+  ['settings saved without statistics', false, async page => {
+    await page.locator('#cookie-settings').click();
+    await expect(page.locator('#cookie-modal input')).toHaveCount(1);
+    await page.locator('#save-settings').click();
+  }],
+  ['settings saved with statistics', true, async page => {
+    await page.locator('#cookie-settings').click();
+    await page.locator('#toggle-statistics').check();
+    await page.locator('#save-settings').click();
+  }]
+]) {
+  test(`Cookies, ${choice}: Google Analytics ${loads ? 'loads' : 'does not load'}`, async ({ page }) => {
+    const outside = [];
+    await stayLocal(page.context(), outside);
+    await page.goto('/cookie-policy.html');
+    await act(page);
+    if (choice !== 'no choice') await expect(page.locator('#cookie-banner')).toBeHidden();
+    await expect(page.locator('#cookie-modal')).toBeHidden();
+    await page.waitForTimeout(300);
+    expect(outside.map(url => new URL(url).hostname)).toEqual(loads ? ['www.googletagmanager.com'] : []);
+    const names = (await page.context().cookies()).map(cookie => cookie.name);
+    expect(names.filter(name => name !== 'cookie_consent')).toEqual([]);
+  });
+}
+
+test('Cookies, a choice saved before the settings changed is still valid', async ({ page, baseURL }) => {
+  const outside = [];
+  await stayLocal(page.context(), outside);
+  const value = statistics => encodeURIComponent(JSON.stringify({ preferences: true, statistics, marketing: true }));
+  for (const statistics of [false, true]) {
+    await page.context().addCookies([{ name: 'cookie_consent', value: value(statistics), url: baseURL }]);
+    await page.goto('/cookie-policy.html');
+    await expect(page.locator('#cookie-banner')).toBeHidden();
+    await page.locator('.site-footer .cookie-settings-link').click();
+    await expect(page.locator('#toggle-statistics')).toBeChecked({ checked: statistics });
+    expect(outside.length).toBe(statistics ? 1 : 0);
+  }
+});
+
 test('The answers of the exercises are hidden until asked', async ({ page }) => {
   await stayLocal(page.context(), []);
   await page.goto('/learn.html');

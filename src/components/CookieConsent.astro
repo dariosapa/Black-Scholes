@@ -5,7 +5,7 @@ const { t } = texts(Astro.url);
 ---
 <div id="cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label={t('Cookie consent banner')}>
   <p>
-    {t('We use cookies to remember your settings, analyze traffic, and provide personalized ads.')}
+    {t('We use a cookie to remember your choice and, only if you agree, cookies to measure the traffic.')}
     {t('Please select your preferences or read our')}
     <a href="/cookie-policy.html" class="cookie-policy-link" target="_blank" rel="noopener">{t('Cookie Policy')}</a>.
   </p>
@@ -20,9 +20,7 @@ const { t } = texts(Astro.url);
   <div class="cookie-modal-content">
     <h2 id="cookie-modal-title">{t('Cookie Preferences')}</h2>
     <form id="cookie-form">
-      <label><input type="checkbox" id="toggle-preferences"> {t('Preferences Cookies')}</label>
       <label><input type="checkbox" id="toggle-statistics"> {t('Statistics Cookies')}</label>
-      <label><input type="checkbox" id="toggle-marketing"> {t('Marketing Cookies')}</label>
       <button type="button" id="save-settings">{t('Save Settings')}</button>
     </form>
     <button id="close-modal">{t('Close')}</button>
