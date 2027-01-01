@@ -8,7 +8,8 @@ import { JSDOM } from 'jsdom';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const site = 'https://calculatorblackscholes.com/';
-const files = readdirSync(root).filter(f => f.endsWith('.html')).sort();
+const files = readdirSync(root, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html')).sort();
+const languageOf = file => file.match(/^(de)(\.html$|\/)/)?.[1] ?? 'en';
 const address = file => site + (file === 'index.html' ? '' : file);
 const WITHOUT_GUIDE = ['greeks-calculator.html', 'binomial-tree-calculator.html', 'option-strategy-calculator.html',
   'monte-carlo-calculator.html'];
@@ -24,7 +25,7 @@ for (const file of files) {
       return attribute ? found[0].getAttribute(attribute) : found[0].textContent;
     };
     assert.match(html, /^<!doctype html>/i);
-    assert.equal(document.documentElement.lang, 'en');
+    assert.equal(document.documentElement.lang, languageOf(file));
     assert.ok(!html.includes('www.calculatorblackscholes.com'), 'address with www');
 
     const title = one('head > title');
@@ -68,6 +69,38 @@ test('No file is heavy enough to slow down a page', () => {
   for (const file of readdirSync(root, { recursive: true, withFileTypes: true }).filter(f => f.isFile())) {
     const size = statSync(`${file.parentPath}/${file.name}`).size;
     assert.ok(size <= 500_000, `${file.name} weighs ${Math.round(size / 1000)} KB`);
+  }
+});
+
+test('Every translated page points to the others, and back', () => {
+  const alternates = file => Object.fromEntries([...new JSDOM(readFileSync(root + file, 'utf8')).window.document.querySelectorAll('link[rel=alternate][hreflang]')]
+    .map(link => [link.hreflang, link.getAttribute('href')]));
+  const translated = files.filter(file => languageOf(file) !== 'en');
+  assert.ok(translated.length >= 2);
+  const pairs = new Set();
+  for (const file of translated) {
+    const versions = alternates(file);
+    assert.equal(versions[languageOf(file)], address(file));
+    assert.equal(versions['x-default'], versions.en);
+    for (const [language, url] of Object.entries(versions)) {
+      const other = url.replace(site, '') || 'index.html';
+      pairs.add(other);
+      if (language !== 'x-default') assert.equal(languageOf(other), language);
+      assert.deepEqual(alternates(other), versions, `${other} and ${file}`);
+    }
+  }
+  for (const file of files) if (!pairs.has(file)) assert.deepEqual(alternates(file), {}, file);
+});
+
+test('The scripts of the translated pages have all their texts', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const scripts = ['common', 'share', 'export', 'charts'].map(name => read(`../public/${name}.js`))
+    .concat(['HomeScript', 'VanillaScript'].map(name => read(`../src/components/${name}.astro`))).join('\n');
+  const keys = [...scripts.matchAll(/translate\((?:show \? )?'([^']+)'(?: : '([^']+)')?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean);
+  assert.ok(keys.length > 25);
+  for (const file of files.filter(f => languageOf(f) !== 'en')) {
+    const texts = JSON.parse(read(`../dist/${file}`).match(/window\.PAGE_TEXTS = (\{.*?\});<\/script>/)[1]);
+    for (const key of keys) assert.ok(texts[key], `${file}: "${key}"`);
   }
 });
 

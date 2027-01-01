@@ -70,17 +70,17 @@
     const url = link();
     address.hidden = true;
     if (!url) {
-      status.textContent = 'Enter your values first, then copy the link.';
+      status.textContent = translate('Enter your values first, then copy the link.');
       return;
     }
     // The address bar shows the link too, so the page can be saved among the bookmarks
     history.replaceState(history.state, '', url);
     try {
       await navigator.clipboard.writeText(url);
-      status.textContent = 'Link copied. It opens this page with the same values.';
+      status.textContent = translate('Link copied. It opens this page with the same values.');
     } catch {
       // The browser does not allow copying: show the link, already selected
-      status.textContent = 'Copy this link. It opens this page with the same values.';
+      status.textContent = translate('Copy this link. It opens this page with the same values.');
       address.value = url;
       address.hidden = false;
       address.focus();

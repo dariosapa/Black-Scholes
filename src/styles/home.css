@@ -11,6 +11,7 @@ body { color: #000; background: #fff; line-height: normal; }
 .hero-text { grid-area: text; padding-top: 1rem; }
 .hero-subheading { margin-bottom: 0.5rem; color: var(--primary); font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .hero-title { margin-bottom: 1rem; font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.25rem); line-height: 1.15; text-wrap: balance; }
+.hero-title .together { white-space: nowrap; }
 .hero-subtitle { color: #555; font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem); line-height: 1.6; }
 .hero-image { grid-area: image; }
 .hero-image img { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
@@ -48,6 +49,7 @@ body { color: #000; background: #fff; line-height: normal; }
 
 /* ---------- List of the calculators ---------- */
 .calculator-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem 3rem; }
+.language-note { margin: -0.5rem 0 1.5rem; line-height: 1.6; }
 .calculator-groups h3 { margin-bottom: 0.5rem; color: var(--primary); font-size: 1.125rem; }
 .calculator-groups ul { list-style: none; }
 .calculator-groups li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #E2E8F0; }

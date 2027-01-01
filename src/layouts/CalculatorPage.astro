@@ -2,6 +2,7 @@
 // Shell of the calculator pages: menu of the calculators, card, links and structured data.
 import '../styles/calculator.css';
 import Base from './Base.astro';
+import { texts } from '../i18n';
 import Questions from '../components/Questions.astro';
 import '../styles/text.css';
 
@@ -21,8 +22,12 @@ interface Props {
 }
 const { title, description, slug, heading, guide, related, about, questions = [], charts = true } = Astro.props;
 const site = 'https://calculatorblackscholes.com/';
-const url = `${site}${slug}-calculator.html`;
-const breadcrumbs = [['Home', site], ['Calculators', `${site}calculators.html`], [heading, url]];
+const { t, lang, home, versions } = texts(Astro.url);
+// The pages in other languages have their own address
+const url = lang === 'en' ? `${site}${slug}-calculator.html` : new URL(versions.find(version => version.lang === lang)!.path, site).href;
+const breadcrumbs = lang === 'en'
+  ? [['Home', site], ['Calculators', `${site}calculators.html`], [heading, url]]
+  : [[t('Home'), new URL(home, site).href], [heading, url]];
 const data = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -65,7 +70,7 @@ const data = {
     <p class="related-links">
       {guide && <a href={`/${slug}.html`}>Read the guide: {guide}</a>}
       {related && <a href={related.href}>{related.text}</a>}
-      <a href="/calculators.html">All calculators</a>
+      <a href="/calculators.html">{t('All calculators')}</a>
     </p>
     {Astro.slots.has('text') && (
       <div class="page-text">

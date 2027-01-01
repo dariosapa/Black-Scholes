@@ -1,12 +1,15 @@
 ---
 // Questions and answers of a page. The same list goes into the data for search engines.
+import { texts } from '../i18n';
+
 interface Props {
   questions: { question: string; answer: string }[];
 }
 const { questions } = Astro.props;
+const { t } = texts(Astro.url);
 ---
 <section class="text questions">
-  <h2>Frequently asked questions</h2>
+  <h2>{t('Frequently asked questions')}</h2>
   {questions.map(({ question, answer }) => (
     <Fragment>
       <h3>{question}</h3>

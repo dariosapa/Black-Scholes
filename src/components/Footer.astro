@@ -1,17 +1,22 @@
 ---
+import { texts } from '../i18n';
+
+const { t, lang, home, versions } = texts(Astro.url);
+const others = versions.filter(version => version.lang !== lang);
 const links = [
-  { href: '/about.html', text: 'About Us' },
-  { href: '/privacy.html', text: 'Privacy' },
-  { href: '/terms.html', text: 'Terms of Service' },
-  { href: '/cookie-policy.html', text: 'Cookie Policy' }
+  { href: '/about.html', text: t('About Us') },
+  { href: '/privacy.html', text: t('Privacy') },
+  { href: '/terms.html', text: t('Terms of Service') },
+  { href: '/cookie-policy.html', text: t('Cookie Policy') }
 ];
 ---
 <footer class="site-footer">
   <div class="footer-container">
     <div class="footer-left">
-      <h3 class="footer-brand"><a href="/">Black &amp; Scholes Calculator</a></h3>
-      <p class="footer-text">© 2025 Black &amp; Scholes Calculator. All rights reserved.</p>
-      <p><a href="#" class="cookie-settings-link">Cookie Settings</a></p>
+      <h3 class="footer-brand"><a href={home}>Black &amp; Scholes Calculator</a></h3>
+      <p class="footer-text">© 2025 Black &amp; Scholes Calculator. {t('All rights reserved.')}</p>
+      <p><a href="#" class="cookie-settings-link">{t('Cookie Settings')}</a></p>
+      {others.map(version => <p><a href={version.path} hreflang={version.lang} lang={version.lang}>{version.name}</a></p>)}
     </div>
     <div class="footer-right">
       <ul>

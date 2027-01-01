@@ -1,6 +1,7 @@
 ---
 // Main results, buttons that open the sections with the details, and link to share the calculation.
 import ShareLink from './ShareLink.astro';
+import { texts } from '../i18n';
 
 interface Props {
   cards: { id: string; title: string; value?: string }[];
@@ -11,6 +12,7 @@ interface Props {
   share?: boolean;
 }
 const { cards, sections = [], note, share = true } = Astro.props;
+const { t } = texts(Astro.url);
 ---
 <div class:list={['results', { four: cards.length === 4 }]}>
   {cards.map(({ id, title, value = '0.0000' }) => (
@@ -23,7 +25,7 @@ const { cards, sections = [], note, share = true } = Astro.props;
 {note && <p id={note.id} class="result-note">{note.text}</p>}
 {sections.length > 0 && <div class={`toggle-buttons-${sections.length}`}>
   {sections.map(({ id, name, open = false }) => (
-    <button class:list={['toggle-btn', { active: open }]} aria-expanded={String(open)} aria-controls={id} onclick="toggleSection(this.getAttribute('aria-controls'), this)">{open ? 'Hide' : 'Show'} {name}</button>
+    <button class:list={['toggle-btn', { active: open }]} aria-expanded={String(open)} aria-controls={id} onclick="toggleSection(this.getAttribute('aria-controls'), this)">{t(open ? 'Hide {name}' : 'Show {name}', { name })}</button>
   ))}
 </div>}
 {share && <ShareLink />}

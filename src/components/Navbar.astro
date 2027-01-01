@@ -1,5 +1,6 @@
 ---
 import CalculatorMenu from './CalculatorMenu.astro';
+import { texts } from '../i18n';
 
 // Calculators and guides have a menu in the middle and a link to the home page
 interface Props {
@@ -7,18 +8,23 @@ interface Props {
   guide?: string;
 }
 const { calculator, guide } = Astro.props;
-const home = { href: '/', text: 'Home' };
+const { t, lang, home: start, vanilla, versions } = texts(Astro.url);
+const home = { href: start, text: t('Home') };
 const calculators = { href: '/calculators.html', text: 'Calculators' };
 const theory = { href: '/theory.html', text: 'Theory' };
-const links = calculator ? [home, theory] : guide ? [home, calculators] : [calculators, theory];
+// In the other languages the links of the English pages leave their place to the calculator and to English
+const translated = versions.filter(version => version.lang === 'en').map(({ path, name }) => ({ href: path, text: name, lang: 'en' }));
+const links: { href: string; text: string; lang?: string }[] = lang !== 'en'
+  ? [calculator ? home : { href: vanilla, text: t('Calculator') }, ...translated]
+  : calculator ? [home, theory] : guide ? [home, calculators] : [calculators, theory];
 const current = calculator ?? guide;
 ---
 <nav class="navbar">
   <div class="navbar-left">
-    <a href="/" class="brand">Black &amp; Scholes Calculator</a>
+    <a href={start} class="brand">Black &amp; Scholes Calculator</a>
   </div>
   {current && <div class="navbar-center"><CalculatorMenu current={current} guides={Boolean(guide)} /></div>}
   <div class="navbar-right">
-    {links.map(({ href, text }) => <a href={href} class="nav-link">{text}</a>)}
+    {links.map(({ href, text, lang }) => <a href={href} class="nav-link" lang={lang} hreflang={lang}>{text}</a>)}
   </div>
 </nav>

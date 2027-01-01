@@ -1,13 +1,25 @@
 // Shared behaviour of the calculator pages. A page that has content to draw when a section
 // opens defines renderSection(sectionId).
 
+// Texts in the language of the page. The pages that are not in English write their translations in
+// window.PAGE_TEXTS, by English text. {name} is the place of a value.
+function translate(text, values = {}) {
+  const translated = (window.PAGE_TEXTS || {})[text] ?? text;
+  return translated.replace(/\{(\w+)\}/g, (place, name) => values[name] ?? place);
+}
+// Numbers with the decimal mark of the language, which is the translation of "."
+function localDecimals(text) {
+  const mark = translate('.');
+  return mark === '.' ? String(text) : String(text).replace(/(\d)\.(?=\d)/g, `$1${mark}`);
+}
+
 function toggleSection(sectionId, button) {
   const section = document.getElementById(sectionId);
   const show = section.style.display !== 'block';
   section.style.display = show ? 'block' : 'none';
   button.classList.toggle('active', show);
   button.setAttribute('aria-expanded', String(show));
-  button.textContent = button.textContent.replace(show ? 'Show' : 'Hide', show ? 'Hide' : 'Show');
+  button.textContent = button.textContent.replace(translate(show ? 'Show' : 'Hide'), translate(show ? 'Hide' : 'Show'));
   if (show && typeof renderSection === 'function') renderSection(sectionId);
 }
 
@@ -16,10 +28,10 @@ function number(id) {
   return parseFloat(document.getElementById(id).value);
 }
 function setText(id, text) {
-  document.getElementById(id).textContent = text;
+  document.getElementById(id).textContent = localDecimals(text);
 }
 function setHTML(id, html) {
-  document.getElementById(id).innerHTML = html;
+  document.getElementById(id).innerHTML = localDecimals(html);
 }
 
 // Greeks of an option, in the elements named after a prefix, e.g. callDelta

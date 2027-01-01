@@ -8,6 +8,7 @@ import CookieConsent from '../components/CookieConsent.astro';
 import Footer from '../components/Footer.astro';
 import Head from '../components/Head.astro';
 import Navbar from '../components/Navbar.astro';
+import { texts } from '../i18n';
 
 interface Props {
   title: string;
@@ -17,11 +18,13 @@ interface Props {
   guide?: string;
 }
 const { title, description, calculator, guide } = Astro.props;
+const { lang, scriptTexts } = texts(Astro.url);
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <Head title={title} description={description} />
+    {scriptTexts && <script is:inline set:html={`window.PAGE_TEXTS = ${JSON.stringify(scriptTexts)};`}></script>}
     <slot name="head" />
   </head>
   <body>

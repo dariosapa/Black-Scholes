@@ -1,6 +1,8 @@
 ---
 // Section with columns of Greeks, two for each group. The id of each value is the prefix plus the
 // name, e.g. callDelta.
+import { texts } from '../i18n';
+
 interface Column {
   title: string;
   prefix: string;
@@ -16,9 +18,10 @@ interface Props {
   // Visible when the page opens. The button of the section needs "open" too, in Results.astro
   open?: boolean;
 }
+const { t } = texts(Astro.url);
 const {
   id, content, columns = [], groups = [{ columns }], open = false,
-  units = 'Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.'
+  units = t('Delta per 1 of spot price, gamma per 1 squared, vega and rho per 1 percentage point, theta per year.')
 } = Astro.props;
 const greeks = [['Delta', 'Δ'], ['Gamma', 'Γ'], ['Vega', 'ν'], ['Theta', 'θ'], ['Rho', 'ρ']];
 ---
@@ -41,6 +44,6 @@ const greeks = [['Delta', 'Δ'], ['Gamma', 'Γ'], ['Vega', 'ν'], ['Theta', 'θ'
     </div>
   ))}
   <p class="greeks-units">{units}</p>
-  <h3>📝 Greeks Calculations:</h3>
-  <div id={content}><p class="empty-note">Calculate a price to see the steps.</p></div>
+  <h3>📝 {t('Greeks Calculations')}:</h3>
+  <div id={content}><p class="empty-note">{t('Calculate a price to see the steps.')}</p></div>
 </div>

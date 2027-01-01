@@ -60,9 +60,9 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
 
   function draw(canvas, chart) {
     const {
-      title, summary, grid, mark, xTitle = 'Underlying Price at Expiry', yTitle = 'Profit / Loss',
+      title, summary, grid, mark, xTitle = translate('Underlying Price at Expiry'), yTitle = translate('Profit / Loss'),
       digits = 2,
-      pointTitle = x => `Price at expiry: ${x.toFixed(digits)}`
+      pointTitle = x => translate('Price at expiry: {price}', { price: x.toFixed(digits) })
     } = chart;
     const datasets = linesOf(chart).map(({ label, color, value }) => ({
       label,
@@ -78,19 +78,20 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
       grid: { color: '#E2E8F0' },
       border: { color: TEXT }
     });
-    canvas.setAttribute('aria-label', `${title}. ${yTitle} by ${xTitle.toLowerCase()}. ${summary}.`);
+    canvas.setAttribute('aria-label', translate('{title}. {y} by {x}. {summary}.', { title, y: yTitle, x: xTitle.toLowerCase(), summary }));
     return new Chart(canvas, {
       type: 'line',
       data: { datasets },
       options: {
+        ...(translate('.') === '.' ? {} : { locale: document.documentElement.lang }),
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
           title: { display: true, text: title, font: { weight: 'bold', size: 16 }, color: TEXT },
           tooltip: {
             callbacks: {
-              title: items => pointTitle(items[0].parsed.x),
-              label: item => `${item.dataset.label}: ${item.parsed.y.toFixed(digits)}`
+              title: items => localDecimals(pointTitle(items[0].parsed.x)),
+              label: item => localDecimals(`${item.dataset.label}: ${item.parsed.y.toFixed(digits)}`)
             }
           },
           guides: { mark }
@@ -115,8 +116,8 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
   window.chartTable = function (chart) {
     const lines = linesOf(chart);
     return {
-      title: chart.yTitle || 'Profit / Loss',
-      head: [chart.xTitle || 'Underlying Price at Expiry', ...lines.map(line => line.label)],
+      title: chart.yTitle || translate('Profit / Loss'),
+      head: [chart.xTitle || translate('Underlying Price at Expiry'), ...lines.map(line => line.label)],
       rows: chart.grid.values.map(x => [x, ...lines.map(line => line.value(x))])
     };
   };
@@ -138,7 +139,7 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
       content.hidden = Boolean(text);
     };
     section.charts = charts;
-    if (!charts) return message('Calculate a price to see the charts.');
+    if (!charts) return message(translate('Calculate a price to see the charts.'));
     const show = () => {
       if (section.charts !== charts) return; // a newer calculation has taken its place
       message('');
@@ -147,13 +148,13 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
         draw(canvas, charts[i]);
       });
       section.querySelectorAll('.chart-summary').forEach((summary, i) => {
-        summary.textContent = charts[i].summary;
+        summary.textContent = localDecimals(charts[i].summary);
       });
     };
     if (window.Chart) return show();
-    message('Loading the charts…');
+    message(translate('Loading the charts…'));
     window.loadChartLibrary().then(show).catch(() => {
-      message('The charts could not be loaded. Check your connection and reload the page.');
+      message(translate('The charts could not be loaded. Check your connection and reload the page.'));
     });
   };
 
@@ -163,7 +164,9 @@ function payoffGrid(spot, strikes, breakevens = [], jump, width = 0.5) {
     const chart = (name, premium, breakeven, payoff) => ({
       title: `${prefix} ${name} Payoff`.trim(),
       name,
-      summary: `Strike ${strike.toFixed(digits)} · Breakeven ${breakeven.toFixed(digits)} · Premium ${premium.toFixed(digits)}`,
+      summary: translate('Strike {strike} · Breakeven {breakeven} · Premium {premium}', {
+        strike: strike.toFixed(digits), breakeven: breakeven.toFixed(digits), premium: premium.toFixed(digits)
+      }),
       digits,
       xTitle,
       grid,
