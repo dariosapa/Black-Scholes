@@ -42,6 +42,7 @@ body { color: #000; background: #fff; line-height: normal; }
 .offer-item img { height: auto; }
 .offer-item-title { margin: 0.25rem 0 0.5rem; color: #333; font-size: 1.25rem; }
 .offer-item-text { color: #555; line-height: 1.5; }
+.offer-item-text a { text-decoration: underline; text-underline-offset: 3px; }
 .foto12 { width: 80px; }
 .foto13 { width: 109px; }
 .foto14 { width: 85px; }
