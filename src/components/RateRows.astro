@@ -3,8 +3,10 @@
 interface Props {
   id: string;
   button: string;
+  // Points of the example, when the page opens with one: years and rate
+  rows?: [time: string, rate: string][];
 }
-const { id, button } = Astro.props;
+const { id, button, rows = [] } = Astro.props;
 ---
 <div id={id}></div>
 <template id="rateRow">
@@ -21,9 +23,13 @@ const { id, button } = Astro.props;
   </div>
 </template>
 <button class="calculate-btn secondary" data-share-add onclick="addRateRow()">{button}</button>
-<script is:inline define:vars={{ id }}>
-  window.addRateRow = () => {
-    document.getElementById(id).append(document.getElementById('rateRow').content.cloneNode(true));
+<script is:inline define:vars={{ id, rows }}>
+  window.addRateRow = (time = '', rate = '') => {
+    const row = document.getElementById('rateRow').content.cloneNode(true);
+    row.querySelector('.variable-rate-time').value = time;
+    row.querySelector('.variable-rate').value = rate;
+    document.getElementById(id).append(row);
   };
-  addRateRow();
+  if (rows.length) rows.forEach(row => addRateRow(...row));
+  else addRateRow();
 </script>

@@ -1980,3 +1980,57 @@ for (const rate of [0, -1]) {
     assert.match(other.document.getElementById('d-note').textContent, / 1 dividend was ignored: /);
   });
 }
+
+{
+  // The swap page opens with this example, and its text explains it
+  const page = openCalculator('swap');
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const curve = [[1, 0.03], [2, 0.035], [3, 0.04]];
+  const swap = { maturity: 3, frequency: 1, curve };
+  const rate = ref.swapRate(swap);
+  const factors = curve.map(([t, r]) => (1 + r) ** -t);
+  const annuity = factors.reduce((sum, df) => sum + df);
+  const whole = x => Math.round(x).toLocaleString('en').replace('-', '−');
+  const percent = x => `${(100 * x).toFixed(4)}%`;
+  const tables = [...page.document.querySelectorAll('.numbers')]
+    .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent)));
+  check('Swap, example already filled in', { Rate: [page.read('fixed-rate'), 100 * rate] }, { tolerance: 5.1e-5 });
+  test('Swap, the static values are those of the calculation', () => {
+    const shown = () => ['#fixed-rate', '#swap-note'].map(s => page.document.querySelector(s).textContent);
+    const before = shown();
+    page.run('calculateSwap');
+    assert.deepEqual(shown(), before);
+    assert.ok(before[1].includes((1e6 * rate).toFixed(2)));
+  });
+
+  test('Swap, worked example', () => {
+    for (const phrase of [
+      `1 / 1.03 = ${factors[0].toFixed(6)}`, `= ${factors[1].toFixed(6)} and`, `= ${factors[2].toFixed(6)}. Their sum is ${annuity.toFixed(6)}`,
+      `(1 − ${factors[2].toFixed(6)}) / ${annuity.toFixed(6)} = ${percent(rate)}`, `× ${percent(rate)} = ${whole(1e6 * rate)} a year`
+    ]) assert.ok(text.includes(phrase), phrase);
+    // the floating payments of the curve, from the ratio of two discount factors
+    const payments = factors.map((df, i) => 1e6 * ((factors[i - 1] ?? 1) / df - 1));
+    const values = payments.map((payment, i) => (payment - 1e6 * rate) * factors[i]);
+    assert.ok(Math.abs(values.reduce((sum, value) => sum + value)) < 1e-6);
+    assert.deepEqual(tables[0], payments.map((payment, i) => [String(i + 1), whole(payment), whole(1e6 * rate), whole(values[i])]));
+  });
+
+  test('Swap, one point more on the curve, other lengths and frequencies', () => {
+    const higher = curve.map(([t, r]) => [t, r + 0.01]);
+    const newRate = ref.swapRate({ ...swap, curve: higher });
+    const gain = 1e6 * (newRate - rate) * higher.reduce((sum, [t, r]) => sum + (1 + r) ** -t, 0);
+    for (const phrase of [`fixed rate of ${percent(newRate)}`, `saves ${percent(newRate - rate)} a year`, `is ${whole(gain)}, the gain`]) assert.ok(text.includes(phrase), phrase);
+    assert.deepEqual(tables[1].map(row => row[1]), [[1, 1], [2, 1], [3, 1], [3, 2], [3, 4]]
+      .map(([maturity, frequency]) => percent(ref.swapRate({ maturity, frequency, curve }))));
+  });
+
+  test('Swap, the payment follows notional and frequency', () => {
+    page.set({ notional: 500, frequency: 2 });
+    page.run('calculateSwap');
+    assert.ok(page.document.getElementById('swap-note').textContent.includes(` ${(250 * ref.swapRate({ ...swap, frequency: 2 })).toFixed(2)}.`));
+    page.set({ notional: '' }); // the rate does not need it
+    page.run('calculateSwap');
+    assert.equal(page.document.getElementById('swap-note').textContent, '');
+    assert.equal(page.document.getElementById('message').hidden, true);
+  });
+}
