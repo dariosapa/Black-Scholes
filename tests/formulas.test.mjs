@@ -1837,3 +1837,48 @@ for (const rate of [0, -1]) {
     assert.equal(note({ 'straddle-vol': '' }), '');
   });
 }
+
+{
+  // The index options page opens with this example, and its text explains it
+  const page = openCalculator('index-options');
+  const p = { S: 5000, K: 4750, T: 0.5, r: 0.04, vol: 0.18, q: 0.015 };
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const points = x => x.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const whole = x => Math.round(x).toLocaleString('en');
+  const call = ref.vanilla('call', p);
+  const put = ref.vanilla('put', p);
+  const forward = p.S * Math.exp((p.r - p.q) * p.T);
+  check('Index options, example already filled in', pairs(page, callPut(ref.vanilla, p, (t, x) => `i${t}${x}`)),
+    { tolerance: { Theta: 2e-3, other: 2e-4 } });
+  test('Index options, the static values are those of the calculation', () => {
+    const shown = () => ['.calculator .price', '#index-note'].flatMap(s => [...page.document.querySelectorAll(s)]).map(el => el.textContent);
+    const before = shown();
+    page.run('calculateIndexOptions');
+    assert.deepEqual(shown(), before);
+    assert.ok(before.at(-1).includes(forward.toFixed(2)));
+    // no double minus signs in the steps, also with negative rates
+    page.set({ iRate: -1, iDiv: -2, iSpot: 4000 });
+    page.run('calculateIndexOptions');
+    assert.doesNotMatch(page.document.getElementById('indexCalculationsContent').textContent, /−-|--/);
+  });
+
+  test('Index options, worked example and answers', () => {
+    const cost = 200 * put;
+    for (const phrase of [
+      `One put costs ${points(put)} points, so two cost 2 × 100 × ${points(put)} = ${whole(cost)}`,
+      `This is ${(cost / 1e4).toFixed(1)}% of the portfolio`, `the loss stops at ${(5 + cost / 1e4).toFixed(1)}%`,
+      `${points(call)} − ${points(put)} = ${points(call - put)}`,
+      `${points(p.S * Math.exp(-p.q * p.T))} − ${points(p.K * Math.exp(-p.r * p.T))} = ${points(call - put)}`,
+      `= ${points(forward)}. It is above`, `${points(put)} × 100 = ${whole(100 * put)}`
+    ]) assert.ok(text.includes(phrase), phrase);
+  });
+
+  test('Index options, tables of the portfolio and of the dividends', () => {
+    const [portfolio, dividends] = [...page.document.querySelectorAll('.numbers')]
+      .map(table => [...table.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent)));
+    assert.deepEqual(portfolio, [4000, 4500, 5000, 5500]
+      .map(S => [whole(S), whole(200 * S), whole(200 * (S + Math.max(4750 - S, 0) - put))]));
+    assert.deepEqual(dividends, [0, 0.015, 0.03]
+      .map(q => [`${100 * q}%`, points(ref.vanilla('call', { ...p, q })), points(ref.vanilla('put', { ...p, q }))]));
+  });
+}

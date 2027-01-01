@@ -14,15 +14,37 @@ const page = {
   heading: 'Index Options Calculator',
   guide: 'index options',
   about:
-    'An online calculator for pricing index options with dividend yield using the Black-Scholes formula. Includes Greeks and graphical payoff visualization.'
+    'An online calculator for pricing index options with dividend yield using the Black-Scholes formula. Includes Greeks and graphical payoff visualization.',
+  questions: [
+    {
+      question: 'How much does one contract cost?',
+      answer: 'The price in index points, times the multiplier of the contract. With a multiplier of 100, the put of the example costs 120.66 × 100 = 12,066. The multiplier depends on the contract: for example 100 dollars per point for the Mini-SPX options of Cboe and 10 euros per point for the EURO STOXX 50 options of Eurex.'
+    },
+    {
+      question: 'Which dividend yield should I enter?',
+      answer: 'The dividends expected until expiry from the companies in the index, as a yearly percentage of its level. Some indices, such as the DAX in its usual version, already include the dividends: for these enter 0.'
+    },
+    {
+      question: 'Which volatility should I enter?',
+      answer: 'The implied volatility of options with the same expiry and a similar strike. On stock indices, low strikes usually have a higher volatility than high ones, so with one number for all strikes the puts with a low strike come out too cheap.'
+    },
+    {
+      question: 'Can index options be exercised early?',
+      answer: 'Most of them cannot: they are European, and this calculator prices them. Some are American, such as the S&P 100 options with the symbol OEX. They are worth at least as much as the European ones.'
+    },
+    {
+      question: 'What is the difference from options on an index fund (ETF)?',
+      answer: 'An index option is settled in cash: you receive the difference between the index and the strike. An option on an ETF usually delivers the shares of the fund, and it can often be exercised before expiry.'
+    }
+  ]
 };
 const fields = [
-  { id: 'iSpot', label: 'Spot Price', step: '0.0001' },
-  { id: 'iStrike', label: 'Strike Price', step: '0.0001' },
-  { id: 'iTime', label: 'Maturity (years)' },
-  { id: 'iRate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'iVol', label: 'Volatility (%)' },
-  { id: 'iDiv', label: 'Dividend Yield (%)', signed: true }
+  { id: 'iSpot', label: 'Spot Price', step: '0.0001', value: '5000' },
+  { id: 'iStrike', label: 'Strike Price', step: '0.0001', value: '4750' },
+  { id: 'iTime', label: 'Maturity (years)', value: '0.5' },
+  { id: 'iRate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'iVol', label: 'Volatility (%)', value: '18' },
+  { id: 'iDiv', label: 'Dividend Yield (%)', signed: true, value: '1.5' }
 ];
 ---
 <CalculatorPage {...page}>
@@ -30,16 +52,80 @@ const fields = [
   <button class="calculate-btn" onclick="calculateIndexOptions()">Calculate Price</button>
   <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'iCallPrice', title: 'Call Option' }, { id: 'iPutPrice', title: 'Put Option' }]}
+    cards={[{ id: 'iCallPrice', title: 'Call Option', value: '427.3583' }, { id: 'iPutPrice', title: 'Put Option', value: '120.6617' }]}
     sections={[{ id: 'indexCalculations', name: 'Calculations' }, { id: 'indexGreeks', name: 'Greeks' }, { id: 'indexGraph', name: 'Graph' }]}
+    note={{ id: 'index-note', text: 'Forward level of the index at expiry: 5062.89.' }}
   />
   <Calculations id="indexCalculations" content="indexCalculationsContent" />
   <Greeks
     id="indexGreeks"
     content="indexGreeksCalculationsContent"
-    columns={[{ title: 'Call Greeks', prefix: 'iCall' }, { title: 'Put Greeks', prefix: 'iPut' }]}
+    columns={[
+      { title: 'Call Greeks', prefix: 'iCall', values: ['0.7086', '0.0005', '11.9351', '-286.3098', '15.5776'] },
+      { title: 'Put Greeks', prefix: 'iPut', values: ['-0.2840', '0.0005', '11.9351', '-174.5117', '-7.7021'] }
+    ]}
   />
   <PayoffCharts id="indexGraph" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How index options are priced</h2>
+      <p>An index is not something you can buy and hold like a stock, but a basket of its shares is. Whoever holds the basket receives the dividends, and whoever holds the option does not. The Black-Scholes formula takes this into account with a dividend yield q:</p>
+      <div class="formula">
+        <p><strong>Call</strong> = S e<sup>−qT</sup> N(d1) − K e<sup>−rT</sup> N(d2)</p>
+        <p><strong>Put</strong> = K e<sup>−rT</sup> N(−d2) − S e<sup>−qT</sup> N(−d1)</p>
+      </div>
+      <p>An index has many companies that pay on different days, so a constant yield is a good description. For a single stock with few dividends, the <a href="/discrete-div-calculator.html">discrete dividend calculator</a> is more precise.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example: protecting a portfolio</h2>
+      <p>The calculator opens with an index at 5,000, strike 4,750, six months to expiry, a rate of 4%, a volatility of 18% and a dividend yield of 1.5%. An investor has a portfolio of 1,000,000 that moves like the index, and wants a limit to the losses.</p>
+      <ol>
+        <li><strong>Number of contracts.</strong> With a multiplier of 100, one put covers 5,000 × 100 = 500,000. The portfolio needs 1,000,000 / 500,000 = 2 puts.</li>
+        <li><strong>Cost.</strong> One put costs 120.66 points, so two cost 2 × 100 × 120.66 = 24,132. This is 2.4% of the portfolio for six months.</li>
+        <li><strong>Payoff.</strong> If the index ends at 4,000, each put pays 750 points: 2 × 100 × 750 = 150,000.</li>
+      </ol>
+      <p>Value of the portfolio after six months, dividends not counted:</p>
+      <table class="numbers">
+        <thead><tr><th>Index at expiry</th><th>Without puts</th><th>With 2 puts</th></tr></thead>
+        <tbody>
+          <tr><td>4,000</td><td>800,000</td><td>925,868</td></tr>
+          <tr><td>4,500</td><td>900,000</td><td>925,868</td></tr>
+          <tr><td>5,000</td><td>1,000,000</td><td>975,868</td></tr>
+          <tr><td>5,500</td><td>1,100,000</td><td>1,075,868</td></tr>
+        </tbody>
+      </table>
+      <p>However low the index falls, the loss stops at 7.4%: 5% down to the strike and 2.4% for the puts. If the index rises, the portfolio gains less, because the puts end without value.</p>
+      <h3>Check with put-call parity</h3>
+      <p>The call minus the put must be equal to S e<sup>−qT</sup> − K e<sup>−rT</sup>. With the example: 427.36 − 120.66 = 306.70, and 4,962.64 − 4,655.94 = 306.70.</p>
+    </section>
+
+    <section class="text">
+      <h2>What dividends change</h2>
+      <p>When companies pay dividends, the money leaves the index and its level grows less. So dividends make calls cheaper and puts more expensive. Prices of the example with other yields:</p>
+      <table class="numbers">
+        <thead><tr><th>Dividend yield</th><th>Call</th><th>Put</th></tr></thead>
+        <tbody>
+          <tr><td>0%</td><td>454.40</td><td>110.34</td></tr>
+          <tr><td>1.5%</td><td>427.36</td><td>120.66</td></tr>
+          <tr><td>3%</td><td>401.26</td><td>131.65</td></tr>
+        </tbody>
+      </table>
+      <p>The forward level under the results sums up rate and dividends: 5,000 × e<sup>(0.04 − 0.015) × 0.5</sup> = 5,062.89. It is above today's level when the rate is higher than the yield.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>One volatility for every strike.</strong> In the market, puts with a low strike cost more than the model says with the volatility of the other options.</li>
+        <li><strong>European exercise only.</strong> American index options can be worth more.</li>
+        <li><strong>Constant dividend yield.</strong> Many companies pay in the same months, so for short expiries the real yield can be far from the yearly average.</li>
+        <li><strong>A portfolio is not the index.</strong> If its shares move differently, the puts cover only a part of the loss, or more than needed.</li>
+      </ul>
+      <p>The <a href="/index-options.html">guide to index options</a> explains the contracts and their uses. To add the sale of a call to the protection, use the <a href="/option-strategy-calculator.html">option strategy calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -74,6 +160,7 @@ const fields = [
         // 4. Display numeric prices
         setText('iCallPrice', call.toFixed(4));
         setText('iPutPrice',  put.toFixed(4));
+        setText('index-note', `Forward level of the index at expiry: ${Formulas.futuresPrice({ S, T, r, q }).toFixed(S < 10 ? 4 : 2)}.`);
 
         // 5. Build “Calculations” HTML
         const steps = `
@@ -89,12 +176,12 @@ const fields = [
 
           <h4>Step 2: Call & Put Prices</h4>
           <p><strong>Call</strong> = S e<sup>−qT</sup> N(d1) − K e<sup>−rT</sup> N(d2)</p>
-          <p>= ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(${d1.toFixed(4)}) 
-            − ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
+          <p>= ${S.toFixed(4)}×e<sup>${(-q*T).toFixed(4)}</sup>×N(${d1.toFixed(4)}) 
+            − ${K.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
             = ${call.toFixed(4)}</p>
           <p><strong>Put</strong> = K e<sup>−rT</sup> N(−d2) − S e<sup>−qT</sup> N(−d1)</p>
-          <p>= ${K.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
-            − ${S.toFixed(4)}×e<sup>−${(q*T).toFixed(4)}</sup>×N(−${d1.toFixed(4)})
+          <p>= ${K.toFixed(4)}×e<sup>${(-r*T).toFixed(4)}</sup>×N(${(-d2).toFixed(4)}) 
+            − ${S.toFixed(4)}×e<sup>${(-q*T).toFixed(4)}</sup>×N(${(-d1).toFixed(4)})
             = ${put.toFixed(4)}</p>
         `;
         setHTML('indexCalculationsContent', steps);
@@ -129,8 +216,12 @@ const fields = [
         payoffs = callAndPutPayoffs({ center: S, strike: K, call, put, prefix: 'Index' });
       } catch (error) {
         payoffs = null;
+        setText('index-note', '');
         showProblem(error.message, ['indexCalculationsContent', 'indexGreeksCalculationsContent']);
       }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateIndexOptions);
   </script>
 </CalculatorPage>
