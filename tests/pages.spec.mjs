@@ -3,8 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
-const pages = readdirSync(fileURLToPath(new URL('../dist/', import.meta.url))).filter(f => f.endsWith('.html'))
+const pages = readdirSync(fileURLToPath(new URL('../dist/', import.meta.url)), { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html'))
   .filter(f => f !== 'widget.html').sort(); // the widget has no menu and no banner: it has its own tests
+
+// Pages with a calculator, in every language
+const GERMAN = ['de.html', 'de/optionsrechner.html'];
+const isCalculator = file => file.endsWith('-calculator.html') || file === 'index.html' || GERMAN.includes(file);
+// A number as it is written in the files and in the code, from a page with the decimal comma
+const plain = text => text.trim().replace(/^(-?\d+),(\d+)$/, '$1.$2');
 
 const SIZES = {
   touch: [[320, 568], [360, 800], [390, 844], [430, 932], [844, 390], [768, 1024]],
@@ -14,6 +20,7 @@ const SIZES = {
 
 // Example inputs, chosen from the label of each field
 const EXAMPLES = [
+  [/aktienkurs/i, 100], [/basispreis/i, 93], [/laufzeit/i, 1], [/zins/i, 5], [/dividende/i, 2],
   [/simulations/i, 5000], [/seed/i, 7],
   [/^leg 1 market/i, 9.5], [/^leg 1 strike/i, 93], [/^leg 2 market/i, 2], [/^leg 2 strike/i, 110], [/^leg \d quantity/i, 1],
   [/number of steps/i, 10],   [/shares/i, 50], [/contracts/i, 3], [/market price/i, 14], [/trigger/i, 105], [/strike/i, 93], [/option start/i, 0.5], [/spot|underlying/i, 100], [/choice/i, 0.5], [/recovery/i, 40],
@@ -23,7 +30,7 @@ const EXAMPLES = [
 ];
 
 const PAYOFF_PAGES = {
-  'theory-calculator.html': 93, 'index-options-calculator.html': 93, 'currency-calculator.html': 93,
+  'theory-calculator.html': 93, 'de/optionsrechner.html': 93, 'index-options-calculator.html': 93, 'currency-calculator.html': 93,
   'discrete-div-calculator.html': 93, 'futures-options-calculator.html': 93, 'straddle-calculator.html': 93,
   'binary-calculator.html': 93, 'american-calculator.html': 93, 'gap-options-calculator.html': 105,
   'greeks-calculator.html': 93, 'option-strategy-calculator.html': 93
@@ -131,6 +138,8 @@ const SHARED_LINKS = {
   'swaption-calculator.html#swaption-L=100&swaption-Sk=5&swaption-T=2&swaption-n=5&swaption-vol=25&swaption-m=2&swaption-compounding=continuous&swaption-rate=4&rows=1:3,3:4,7:5&mode=1': ['4.4595', '1.9064'],
   'greeks-calculator.html#gk-type=put&gk-side=-1&gk-contracts=5&gk-size=100&gk-spot=100&gk-strike=95&gk-time=0.75&gk-vol=25&gk-rate=5&gk-div=3': ['5.4004', '-2700.20'],
   'implied-volatility-calculator.html#iv-type=put&iv-price=6.25&iv-spot=100&iv-strike=95&iv-time=0.5&iv-rate=-1&iv-div=2': ['28.8127%', '20.3737'],
+  'de.html#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11,6721', '5,4004'],
+  'de/optionsrechner.html#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11,6721', '5,4004'],
   'theory-calculator.html#spot=100&strike=95&time=0.75&rate=5&vol=25&div=3': ['11.6721', '5.4004']
 };
 
@@ -138,7 +147,7 @@ test('Links already shared keep opening the same calculation', async ({ page }) 
   await stayLocal(page.context(), []);
   const messages = [];
   page.on('dialog', dialog => { messages.push(dialog.message()); dialog.dismiss(); });
-  const calculators = pages.filter(file => file.endsWith('-calculator.html'));
+  const calculators = pages.filter(file => file !== 'index.html' && isCalculator(file));
   expect(Object.keys(SHARED_LINKS).map(link => link.split('#')[0] || 'index.html')).toEqual(expect.arrayContaining(calculators));
   for (const [link, results] of Object.entries(SHARED_LINKS)) {
     await page.goto('about:blank');
@@ -179,12 +188,12 @@ test('No CSV file when the values are wrong or missing', async ({ page }) => {
   const unwanted = [];
   page.on('dialog', dialog => { unwanted.push(dialog.message()); dialog.dismiss(); });
   page.on('download', download => unwanted.push(download.suggestedFilename()));
-  for (const file of pages.filter(name => name.endsWith('-calculator.html') || name === 'index.html')) {
+  for (const file of pages.filter(isCalculator)) {
     await page.goto(`/${file}`);
     if (await page.locator('#decline-all').isVisible()) await page.locator('#decline-all').click();
     for (const field of await page.locator('.calculator input[type=number]:visible').all()) await field.fill('');
     await page.locator('.csv-btn').click();
-    await expect(page.locator('.share-status'), file).toHaveText(/^No file saved\. \S/);
+    await expect(page.locator('.share-status'), file).toHaveText(/^(No file saved|Keine Datei gespeichert)\. \S/);
   }
   expect(unwanted).toEqual([]);
 });
@@ -283,6 +292,43 @@ test('The code of the widget follows the chosen values', async ({ page }) => {
   await expect(page.locator('#copy-status')).toHaveText(/Code copied|The code is selected/);
 });
 
+test('The German calculator speaks German, also in its charts and files', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.goto('/de/optionsrechner.html');
+  await page.locator('#decline-all').click();
+  const graph = page.getByRole('button', { name: 'Diagramme anzeigen' });
+  await graph.click();
+  await expect(page.getByRole('button', { name: 'Diagramme ausblenden' })).toBeVisible();
+  await expect(page.locator('#vanillaGraph canvas').first()).toBeVisible();
+  await expect(page.locator('.chart-summary').first()).toHaveText('Basispreis 105,00 · Break-even 110,32 · Prämie 5,32');
+  const chart = await page.evaluate(() => {
+    const { options, scales } = Chart.getChart(document.querySelector('#vanillaGraph canvas'));
+    return { x: options.scales.x.title.text, y: options.scales.y.title.text, locale: options.locale, label: options.plugins.tooltip.callbacks.label({ dataset: { label: 'Long Call' }, parsed: { y: -5.3231 } }) };
+  });
+  expect(chart).toEqual({ x: 'Aktienkurs bei Verfall', y: 'Gewinn / Verlust', locale: 'de', label: 'Long Call: -5,32' });
+  const { tables } = await downloadCSV(page);
+  expect(tables[1][0]).toEqual(['Eingabe', 'Wert']);
+  expect(tables[2]).toEqual([['Ergebnis', 'Wert'], ['Call-Option', '5.3231'], ['Put-Option', '9.2390']]);
+  expect(tables[3][0]).toEqual(['Grieche', 'Call', 'Put']);
+  expect(tables[3][1]).toEqual(['Delta', '0.4434', '-0.5466']);
+  await page.locator('#spot').fill('');
+  await page.locator('.calculate-btn').click();
+  await expect(page.locator('#message')).toHaveText('Bitte geben Sie Aktienkurs, Basispreis, Laufzeit und Volatilität größer als null ein.');
+});
+
+test('From one language to the other, on a phone', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const [english, german] of [['/', '/de.html'], ['/theory-calculator.html', '/de/optionsrechner.html']]) {
+    await page.goto(english);
+    if (await page.locator('#decline-all').isVisible()) await page.locator('#decline-all').click();
+    await page.getByRole('link', { name: 'Deutsch' }).click();
+    await expect(page).toHaveURL(new RegExp(`${german}$`));
+    await page.locator('.navbar').getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(url => url.pathname === english);
+  }
+});
+
 test('A box of the binomial tree shows its calculation, by click and from the keyboard', async ({ page }) => {
   await stayLocal(page.context(), []);
   await page.goto('/binomial-tree-calculator.html');
@@ -336,7 +382,7 @@ for (const file of pages) {
       await page.locator('#decline-all').click();
       await expect(page.locator('#cookie-banner')).toBeHidden();
 
-      if (file.endsWith('-calculator.html') || file === 'index.html') {
+      if (isCalculator(file)) {
         const fields = page.locator('.calculator input[type=number]:visible');
         for (const field of await fields.all()) {
           const label = await field.evaluate(el => el.getAttribute('aria-label') || el.labels[0]?.textContent || '');
@@ -344,11 +390,11 @@ for (const file of pages) {
           expect(example, `no example value for the field "${label}" of ${file}`).toBeTruthy();
           await field.fill(String(example[1]));
         }
-        await page.getByRole('button', { name: /^Calculate/ }).click();
+        await page.locator('.calculate-btn:not(.secondary)').click();
         for (const button of await page.locator('main .toggle-btn[aria-expanded]').all()) {
           // some pages open with a section already visible
           if (await button.getAttribute('aria-expanded') === 'false') await button.click();
-          await expect(button).toHaveText(/^Hide/);
+          await expect(button).toHaveText(/^Hide|ausblenden$/);
         }
         // the charts appear when their library has been downloaded
         for (const canvas of await page.locator('main canvas').all()) await expect(canvas).toBeVisible();
@@ -374,7 +420,7 @@ for (const file of pages) {
 
         // the link with the values opens the same calculation in a new page
         await page.locator('.share-btn').click();
-        await expect(page.locator('.share-status')).toHaveText(/this page with the same values/);
+        await expect(page.locator('.share-status')).toHaveText(/this page with the same values|diese Seite mit denselben Werten/);
         const copy = await context.newPage();
         copy.on('pageerror', error => errors.push(error.message));
         copy.on('dialog', dialog => { errors.push(`message box: ${dialog.message()}`); dialog.dismiss(); });
@@ -387,14 +433,14 @@ for (const file of pages) {
 
         // the CSV file holds the values, the results and the points of the charts
         const { name, tables } = await downloadCSV(page);
-        expect(name).toBe(file === 'index.html' ? 'black-scholes-calculator.csv' : file.replace('.html', '.csv'));
+        expect(name).toBe(['index.html', 'de.html'].includes(file) ? 'black-scholes-calculator.csv' : file.replace(/.*\//, '').replace('.html', '.csv'));
         expect(tables[0][1]).toEqual(['Link', page.url()]);
         const [, inputTable, resultTable] = tables;
         const written = await page.locator('.calculator input:not(.share-address):visible, .calculator select:visible')
           .evaluateAll(all => all.map(field => (field.options ? field.selectedOptions[0].textContent : field.value)));
         expect(inputTable.slice(1).map(row => row[1]), 'values in the CSV file').toEqual(written);
         expect(resultTable.slice(1, results.length + 1).map(row => row[1]), 'results in the CSV file')
-          .toEqual(results.map(text => text.trim().replace(/%| x/, '')));
+          .toEqual(results.map(text => plain(text.replace(/%| x/, ''))));
         const drawn = await page.evaluate(() => [...document.querySelectorAll('main canvas')].map(canvas =>
           // "+ 0" turns -0 into 0
           Chart.getChart(canvas).data.datasets.map(line => [line.label, ...line.data.map(point => Number(point.y.toFixed(6)) + 0)])));

@@ -690,6 +690,41 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Pages in German ----------
+
+{
+  const number = text => Number(text.trim().replace(',', '.'));
+  const numbers = (document, selector) => [...document.querySelectorAll(selector)]
+    .map(section => section.textContent.replace(/(\d),(?=\d)/g, '$1.').match(/\d+(\.\d+)?/g) || []).map(list => list.map(Number).filter(x => x !== 1).sort((a, b) => a - b)); // "1" is often a word
+  for (const [german, english, calculate] of [['de.html', 'index.html', 'calculateHome'], ['de/optionsrechner.html', 'theory-calculator.html', 'calculatePrices']]) {
+    test(`German, ${german}: results against the reference, with the decimal comma`, () => {
+      const page = openCalculator(german);
+      const fixed = [...page.document.querySelectorAll('.price, .greeks-table td')].map(el => el.textContent);
+      page.run(calculate);
+      assert.deepEqual([...page.document.querySelectorAll('.price, .greeks-table td')].map(el => el.textContent), fixed, 'static values');
+      const p = { S: 100, K: 95, T: 0.75, r: 0.05, vol: 0.25, q: 0.03 };
+      page.set({ spot: 100, strike: 95, time: 0.75, rate: 5, vol: 25, div: 3 });
+      page.run(calculate);
+      for (const type of ['call', 'put']) {
+        const value = name => page.document.getElementById(type + name).textContent;
+        assert.match(value('Price'), /^\d+,\d{4}$/);
+        assert.ok(Math.abs(number(value('Price')) - ref.vanilla(type, p)) < 2e-4);
+        const expected = ref.greeks(x => ref.vanilla(type, x), p);
+        for (const name of GREEKS) assert.ok(Math.abs(number(value(name)) - expected[name]) < 2e-4, `${type} ${name}`);
+      }
+      page.document.querySelectorAll('.calculator script').forEach(script => script.remove());
+      assert.doesNotMatch(page.document.querySelector('.calculator').textContent, /\d\.\d/, 'decimal point');
+    });
+
+    test(`German, ${german}: the same numbers as the English page`, () => {
+      const [a, b] = [german, english].map(file => openCalculator(file).document);
+      // sections with examples and formulas
+      const sections = document => numbers(document, '.text').filter(list => list.length > 6);
+      assert.deepEqual(sections(a), sections(b));
+    });
+  }
+}
+
 test('Widget: the static values are those of the calculation', () => {
   const page = openCalculator('widget.html');
   const read = () => [...page.document.querySelectorAll('.price, td')].map(el => el.textContent);
