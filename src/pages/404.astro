@@ -1,0 +1,30 @@
+---
+// Shown by the server, with status 404, for every address that does not exist
+import InfoPage from '../layouts/InfoPage.astro';
+
+const title = 'Page Not Found – Black-Scholes Calculator';
+const description = 'This address does not exist on the Black-Scholes Calculator site. Go to the calculators, the guides or the home page.';
+---
+<InfoPage title={title} description={description}>
+  <meta slot="head" name="robots" content="noindex" />
+  <h1>Page Not Found</h1>
+  <p>This address does not exist. The link may be old, or there may be a typing mistake in the address.</p>
+  <p class="related-links">
+    <a class="main-link" href="/">Black-Scholes calculator</a>
+    <a href="/calculators.html">All calculators</a>
+    <a href="/learn.html">Learn options step by step</a>
+  </p>
+  <h2>Some of the calculators</h2>
+  <p class="related-links">
+    <a href="/implied-volatility-calculator.html">Implied volatility</a>
+    <a href="/greeks-calculator.html">Greeks</a>
+    <a href="/american-calculator.html">American options</a>
+    <a href="/option-strategy-calculator.html">Option strategies</a>
+    <a href="/binomial-tree-calculator.html">Binomial tree</a>
+  </p>
+  <h2>Other languages</h2>
+  <p class="related-links">
+    <a href="/de.html" hreflang="de" lang="de">Optionsrechner auf Deutsch</a>
+    <a href="/es.html" hreflang="es" lang="es">Calculadora en español</a>
+  </p>
+</InfoPage>

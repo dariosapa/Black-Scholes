@@ -19,6 +19,8 @@ createServer(async (request, response) => {
     response.writeHead(200, { 'Content-Type': types[extname(file).toLowerCase()] ?? 'application/octet-stream' });
     response.end(body);
   } catch {
-    response.writeHead(404).end();
+    // like the real server: the page of the site for wrong addresses, with status 404
+    response.writeHead(404, { 'Content-Type': types['.html'] });
+    response.end(await readFile(join(root, '404.html')));
   }
 }).listen(4173, '127.0.0.1');
