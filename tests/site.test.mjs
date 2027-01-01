@@ -124,9 +124,16 @@ test('The widget is hidden from search engines, has no cookies and links to the 
   assert.doesNotMatch(server, /x-frame-options|frame-ancestors/i, 'other sites could not show the widget');
 });
 
+test('The page for wrong addresses is hidden from search engines and works from any folder', () => {
+  const { document } = new JSDOM(readFileSync(root + '404.html', 'utf8')).window;
+  assert.equal(document.querySelector('meta[name=robots]').content, 'noindex');
+  const addresses = [...document.querySelectorAll('[href], [src]')].map(el => el.getAttribute('href') ?? el.getAttribute('src'));
+  for (const url of addresses) assert.match(url, /^(\/|#|https:)/, `${url} depends on the folder`);
+});
+
 test('The sitemap lists every page once', () => {
   const listed = [...readFileSync(root + 'sitemap.xml', 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-  assert.deepEqual(listed.sort(), files.filter(file => file !== 'widget.html').map(address).sort());
+  assert.deepEqual(listed.sort(), files.filter(file => !['widget.html', '404.html'].includes(file)).map(address).sort());
 });
 
 test('Calculators take every formula from formulas.js', () => {

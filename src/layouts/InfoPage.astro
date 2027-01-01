@@ -10,6 +10,7 @@ interface Props {
 }
 ---
 <Base {...Astro.props}>
+  <slot name="head" slot="head" />
   <main>
     <slot />
   </main>

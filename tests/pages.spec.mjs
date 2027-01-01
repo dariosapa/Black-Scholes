@@ -351,6 +351,23 @@ test('From one language to the other, on a phone', async ({ page }) => {
   }
 });
 
+for (const path of ['/wrong.html', '/de/wrong/page']) {
+  test(`A wrong address, ${path}, shows the page of the site`, async ({ page }) => {
+    const outside = [];
+    await stayLocal(page.context(), outside);
+    const failed = [];
+    page.on('response', response => { if (response.status() >= 400) failed.push(new URL(response.url()).pathname); });
+    const response = await page.goto(path);
+    expect(response.status()).toBe(404);
+    await expect(page.locator('h1')).toHaveText('Page Not Found');
+    await page.locator('#decline-all').click();
+    await page.locator('main .main-link').click();
+    await expect(page.locator('#callPrice')).toHaveText('10.4506');
+    expect(failed, 'only the address itself is missing').toEqual([path]);
+    expect(outside).toEqual([]);
+  });
+}
+
 // The cookie policy says that nothing but the choice itself is saved without consent
 for (const [choice, loads, act] of [
   ['no choice', false, async () => {}],
