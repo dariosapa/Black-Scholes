@@ -143,7 +143,7 @@
     const lines = tables.map(({ title, head, rows }) => [...(title ? [[title]] : []), head, ...rows]
       .map(row => row.map(cell).join(SEPARATOR)).join('\r\n'));
     const page = location.pathname.split('/').pop().replace(/\.html$/, '');
-    save(`${!page || ['index', 'de'].includes(page) ? 'black-scholes-calculator' : page}.csv`, `${lines.join('\r\n\r\n')}\r\n`);
+    save(`${!page || ['index', 'de', 'es'].includes(page) ? 'black-scholes-calculator' : page}.csv`, `${lines.join('\r\n\r\n')}\r\n`);
     status.textContent = translate('CSV file saved. You can open it with any spreadsheet.');
   }
 

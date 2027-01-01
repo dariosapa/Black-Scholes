@@ -690,15 +690,18 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
-// ---------- Pages in German ----------
+// ---------- Pages in other languages ----------
 
 {
   const number = text => Number(text.trim().replace(',', '.'));
   const numbers = (document, selector) => [...document.querySelectorAll(selector)]
     .map(section => section.textContent.replace(/(\d),(?=\d)/g, '$1.').match(/\d+(\.\d+)?/g) || []).map(list => list.map(Number).filter(x => x !== 1).sort((a, b) => a - b)); // "1" is often a word
-  for (const [german, english, calculate] of [['de.html', 'index.html', 'calculateHome'], ['de/optionsrechner.html', 'theory-calculator.html', 'calculatePrices']]) {
-    test(`German, ${german}: results against the reference, with the decimal comma`, () => {
-      const page = openCalculator(german);
+  for (const [translated, english, calculate] of [
+    ['de.html', 'index.html', 'calculateHome'], ['de/optionsrechner.html', 'theory-calculator.html', 'calculatePrices'],
+    ['es.html', 'index.html', 'calculateHome'], ['es/calculadora-de-opciones.html', 'theory-calculator.html', 'calculatePrices']
+  ]) {
+    test(`Translation, ${translated}: results against the reference, with the decimal comma`, () => {
+      const page = openCalculator(translated);
       const fixed = [...page.document.querySelectorAll('.price, .greeks-table td')].map(el => el.textContent);
       page.run(calculate);
       assert.deepEqual([...page.document.querySelectorAll('.price, .greeks-table td')].map(el => el.textContent), fixed, 'static values');
@@ -716,8 +719,8 @@ for (const [S, K, T, r, vol, q] of [
       assert.doesNotMatch(page.document.querySelector('.calculator').textContent, /\d\.\d/, 'decimal point');
     });
 
-    test(`German, ${german}: the same numbers as the English page`, () => {
-      const [a, b] = [german, english].map(file => openCalculator(file).document);
+    test(`Translation, ${translated}: the same numbers as the English page`, () => {
+      const [a, b] = [translated, english].map(file => openCalculator(file).document);
       // sections with examples and formulas
       const sections = document => numbers(document, '.text').filter(list => list.length > 6);
       assert.deepEqual(sections(a), sections(b));

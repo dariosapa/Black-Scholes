@@ -1,5 +1,6 @@
 // Languages of the site. The English text is the key of every translation: a page in English needs nothing.
 import { de } from './de';
+import { es } from './es';
 
 interface Dictionary {
   name: string;
@@ -8,12 +9,12 @@ interface Dictionary {
   page: Record<string, string>;
   script: Record<string, string>;
 }
-const dictionaries: Record<string, Dictionary> = { de };
+const dictionaries: Record<string, Dictionary> = { de, es };
 
 // Pages that exist in more than one language. The English one is the version for everybody else.
 const translatedPages: Record<string, string>[] = [
-  { en: '/', de: '/de.html' },
-  { en: '/theory-calculator.html', de: '/de/optionsrechner.html' }
+  { en: '/', de: '/de.html', es: '/es.html' },
+  { en: '/theory-calculator.html', de: '/de/optionsrechner.html', es: '/es/calculadora-de-opciones.html' }
 ];
 
 // Everything a component needs to know about the language of the page it is in
