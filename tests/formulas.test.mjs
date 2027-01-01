@@ -116,6 +116,7 @@ for (const [S, K, T, r, vol, q] of [
 {
   const page = openCalculator('discrete-div');
   page.set({ dSpot: 100, dStrike: 95, dTime: 0.75, dRate: 5, dVol: 25 });
+  page.document.querySelector('.dividend-row').remove(); // the page opens with two dividends
   page.document.querySelector('.dividend-amount').value = '2';
   page.document.querySelector('.dividend-time').value = '0.4';
   page.run('calculateDiscreteDividendOptions');
@@ -974,7 +975,7 @@ for (const [S, K, T, r, vol, dividends, call, put] of [
   page.set({ aSpot: S, aStrike: K, aTime: T, aRate: r, aVol: vol });
   page.document.getElementById('aDividendContainer').innerHTML = '';
   for (const [amount, time] of dividends) {
-    page.window.addDividendRow('aDividendContainer');
+    page.window.addDividendRow();
     const row = page.document.querySelector('#aDividendContainer .dividend-row:last-child');
     row.querySelector('.dividend-amount').value = String(amount);
     row.querySelector('.dividend-time').value = String(time);
@@ -1924,5 +1925,58 @@ for (const rate of [0, -1]) {
     assert.match(page.document.getElementById('fo-note').textContent, / 75\.0000\.$/);
     assert.equal(page.read('foCallPrice').toFixed(4), price('call', 75).toFixed(4));
     assert.equal(page.read('foPutPrice').toFixed(4), price('put', 75).toFixed(4));
+  });
+}
+
+{
+  // The discrete dividend page opens with this example, and its text explains it
+  const page = openCalculator('discrete-div');
+  const p = { S: 100, K: 95, T: 1, r: 0.04, vol: 0.25, dividends: [[2, 0.25], [2, 0.75]] };
+  const price = (type, dividends = p.dividends) => ref.discreteDividends(type, { ...p, dividends });
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const values = p.dividends.map(([amount, time]) => amount * Math.exp(-p.r * time));
+  const adjusted = p.S - values[0] - values[1];
+  check('Discrete dividends, example already filled in',
+    pairs(page, callPut(ref.discreteDividends, p, (t, x) => `d${t}${x}`), { times: ['T', 'dividends'] }));
+  test('Discrete dividends, the static values are those of the calculation', () => {
+    const shown = () => ['.calculator .price', '#d-note'].flatMap(s => [...page.document.querySelectorAll(s)]).map(el => el.textContent);
+    const before = shown();
+    page.run('calculateDiscreteDividendOptions');
+    assert.deepEqual(shown(), before);
+    assert.ok(before.at(-1).endsWith(`${adjusted.toFixed(4)}.`));
+    assert.doesNotMatch(page.document.getElementById('discreteCalculationsContent').textContent, /−-|--/); // no double minus signs
+  });
+
+  test('Discrete dividends, worked example and answers', () => {
+    const [call, put] = ['call', 'put'].map(type => price(type));
+    const strike = p.K * Math.exp(-p.r);
+    const more = [[3, 0.25], [2, 0.75]];
+    for (const phrase of [
+      `= ${values[0].toFixed(4)}. Second`, `= ${values[1].toFixed(4)}. Price`,
+      `100 − ${values[0].toFixed(4)} − ${values[1].toFixed(4)} = ${adjusted.toFixed(4)}`,
+      `the call costs ${call.toFixed(2)} and the put ${put.toFixed(2)}`,
+      `${call.toFixed(4)} − ${put.toFixed(4)} = ${(call - put).toFixed(4)}`, `${adjusted.toFixed(4)} − ${strike.toFixed(4)} = ${(adjusted - strike).toFixed(4)}`,
+      `worth ${price('call', []).toFixed(2)} instead of ${call.toFixed(2)}`,
+      `falls from ${call.toFixed(2)} to ${price('call', more).toFixed(2)} and the put rises from ${put.toFixed(2)} to ${price('put', more).toFixed(2)}`
+    ]) assert.ok(text.includes(phrase), phrase);
+    // a yield of 4% gives almost the same prices
+    for (const type of ['call', 'put']) assert.ok(Math.abs(ref.vanilla(type, { ...p, q: 0.04 }) - price(type)) < 1e-3);
+  });
+
+  test('Discrete dividends, table of amounts and dates', () => {
+    const rows = [...page.document.querySelectorAll('.numbers tbody tr')].map(row => [...row.children].slice(1).map(cell => cell.textContent));
+    assert.deepEqual(rows, [[], p.dividends, [[4, 0.25]], [[4, 0.75]]]
+      .map(dividends => ['call', 'put'].map(type => price(type, dividends).toFixed(2))));
+  });
+
+  test('Discrete dividends, the page says when a dividend is ignored', () => {
+    const other = openCalculator('discrete-div');
+    other.document.querySelectorAll('.dividend-time')[1].value = '1.5';
+    other.run('calculateDiscreteDividendOptions');
+    assert.match(other.document.getElementById('d-note').textContent, /: 98\.0199\. 1 dividend was ignored: /);
+    assert.equal(other.read('dCallPrice').toFixed(4), price('call', [[2, 0.25]]).toFixed(4));
+    other.window.addDividendRow(); // an empty row is not a dividend
+    other.run('calculateDiscreteDividendOptions');
+    assert.match(other.document.getElementById('d-note').textContent, / 1 dividend was ignored: /);
   });
 }
