@@ -76,7 +76,10 @@
     }
   
     // — Caricamento script esterni SOLO dopo consenso —
+    let analyticsLoaded = false;
     function loadAnalytics() {
+      if (analyticsLoaded) return;
+      analyticsLoaded = true;
       const s = document.createElement('script');
       s.src   = 'https://www.googletagmanager.com/gtag/js?id=G-R83ENCYEQN';
       s.async = true;
@@ -85,6 +88,17 @@
       function gtag(){ dataLayer.push(arguments); }
       gtag('js', new Date());
       gtag('config', 'G-R83ENCYEQN', { anonymize_ip: true });
+    }
+  
+    // Google Analytics saves its cookies for the whole domain, and a cookie is deleted only with the
+    // domain it was saved for.
+    function deleteAnalyticsCookies() {
+      const parts = location.hostname.split('.');
+      const domains = parts.map((part, i) => `;domain=.${parts.slice(i).join('.')}`);
+      document.cookie.split('; ').map(cookie => cookie.split('=')[0]).filter(name => /^_g(a|id|at)(_|$)/.test(name))
+        .forEach(name => ['', ...domains].forEach(domain => {
+          document.cookie = `${name}=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT${domain}`;
+        }));
     }
   
     // — Applica le preferenze e salva il cookie —
@@ -96,7 +110,13 @@
       banner.style.display = 'none';
       closeModal();
       // Carico solo gli script consentiti
-      if (consent.statistics) loadAnalytics();
+      if (consent.statistics) {
+        loadAnalytics();
+      } else {
+        deleteAnalyticsCookies();
+        // A script already running cannot be removed: open the page again without it
+        if (analyticsLoaded) location.reload();
+      }
     }
   
     // — Inizializzazione al caricamento pagina —
@@ -107,6 +127,7 @@
         chkStat.checked = consent.statistics;
         banner.style.display = 'none';
         if (consent.statistics) loadAnalytics();
+        else deleteAnalyticsCookies();
       }
     }
   

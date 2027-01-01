@@ -398,6 +398,42 @@ for (const [choice, loads, act] of [
   });
 }
 
+test('Cookies, withdrawing the consent stops Google Analytics and deletes its cookies', async ({ page, baseURL }) => {
+  // the site on a domain, because Google Analytics saves its cookies for the whole domain
+  const site = 'https://www.site.test';
+  const scripts = [];
+  await page.context().route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === site) return route.fulfill({ response: await page.request.get(baseURL + url.pathname) });
+    scripts.push(url.hostname);
+    return route.abort();
+  });
+  const cookie = (name, domain, value = 'GA1.1.1.1') => ({ name, value, domain, path: '/' });
+  await page.context().addCookies([
+    cookie('_ga', '.site.test'), cookie('_ga_R83ENCYEQN', '.site.test'), cookie('_ga', 'www.site.test'), cookie('_game', '.site.test'),
+    cookie('cookie_consent', 'www.site.test', encodeURIComponent('{"statistics":true}'))
+  ]);
+  const names = async () => (await page.context().cookies()).map(({ name }) => name).filter(name => name !== 'cookie_consent').sort();
+  const choose = async statistics => {
+    await page.locator('.site-footer .cookie-settings-link').click();
+    await page.locator('#toggle-statistics').setChecked(statistics);
+    await page.locator('#save-settings').click();
+  };
+  await page.goto(`${site}/cookie-policy.html`);
+  await expect(page.locator('#cookie-banner')).toBeHidden();
+  expect(await names()).toEqual(['_ga', '_ga', '_ga_R83ENCYEQN', '_game']);
+  expect(scripts).toEqual(['www.googletagmanager.com']);
+  await Promise.all([page.waitForEvent('load'), choose(false)]); // the page opens again, without the script
+  await expect(page.locator('#cookie-banner')).toBeHidden();
+  expect(await names(), 'only the cookies of Google Analytics are deleted').toEqual(['_game']);
+  expect(scripts, 'not loaded again').toHaveLength(1);
+  await choose(true);
+  await expect.poll(() => scripts.length).toBe(2);
+  await choose(true);
+  await page.waitForTimeout(300);
+  expect(scripts, 'loaded once in a page').toHaveLength(2);
+});
+
 test('Cookies, a choice saved before the settings changed is still valid', async ({ page, baseURL }) => {
   const outside = [];
   await stayLocal(page.context(), outside);

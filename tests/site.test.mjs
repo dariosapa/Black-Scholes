@@ -114,6 +114,13 @@ test('The cookie policy lists the cookies that the site uses, and no others', ()
   assert.equal(script.match(/https:\/\/[^/']+/g).join(), 'https://www.googletagmanager.com');
 });
 
+test('The legal pages do not name services that the site does not have', () => {
+  for (const file of ['privacy.html', 'cookie-policy.html', 'terms.html']) {
+    const text = new JSDOM(readFileSync(root + file, 'utf8')).window.document.querySelector('main').textContent;
+    assert.doesNotMatch(text, /newsletter|subscri|personali[sz]ed|facebook/i, file);
+  }
+});
+
 test('The widget is hidden from search engines, has no cookies and links to the source', () => {
   const html = readFileSync(root + 'widget.html', 'utf8');
   const { document } = new JSDOM(html).window;
