@@ -1708,13 +1708,68 @@ for (const [name, run, fields, prices, profits] of [
 
 // ---------- Inputs the calculators must refuse ----------
 
-for (const [name, values, run, message] of [
-  ['swap', { maturity: 1.3, frequency: 2 }, 'calculateSwap', /whole number of payment periods/],
-  ['cds', { 'cds-rfr': 5, 'cds-recovery': 100, 'cds-maturity': 5, 'cds-interval': 1, 'cds-flat-dp': 2 }, 'calculateCDS', /recovery rate/]
+const EXAMPLE = { S: 100, K: 95, T: 1, r: 5, vol: 20 };
+const fill = (prefix, p = EXAMPLE) => Object.fromEntries(Object.entries({ Spot: p.S, Strike: p.K, Time: p.T, Rate: p.r, Vol: p.vol })
+  .map(([name, value]) => [prefix + (prefix.endsWith('-') ? name.toLowerCase() : name), value]));
+const CDS = { 'cds-rfr': 5, 'cds-recovery': 40, 'cds-maturity': 5, 'cds-interval': 1, 'cds-flat-dp': 2 };
+
+// The page explains the problem, without a message box, and the results of the calculation before disappear
+for (const [name, run, good, wrong, message] of [
+  ['index-options', 'calculateIndexOptions', fill('i'), { iVol: '' }, /volatility greater than zero/],
+  ['futures-options', 'calculateFuturesOptions', fill('fo'), { foSpot: -1 }, /spot price/],
+  ['discrete-div', 'calculateDiscreteDividendOptions', fill('d'), { dTime: 0 }, /maturity/],
+  ['straddle', 'calculateStraddle', fill('straddle-'), { 'straddle-strike': '' }, /strike/],
+  ['swap', 'calculateSwap', { maturity: 3, frequency: 2 }, { maturity: 1.3 }, /whole number of payment periods/],
+  ['swap', 'calculateSwap', { maturity: 3, frequency: 2 }, { maturity: '' }, /maturity greater than zero/],
+  ['cds', 'calculateCDS', CDS, { 'cds-recovery': 100 }, /recovery rate/],
+  ['cds', 'calculateCDS', CDS, { 'cds-flat-dp': '' }, /default probabilities/]
 ]) {
-  test(`${name} refuses ${JSON.stringify(values)}`, () => {
+  test(`${name} refuses ${JSON.stringify(wrong)}`, () => {
     const page = openCalculator(name);
-    page.set(values);
-    assert.throws(() => page.run(run), message);
+    const box = page.document.getElementById('message');
+    const prices = () => [...page.document.querySelectorAll('.results .price')].map(el => el.textContent);
+    page.set(good);
+    if (name === 'swap') {
+      page.document.querySelector('.variable-rate-time').value = '1';
+      page.document.querySelector('.variable-rate').value = '4';
+    }
+    page.run(run);
+    assert.equal(box.hidden, true);
+    assert.ok(prices().every(text => parseFloat(text) !== 0 && /\d/.test(text)), prices().join());
+    page.set(wrong);
+    page.run(run);
+    assert.equal(box.hidden, false);
+    assert.match(box.textContent, message);
+    assert.ok([...page.document.querySelectorAll('.calculator .price')].every(el => el.textContent === '–'));
+    assert.ok([...page.document.querySelectorAll('.calculations .empty-note')].length > 0);
+    if (['straddle', 'index-options', 'futures-options', 'discrete-div'].includes(name)) assert.equal(page.window.eval('payoffs'), null);
+    page.set(good);
+    page.run(run);
+    assert.equal(box.hidden, true);
   });
+}
+
+test('CDS, the last row of the probabilities is emptied, not removed', () => {
+  const page = openCalculator('cds');
+  const rows = () => page.document.querySelectorAll('#cds-pd-table tbody tr');
+  page.window.addRow('cds-pd-table');
+  rows().forEach(row => row.querySelectorAll('input').forEach(input => { input.value = '1'; }));
+  page.window.removeRow(rows()[0].querySelector('button'));
+  assert.equal(rows().length, 1);
+  page.window.removeRow(rows()[0].querySelector('button'));
+  assert.equal(rows().length, 1);
+  assert.deepEqual([...rows()[0].querySelectorAll('input')].map(input => input.value), ['', '']);
+});
+
+// The straddle with a rate of zero or below, which the other calculators already accept
+for (const rate of [0, -1]) {
+  const page = openCalculator('straddle');
+  page.set(fill('straddle-', { ...EXAMPLE, r: rate }));
+  page.run('calculateStraddle');
+  const params = { S: 100, K: 95, T: 1, r: rate / 100, vol: 0.2, q: 0 };
+  const price = p => ref.vanilla('call', p) + ref.vanilla('put', p);
+  check(`Straddle with a rate of ${rate}%`, pairs(page, {
+    Long: { priceId: 'straddle-long-price', prefix: 'straddleLong', params, price },
+    Short: { priceId: 'straddle-short-price', prefix: 'straddleShort', params, price: p => -price(p) }
+  }));
 }

@@ -15,7 +15,7 @@ const plain = text => text.trim().replace(/^(-?\d+),(\d+)$/, '$1.$2');
 const SIZES = {
   touch: [[320, 568], [360, 800], [390, 844], [430, 932], [844, 390], [768, 1024]],
   // 640x400 is a 1280x800 window zoomed to 200%
-  desktop: [[640, 400], [1024, 768], [1280, 800], [1920, 1080]]
+  desktop: [[610, 500], [640, 400], [1024, 768], [1280, 800], [1920, 1080]]
 };
 
 // Example inputs, chosen from the label of each field
@@ -43,7 +43,6 @@ async function stayLocal(context, outside, hosts = ['127.0.0.1']) {
     outside.push(route.request().url());
     return route.abort();
   });
-  await context.route('**/api/log-consent', route => route.fulfill({ status: 204 }));
 }
 
 // Everything that is wrong with the layout at the current size, as readable sentences
@@ -82,7 +81,7 @@ function findProblems({ touch }) {
     });
   });
 
-  all('.greeks-table th, .greeks-table td, .auto-table th, .auto-table td').filter(cell => visible(cell) && cell.scrollWidth > cell.clientWidth + 1)
+  all('th, td').filter(cell => visible(cell) && cell.scrollWidth > cell.clientWidth + 1)
     .slice(0, 5).forEach(cell => problems.push(`the text of the table cell "${name(cell)}" overflows it`));
 
   if (touch) {

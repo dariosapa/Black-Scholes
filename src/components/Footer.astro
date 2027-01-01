@@ -3,6 +3,8 @@ import { texts } from '../i18n';
 
 const { t, lang, home, versions } = texts(Astro.url);
 const others = versions.filter(version => version.lang !== lang);
+// The year of the last publication
+const year = new Date().getFullYear();
 const links = [
   { href: '/about.html', text: t('About Us') },
   { href: '/privacy.html', text: t('Privacy') },
@@ -14,7 +16,7 @@ const links = [
   <div class="footer-container">
     <div class="footer-left">
       <h3 class="footer-brand"><a href={home}>Black &amp; Scholes Calculator</a></h3>
-      <p class="footer-text">© 2025 Black &amp; Scholes Calculator. {t('All rights reserved.')}</p>
+      <p class="footer-text">© 2025–{year} Black &amp; Scholes Calculator. {t('All rights reserved.')}</p>
       <p><a href="#" class="cookie-settings-link">{t('Cookie Settings')}</a></p>
       {others.map(version => <p><a href={version.path} hreflang={version.lang} lang={version.lang}>{version.name}</a></p>)}
     </div>

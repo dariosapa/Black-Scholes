@@ -34,6 +34,15 @@ function setHTML(id, html) {
   document.getElementById(id).innerHTML = localDecimals(html);
 }
 
+// Explains in the page why the values cannot be used, and removes the results of the previous
+// calculation. "steps" are the ids of the sections with the calculation steps.
+function showProblem(text, steps) {
+  document.querySelectorAll('.calculator .price').forEach(el => { el.textContent = '–'; });
+  for (const id of steps) setHTML(id, '<p class="empty-note">Calculate a price to see the steps.</p>');
+  setText('message', text);
+  document.getElementById('message').hidden = false;
+}
+
 // Greeks of an option, in the elements named after a prefix, e.g. callDelta
 function setGreeks(prefix, option) {
   for (const name of ['Delta', 'Gamma', 'Vega', 'Theta', 'Rho']) {

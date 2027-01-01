@@ -28,6 +28,7 @@ const fields = [
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateIndexOptions()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
     cards={[{ id: 'iCallPrice', title: 'Call Option' }, { id: 'iPutPrice', title: 'Put Option' }]}
     sections={[{ id: 'indexCalculations', name: 'Calculations' }, { id: 'indexGreeks', name: 'Greeks' }, { id: 'indexGraph', name: 'Graph' }]}
@@ -50,6 +51,7 @@ const fields = [
 
     function calculateIndexOptions() {
       try {
+        document.getElementById('message').hidden = true;
         // 1. Read inputs and validate
         const S     = number('iSpot');
         const K     = number('iStrike');
@@ -59,7 +61,7 @@ const fields = [
         const q     = (number('iDiv') || 0) / 100;
 
         if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
-          throw new Error("Please enter all values > 0 for S, K, T and σ.");
+          throw new Error('Please enter a spot price, a strike, a maturity and a volatility greater than zero.');
         }
 
         // 2. Compute d1 and d2
@@ -126,7 +128,8 @@ const fields = [
 
         payoffs = callAndPutPayoffs({ center: S, strike: K, call, put, prefix: 'Index' });
       } catch (error) {
-        alert("Error: " + error.message);
+        payoffs = null;
+        showProblem(error.message, ['indexCalculationsContent', 'indexGreeksCalculationsContent']);
       }
     }
   </script>

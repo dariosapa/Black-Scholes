@@ -28,6 +28,7 @@ const fields = [
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateFuturesOptions()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
     cards={[{ id: 'foCallPrice', title: 'Call Option' }, { id: 'foPutPrice', title: 'Put Option' }]}
     sections={[{ id: 'foCalculations', name: 'Calculations' }, { id: 'foGreeks', name: 'Greeks' }, { id: 'foGraph', name: 'Graph' }]}
@@ -51,6 +52,7 @@ const fields = [
 
     function calculateFuturesOptions() {
       try {
+        document.getElementById('message').hidden = true;
         const S     = number('foSpot');
         const K     = number('foStrike');
         const T     = number('foTime');
@@ -59,7 +61,7 @@ const fields = [
         const q     = (number('foDiv') || 0) / 100;
 
         if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
-          throw new Error("Please enter valid values (all > 0)");
+          throw new Error('Please enter a spot price, a strike, a maturity and a volatility greater than zero.');
         }
 
         const F = Formulas.futuresPrice({ S, T, r, q });
@@ -113,7 +115,8 @@ const fields = [
           center: F, strike: K, call: callPrice, put: putPrice, prefix: 'Futures', xTitle: 'Futures Price at Expiry'
         });
       } catch (error) {
-        alert("Error: " + error.message);
+        payoffs = null;
+        showProblem(error.message, ['foCalculationsContent', 'foGreeksContent']);
       }
     }
   </script>

@@ -27,6 +27,7 @@ const fields = [
   <h3 class="subheading">Yield Curve Input</h3>
   <RateRows id="variableRatesContainer" button="Add Rate Period" />
   <button class="calculate-btn" onclick="calculateSwap()">Calculate Swap</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results cards={[{ id: 'fixed-rate', title: 'Fixed Rate', value: '0.0000%' }]} />
   <Calculations id="swapCalculations" content="swapCalculationsContent" open />
 
@@ -36,11 +37,12 @@ const fields = [
 
     function calculateSwap() {
       try {
+        document.getElementById('message').hidden = true;
         // Step 1: Read and validate inputs
         const maturity = number('maturity');
         const frequency = number('frequency');
         if (isNaN(maturity) || isNaN(frequency) || maturity <= 0 || frequency <= 0) {
-          throw new Error("Please enter a positive numeric Maturity (years) and Frequency (per year).");
+          throw new Error('Please enter a maturity greater than zero.');
         }
 
         if (Math.abs(maturity * frequency - Math.round(maturity * frequency)) > 1e-9) {
@@ -56,11 +58,11 @@ const fields = [
             const rVal = rateInput?.value.trim();
             if (!tVal && !rVal) return null;           // skip empty template rows
             if (!tVal || !rVal)                       // one field missing
-              throw new Error("Each rate-row must have both Time and Rate filled in.");
+              throw new Error('Please enter both the time and the rate in every row of the yield curve.');
             const time = parseFloat(tVal);
             const rate = parseFloat(rVal) / 100;
             if (isNaN(time) || isNaN(rate) || time <= 0) {
-              throw new Error("Invalid Time or Rate in one of the rate rows.");
+              throw new Error('Please enter times greater than zero in the yield curve.');
             }
             return { time, rate };
           })
@@ -68,7 +70,7 @@ const fields = [
           .sort((a, b) => a.time - b.time);
 
         if (yieldCurve.length === 0) {
-          throw new Error("Please provide at least one valid (Time, Rate) entry.");
+          throw new Error('Please enter at least one time and rate for the yield curve.');
         }
 
         // Step 3: Discount factors, forward rates and fixed rate
@@ -132,7 +134,8 @@ const fields = [
         }];
 
       } catch (err) {
-        alert("Error: " + err.message);
+        details = null;
+        showProblem(err.message, ['swapCalculationsContent']);
       }
     }
   </script>

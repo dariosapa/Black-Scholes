@@ -29,6 +29,7 @@ const fields = [
   <Fields fields={fields} />
   <Dividends id="dividendContainer" />
   <button class="calculate-btn" onclick="calculateDiscreteDividendOptions()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
     cards={[{ id: 'dCallPrice', title: 'Call Option' }, { id: 'dPutPrice', title: 'Put Option' }]}
     sections={[{ id: 'discreteCalculations', name: 'Calculations' }, { id: 'discreteGreeks', name: 'Greeks' }, { id: 'discreteGraph', name: 'Graph' }]}
@@ -52,6 +53,7 @@ const fields = [
 
     function calculateDiscreteDividendOptions() {
       try {
+        document.getElementById('message').hidden = true;
         // 1. Read inputs and validate
         const S     = number('dSpot');
         const K     = number('dStrike');
@@ -60,7 +62,7 @@ const fields = [
         const sigma = (number('dVol') || 0) / 100;
 
         if ([S, K, T, sigma].some(v => isNaN(v) || v <= 0)) {
-          throw new Error("Please enter positive S, K, T and σ.");
+          throw new Error('Please enter a spot price, a strike, a maturity and a volatility greater than zero.');
         }
 
         // 2. Dividends paid before expiry
@@ -70,7 +72,7 @@ const fields = [
           const time   = parseFloat(row.querySelector('.dividend-time'  ).value) || 0;
           if (amount > 0 && time > 0 && time <= T) dividends.push({ amount, time });
         });
-        if (Formulas.pvDividends(dividends, r, 0, 0) >= S) throw new Error("Adjusted spot S* must be > 0.");
+        if (Formulas.pvDividends(dividends, r, 0, 0) >= S) throw new Error('The dividends are worth more than the stock today. Please check their amounts.');
 
         // 3. Black-Scholes on S* = S - PV(dividends)
         const result = Formulas.discreteDividends({ S, K, T, r, vol: sigma, dividends });
@@ -136,7 +138,8 @@ const fields = [
 
         payoffs = callAndPutPayoffs({ center: Sstar, strike: K, call, put, prefix: 'Discrete Dividend' });
       } catch (e) {
-        alert("Error: " + e.message);
+        payoffs = null;
+        showProblem(e.message, ['discreteCalculationsContent', 'discreteGreeksContent']);
       }
     }
   </script>

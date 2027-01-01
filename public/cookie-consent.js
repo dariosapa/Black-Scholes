@@ -105,15 +105,6 @@
       // Nascondo banner e modal
       banner.style.display = 'none';
       closeModal();
-      // (Opzionale) log al server
-      fetch('/api/log-consent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          timestamp: new Date().toISOString(),
-          consent
-        })
-      });
       // Carico solo gli script consentiti
       if (consent.statistics) loadAnalytics();
       if (consent.marketing)   loadMarketing();
@@ -158,4 +149,3 @@
     document.addEventListener('DOMContentLoaded', initConsent);
   
   })();
-  
