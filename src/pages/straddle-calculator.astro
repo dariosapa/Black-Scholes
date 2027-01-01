@@ -27,6 +27,7 @@ const fields = [
 <CalculatorPage {...page}>
   <Fields fields={fields} />
   <button class="calculate-btn" onclick="calculateStraddle()">Calculate Price</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
     cards={[{ id: 'straddle-long-price', title: 'Long Straddle Price' }, { id: 'straddle-short-price', title: 'Short Straddle Price' }]}
     sections={[{ id: 'straddleCalculations', name: 'Calculations' }, { id: 'straddleGreeks', name: 'Greeks' }, { id: 'straddleGraph', name: 'Graph' }]}
@@ -53,15 +54,16 @@ const fields = [
 
     function calculateStraddle() {
     try {
+      document.getElementById('message').hidden = true;
       // 1. Read inputs and validate
       const S     = number('straddle-spot');
       const X     = number('straddle-strike');
       const T     = number('straddle-time');
-      const r     = number('straddle-rate') / 100;
+      const r     = (number('straddle-rate') || 0) / 100;
       const sigma = number('straddle-vol') / 100;
 
-      if (![S, X, T, r, sigma].every(v => !isNaN(v) && v > 0)) {
-        throw new Error("Please enter all values greater than zero for the straddle.");
+      if ([S, X, T, sigma].some(v => isNaN(v) || v <= 0)) {
+        throw new Error('Please enter a spot price, a strike, a maturity and a volatility greater than zero.');
       }
 
       // 2. Prices and Greeks: a straddle is a call plus a put
@@ -166,7 +168,8 @@ const fields = [
       }];
 
     } catch (e) {
-      alert("Error: " + e.message);
+      payoffs = null;
+      showProblem(e.message, ['straddleCalculationsContent', 'straddleGreeksCalculationsContent']);
     }
     }
   </script>

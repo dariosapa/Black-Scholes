@@ -52,6 +52,7 @@ const fields = [
     <button class="calculate-btn secondary" data-share-mode="0" onclick="toggleCDSMode()">Switch to Flat Mode</button>
   </div>
   <button class="calculate-btn" onclick="calculateCDS()">Calculate CDS Spread</button>
+  <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results cards={[{ id: 'cds-spread', title: 'CDS Spread (s)' }, { id: 'cds-binary-spread', title: 'Binary CDS Spread (s*)' }]} />
   <Calculations id="cdsCalculations" content="cdsCalculationsContent" open />
 
@@ -75,11 +76,12 @@ const fields = [
     function removeRow(button) {
       const row = button.closest('tr');
       if (row.parentElement.rows.length > 1) row.remove();
-      else alert('At least one row is required.');
+      else row.querySelectorAll('input').forEach(input => { input.value = ''; }); // the last row stays, empty
     }
 
     function calculateCDS() {
       try {
+        document.getElementById('message').hidden = true;
         // 1. Inputs
         const r = (number('cds-rfr') || 0) / 100;
         const RR = (number('cds-recovery') || 0) / 100;
@@ -126,7 +128,7 @@ const fields = [
         // 4. Tables. "unit" is the spread s in the payments that depend on it
         const table = (title, probability, payment, rows, unit) => `
           <h4>${title}</h4>
-          <table>
+          <table class="auto-table">
             <thead><tr><th>Years (T)</th><th>${probability}</th><th>E[payment] (${payment})</th><th>DF</th><th>PV [E(pmt)]</th></tr></thead>
             <tbody>${rows.map(row => `
               <tr>
@@ -150,7 +152,7 @@ const fields = [
           <p>Binary CDS Spread (s*) = s / (1 – RR) = ${s_binary.toFixed(4)} x</p>
         `);
       } catch (error) {
-        alert("Error: " + error.message);
+        showProblem(error.message, ['cdsCalculationsContent']);
       }
     }
   </script>

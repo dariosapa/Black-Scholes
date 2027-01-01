@@ -97,20 +97,11 @@
 
   // Calculates again. Returns the message of the calculator when it refuses the values.
   function recalculate(card) {
-    const original = window.alert;
-    let problem = '';
-    window.alert = message => { problem = String(message).replace(/^Error: /, ''); };
-    try {
-      card.querySelector('.calculate-btn:not(.secondary)').click();
-    } finally {
-      window.alert = original;
-    }
+    card.querySelector('.calculate-btn:not(.secondary)').click();
     const message = card.querySelector('.calculator-message.error:not([hidden])');
     const prices = [...card.querySelectorAll('.results .price')].map(textOf);
-    if (!problem && prices.some(text => !/\d|Unlimited/.test(text))) {
-      problem = message ? textOf(message) : translate('Please check the values.');
-    }
-    return problem;
+    if (prices.every(text => /\d|Unlimited/.test(text))) return '';
+    return message ? textOf(message) : translate('Please check the values.');
   }
 
   function save(name, text) {
