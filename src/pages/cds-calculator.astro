@@ -12,14 +12,36 @@ const page = {
   heading: 'Credit Default Swap Calculator',
   guide: 'credit default swaps',
   about:
-    'Free CDS calculator to compute credit default swap spreads, binary CDS values, and price breakdown based on ISDA methodologies.',
-  charts: false
+    'Free CDS calculator to find credit default swap spreads and binary CDS spreads from default probabilities, recovery rate and interest rate.',
+  charts: false,
+  questions: [
+    {
+      question: 'Where do I find the default probability?',
+      answer: 'For a price you need the one implied by the market, for example by the bonds of the company or by other CDS on it. It is usually higher than the share of companies with the same rating that defaulted in the past, because investors want to be paid for the risk.'
+    },
+    {
+      question: 'Can the default probability change over the years?',
+      answer: 'Yes, with the button Switch to Annual Mode. Each row gives the yearly probability up to a year. In the example, with 1% up to year 1, 2% up to year 3 and 3% up to year 5 the spread is 132.42 basis points.'
+    },
+    {
+      question: 'Which recovery rate should I use?',
+      answer: 'The share of the debt that creditors are expected to get back after a default. For senior company bonds the market often assumes 40%. Debt that is paid after the other one gets less.'
+    },
+    {
+      question: 'What is a binary CDS?',
+      answer: 'After a default it pays the whole notional, whatever the recovery. It pays more than a normal CDS, so it costs more: the spread is the normal one divided by 1 minus the recovery rate.'
+    },
+    {
+      question: 'What does the field Compounding change?',
+      answer: 'Only how the default probability is applied. With Discrete, 1.5% is the share of companies that default in one year. With Continuous it is an intensity: the probability of no default after t years is e to the power of −0.015 t. The interest rate is always continuous.'
+    }
+  ]
 };
 const fields = [
-  { id: 'cds-notional', label: 'Notional Amount', step: '0.0001' },
-  { id: 'cds-rfr', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'cds-recovery', label: 'Recovery Rate (%)' },
-  { id: 'cds-maturity', label: 'Maturity (years)', step: '0.25' },
+  { id: 'cds-notional', label: 'Notional Amount', step: '0.0001', value: '10000000' },
+  { id: 'cds-rfr', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'cds-recovery', label: 'Recovery Rate (%)', value: '40' },
+  { id: 'cds-maturity', label: 'Maturity (years)', step: '0.25', value: '5' },
   { id: 'cds-interval', label: 'Payment Interval', options: [['1', 'Annual'], ['2', 'Semi-Annual'], ['4', 'Quarterly']] },
   { id: 'cds-compounding', label: 'Compounding', options: [['discrete', 'Discrete'], ['continuous', 'Continuous']] }
 ];
@@ -29,7 +51,7 @@ const fields = [
   <div id="cds-flat-mode">
     <h3 class="subheading">Default Probability per Year (Flat)</h3>
     <div class="input-group">
-      <input type="number" inputmode="decimal" aria-label="Default Probability (%)" id="cds-flat-dp" step="0.01" />
+      <input type="number" inputmode="decimal" aria-label="Default Probability (%)" id="cds-flat-dp" step="0.01" value="1.5" autocomplete="off" />
     </div>
     <button class="calculate-btn secondary" data-share-mode="1" onclick="toggleCDSMode()">Switch to Annual Mode</button>
   </div>
@@ -53,8 +75,63 @@ const fields = [
   </div>
   <button class="calculate-btn" onclick="calculateCDS()">Calculate CDS Spread</button>
   <p id="message" class="calculator-message error" role="alert" hidden></p>
-  <Results cards={[{ id: 'cds-spread', title: 'CDS Spread (s)' }, { id: 'cds-binary-spread', title: 'Binary CDS Spread (s*)' }]} />
-  <Calculations id="cdsCalculations" content="cdsCalculationsContent" open />
+  <Results
+    cards={[{ id: 'cds-spread', title: 'CDS Spread (s)', value: '0.0092' }, { id: 'cds-binary-spread', title: 'Binary CDS Spread (s*)', value: '0.0154 x' }]}
+    sections={[{ id: 'cdsCalculations', name: 'Calculations' }]}
+    note={{ id: 'cds-note', text: 'The CDS spread is 92.50 basis points, or 92497.84 a year on the notional.' }}
+  />
+  <Calculations id="cdsCalculations" content="cdsCalculationsContent" />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How the spread is found</h2>
+      <p>The buyer of a credit default swap pays a spread every year on the notional. If the company named in the contract defaults, the payments stop and the seller covers the part of the debt that is lost. The fair spread makes the two sides worth the same today:</p>
+      <div class="formula">
+        <p><strong>Spread</strong> = value of the protection / (value of the payments + accrual)</p>
+      </div>
+      <p>The two values in brackets are for a spread of 1. The accrual is the piece of spread due from the last payment to the day of the default. The calculator places each default in the middle of a period.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>The calculator opens with a CDS of five years on 10,000,000 with annual payments. The default probability is 1.5% a year, the recovery rate 40% and the interest rate 4%.</p>
+      <ol>
+        <li><strong>Survival.</strong> The company is still paying after one year with probability 98.5%, after five with probability 0.985<sup>5</sup> = 92.72%.</li>
+        <li><strong>Payments.</strong> Each year the spread arrives only if there has been no default. The sum of the survival probabilities, each discounted to today, is 4.2509. The accrual adds 0.0330.</li>
+        <li><strong>Protection.</strong> A default costs 1 − 40% = 60% of the notional. Times the probability of default of each year, and discounted, this is 0.039625.</li>
+        <li><strong>Spread.</strong> 0.039625 / (4.2509 + 0.0330) = 0.0092, or 92.50 basis points. On 10,000,000 the buyer pays 92,498 a year.</li>
+      </ol>
+      <h3>A quick check</h3>
+      <p>The spread is close to the default probability times the part that is lost: 1.5% × 60% = 0.90%, or 90 basis points. You can also read it the other way: a market spread divided by 60% gives an idea of the yearly default probability that the market expects.</p>
+    </section>
+
+    <section class="text">
+      <h2>What moves the spread</h2>
+      <p>Spread in basis points for different yearly default probabilities, with a recovery rate of 20%, 40% and 60%:</p>
+      <table class="numbers">
+        <thead><tr><th>Default a year</th><th>20%</th><th>40%</th><th>60%</th></tr></thead>
+        <tbody>
+          <tr><td>0.5%</td><td>40.9</td><td>30.7</td><td>20.5</td></tr>
+          <tr><td>1.5%</td><td>123.3</td><td>92.5</td><td>61.7</td></tr>
+          <tr><td>3%</td><td>248.5</td><td>186.4</td><td>124.3</td></tr>
+          <tr><td>5%</td><td>418.3</td><td>313.7</td><td>209.2</td></tr>
+        </tbody>
+      </table>
+      <p>The interest rate counts little, because it discounts both sides: with 1% instead of 4% the spread of the example is 91.13.</p>
+      <p>A CDS can gain value without any default. If right after the start the default probability rises from 1.5% to 2.5%, a new CDS costs 154.93 basis points. Whoever bought at 92.50 has a gain worth 261,069 today.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>Known recovery.</strong> The real one is known only after the default, and it can be far from 40%.</li>
+        <li><strong>The seller always pays.</strong> The result does not include the risk that the seller defaults too.</li>
+        <li><strong>Simplified dates.</strong> All periods have the same length, and every default falls in the middle of one.</li>
+        <li><strong>Market contracts are different.</strong> Many CDS have a standard yearly payment, and the difference from the fair spread is paid at the start.</li>
+      </ul>
+      <p>The <a href="/cds.html">guide to credit default swaps</a> explains the contract, the uses and the risks. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // One default probability for every year, or one for each year
@@ -124,6 +201,8 @@ const fields = [
 
         setText('cds-spread', s.toFixed(4));
         setText('cds-binary-spread', `${s_binary.toFixed(4)} x`);
+        const notional = number('cds-notional');
+        setText('cds-note', `The CDS spread is ${(s * 1e4).toFixed(2)} basis points${notional > 0 ? `, or ${(notional * s).toFixed(2)} a year on the notional` : ''}.`);
 
         // 4. Tables. "unit" is the spread s in the payments that depend on it
         const table = (title, probability, payment, rows, unit) => `
@@ -152,8 +231,12 @@ const fields = [
           <p>Binary CDS Spread (s*) = s / (1 – RR) = ${s_binary.toFixed(4)} x</p>
         `);
       } catch (error) {
+        setText('cds-note', '');
         showProblem(error.message, ['cdsCalculationsContent']);
       }
     }
+
+    // The page opens with an example: write its steps too
+    document.addEventListener('DOMContentLoaded', calculateCDS);
   </script>
 </CalculatorPage>
