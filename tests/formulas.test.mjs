@@ -690,6 +690,69 @@ for (const [S, K, T, r, vol, q] of [
   });
 }
 
+// ---------- Exercises of the learning path ----------
+
+{
+  const learn = openCalculator('learn.html').document;
+  const answers = [...learn.querySelectorAll('details p')].map(p => p.textContent);
+  const questions = [...learn.querySelectorAll('.exercise > p')].map(p => p.textContent);
+  const says = (step, ...parts) => parts.forEach(part => assert.ok(answers[step - 1].includes(part), `step ${step}: ${part}`));
+  const text = (page, id) => page.document.getElementById(id).textContent;
+
+  test('Learning path: the answers are what the calculators show', () => {
+    assert.equal(answers.length, 7);
+    says(1, '112 − 100 = 12', 'gain 7');
+
+    const home = openCalculator('index.html');
+    says(2, `from ${text(home, 'callPrice')}`);
+    home.set({ vol: 30 });
+    home.run('calculateHome');
+    says(2, `to ${text(home, 'callPrice')}`);
+
+    home.set({ vol: 20 });
+    home.run('calculateHome');
+    const [price, delta] = [text(home, 'callPrice'), text(home, 'callDelta')];
+    assert.ok(questions[2].includes(delta) && questions[3].includes(price));
+    home.set({ spot: 101 });
+    home.run('calculateHome');
+    says(3, `${price} + ${delta} = ${(Number(price) + Number(delta)).toFixed(4)}`, `gives ${text(home, 'callPrice')}`);
+
+    const implied = openCalculator('implied-volatility');
+    implied.set({ 'iv-price': 12, 'iv-strike': 100, 'iv-time': 1, 'iv-rate': 5, 'iv-div': 0 });
+    implied.run('calculateImpliedVolatility');
+    says(4, `${implied.read('iv-result').toFixed(2)}%`);
+
+    const tree = openCalculator('binomial-tree');
+    tree.run('calculateTree');
+    assert.equal(tree.document.querySelectorAll('.tree-node.early').length, 1);
+    tree.set({ 'bt-rate': 0 });
+    tree.run('calculateTree');
+    assert.equal(tree.document.querySelectorAll('.tree-node.early').length, 0);
+
+    const monteCarlo = openCalculator('monte-carlo');
+    const range = count => {
+      monteCarlo.set({ 'mc-count': count });
+      monteCarlo.run('calculateMonteCarlo');
+      const [low, high] = text(monteCarlo, 'mc-note').match(/\d+\.\d+/g).map(Number);
+      return (high - low) / 2;
+    };
+    assert.equal(range(10000).toFixed(2), '0.26');
+    assert.equal(range(1000000).toFixed(3), '0.026');
+
+    const strategy = openCalculator('option-strategy');
+    strategy.set({ 'st-strategy': 'iron-condor' });
+    strategy.run('fillStrategy');
+    says(7, `gain ${text(strategy, 'st-profit')}`, `lose ${text(strategy, 'st-loss')}`, `between ${strategy.document.getElementById('st-strike2').value} and ${strategy.document.getElementById('st-strike3').value}`);
+  });
+
+  test('Learning path: every guide of the site is there', () => {
+    const links = [...learn.querySelectorAll('main a')].map(a => a.getAttribute('href'));
+    const guides = [...openCalculator('calculators.html').document.querySelectorAll('.guide-link')].map(a => a.getAttribute('href'));
+    assert.ok(guides.length > 10);
+    for (const guide of guides) assert.ok(links.includes(guide), guide);
+  });
+}
+
 // ---------- Pages in other languages ----------
 
 {
