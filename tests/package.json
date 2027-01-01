@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "formulas": "node --test formulas.test.mjs site.test.mjs",
+    "formulas": "node --test formulas.test.mjs notebooks.test.mjs site.test.mjs",
     "pages": "playwright test",
     "test": "npm run formulas && npm run pages"
   },

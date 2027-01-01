@@ -1,0 +1,68 @@
+---
+import { readFileSync } from 'node:fs';
+import InfoPage from '../layouts/InfoPage.astro';
+import '../styles/python.css';
+
+const title = 'Black-Scholes in Python – Free Jupyter Notebooks';
+const description =
+  'Three free notebooks: Black-Scholes prices and Greeks, implied volatility with a smile, American options on a binomial tree. Plain Python, explained.';
+
+const notebooks = [
+  {
+    file: 'black-scholes', name: 'Black-Scholes price and Greeks',
+    text: 'The formula in a few lines, put-call parity, the five Greeks, and a check of delta that does not use its formula.',
+    calculator: { href: '/theory-calculator.html', text: 'Vanilla options calculator' }
+  },
+  {
+    file: 'implied-volatility', name: 'Implied volatility and the smile',
+    text: 'From a market price to its volatility, with Newton\'s method and with a slower one that never fails. Then a smile from seven prices.',
+    calculator: { href: '/implied-volatility-calculator.html', text: 'Implied volatility calculator' }
+  },
+  {
+    file: 'american-options', name: 'American options on a binomial tree',
+    text: 'Early exercise, dividends on known dates, the effect of the number of steps, and the price below which a put should be exercised.',
+    calculator: { href: '/american-calculator.html', text: 'American options calculator' }
+  }
+];
+
+// The code on the page is the one of the first notebook, so the two cannot become different
+const { cells } = JSON.parse(readFileSync('public/notebooks/black-scholes.ipynb', 'utf8'));
+const example = cells.map((cell: { source: string | string[] }) => [cell.source].flat().join(''))
+  .find((source: string) => source.includes('def black_scholes('))!
+  .replace(/call, put = black_scholes\(S, K, T, r, sigma, q\)/, 'call, put = black_scholes(S=100, K=100, T=1, r=0.05, sigma=0.20)');
+---
+<InfoPage title={title} description={description}>
+  <h1>Black-Scholes in Python: Three Free Notebooks</h1>
+  <p>The same calculations as the calculators of this site, written in Python and explained step by step. Use them to study the formulas, to check your homework, or as a start for your own code.</p>
+
+  <ul class="notebooks">
+    {notebooks.map(({ file, name, text, calculator }) => (
+      <li>
+        <h2>{name}</h2>
+        <p>{text}</p>
+        <div class="links">
+          <a class="download" href={`/notebooks/${file}.ipynb`} download aria-label={`Download the notebook: ${name}`}>Download the notebook</a>
+          <a href={calculator.href}>{calculator.text}</a>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <h2>How to open them</h2>
+  <ul>
+    <li><strong>On your computer:</strong> open the file with Jupyter, or with Visual Studio Code and its Jupyter extension.</li>
+    <li><strong>In the browser:</strong> upload the file to an online service for notebooks, such as Google Colab.</li>
+  </ul>
+  <p>They need Python 3 and Matplotlib, which draws the charts. Everything else is in the standard library of Python. The results are already in the file, so you can read it before you run it.</p>
+
+  <h2>Black-Scholes in a few lines</h2>
+  <p>This is the function of the first notebook. It prints 10.4506 for the call and 5.5735 for the put, as the <a href="/">calculator on the home page</a> does.</p>
+  <pre tabindex="0" aria-label="Python code of the Black-Scholes formula"><code>{example}</code></pre>
+
+  <h2>Good to know</h2>
+  <ul>
+    <li><strong>Free for study and teaching.</strong> You can use and change the code for your studies and your courses. For any other use, write to us first. The <a href="/terms.html">Terms of Service</a> apply.</li>
+    <li><strong>Small differences are normal.</strong> The American notebook uses a simpler tree than the calculator. In its examples the two agree to the cent.</li>
+  </ul>
+  <p>The notebooks are a reference for study and comparison, not financial advice.</p>
+</InfoPage>
