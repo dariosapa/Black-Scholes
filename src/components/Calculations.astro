@@ -5,13 +5,11 @@ import { texts } from '../i18n';
 interface Props {
   id: string;
   content: string;
-  // Always visible, for the calculators without buttons for the details
-  open?: boolean;
 }
-const { id, content, open = false } = Astro.props;
+const { id, content } = Astro.props;
 const { t } = texts(Astro.url);
 ---
-<div id={id} class="calculations" style={open ? undefined : 'display:none;'}>
+<div id={id} class="calculations" style="display:none;">
   <h3>📝 {t('Calculations')}:</h3>
-  <div id={content}><p class="empty-note">{t(open ? 'The steps appear here after the calculation.' : 'Calculate a price to see the steps.')}</p></div>
+  <div id={content}><p class="empty-note">{t('Calculate a price to see the steps.')}</p></div>
 </div>

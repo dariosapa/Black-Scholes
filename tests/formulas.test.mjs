@@ -2034,3 +2034,68 @@ for (const rate of [0, -1]) {
     assert.equal(page.document.getElementById('message').hidden, true);
   });
 }
+
+{
+  // The CDS page opens with this example, and its text explains it
+  const page = openCalculator('cds');
+  const text = page.document.querySelector('main').textContent.replace(/\s+/g, ' ');
+  const spread = (pd, changes) => ref.cdsSpread({ r: 0.04, recovery: 0.4, maturity: 5, frequency: 1, survival: t => (1 - pd) ** t, ...changes });
+  const points = x => (1e4 * x).toFixed(2);
+  const whole = x => Math.round(x).toLocaleString('en');
+  // the three values of the example, added up year by year
+  const values = pd => [1, 2, 3, 4, 5].reduce(([payments, accrual, payoff], year) => {
+    const defaults = pd * (1 - pd) ** (year - 1);
+    const middle = Math.exp(-0.04 * (year - 0.5));
+    return [payments + (1 - pd) ** year * Math.exp(-0.04 * year), accrual + defaults / 2 * middle, payoff + 0.6 * defaults * middle];
+  }, [0, 0, 0]);
+  const fair = spread(0.015);
+  check('CDS, example already filled in', {
+    Spread: [page.read('cds-spread'), fair], Binary: [page.read('cds-binary-spread'), fair / 0.6]
+  }, { tolerance: 5.1e-5 });
+  test('CDS, the static values are those of the calculation', () => {
+    const shown = () => ['#cds-spread', '#cds-binary-spread', '#cds-note'].map(s => page.document.querySelector(s).textContent);
+    const before = shown();
+    page.run('calculateCDS');
+    assert.deepEqual(shown(), before);
+    assert.ok(before[2].includes(` ${points(fair)} basis points, or ${(1e7 * fair).toFixed(2)} a year`));
+  });
+
+  test('CDS, worked example', () => {
+    const [payments, accrual, payoff] = values(0.015);
+    assert.ok(Math.abs(payoff / (payments + accrual) - fair) < 1e-12);
+    const [newPayments, newAccrual] = values(0.025);
+    const gain = 1e7 * (spread(0.025) - fair) * (newPayments + newAccrual);
+    for (const phrase of [
+      `= ${(100 * 0.985 ** 5).toFixed(2)}%`, `is ${payments.toFixed(4)}. The accrual adds ${accrual.toFixed(4)}`, `this is ${payoff.toFixed(6)}`,
+      `${payoff.toFixed(6)} / (${payments.toFixed(4)} + ${accrual.toFixed(4)}) = ${fair.toFixed(4)}, or ${points(fair)} basis points`,
+      `pays ${whole(1e7 * fair)} a year`, `costs ${points(spread(0.025))} basis points. Whoever bought at ${points(fair)} has a gain worth ${whole(gain)} today`
+    ]) assert.ok(text.includes(phrase), phrase);
+    assert.ok(text.includes(`with 1% instead of 4% the spread of the example is ${points(spread(0.015, { r: 0.01 }))}.`));
+  });
+
+  test('CDS, table of probabilities and recoveries', () => {
+    const rows = [...page.document.querySelectorAll('.numbers tbody tr')].map(row => [...row.children].slice(1).map(cell => cell.textContent));
+    assert.deepEqual(rows, [0.005, 0.015, 0.03, 0.05]
+      .map(pd => [0.2, 0.4, 0.6].map(recovery => (1e4 * spread(pd, { recovery })).toFixed(1))));
+  });
+
+  test('CDS, example with a probability for each year', () => {
+    const other = openCalculator('cds');
+    other.window.toggleCDSMode();
+    other.window.addRow('cds-pd-table');
+    other.window.addRow('cds-pd-table');
+    other.document.querySelectorAll('#cds-pd-table tbody tr').forEach((row, i) => {
+      [row.querySelector('.cds-pd-T').value, row.querySelector('.cds-pd-value').value] = [['1', '1'], ['3', '2'], ['5', '3']][i];
+    });
+    other.run('calculateCDS');
+    const expected = points(spread(0, { survival: t => 0.99 ** Math.min(t, 1) * 0.98 ** Math.min(Math.max(t - 1, 0), 2) * 0.97 ** Math.max(t - 3, 0) }));
+    assert.ok(other.document.getElementById('cds-note').textContent.includes(` ${expected} basis points`));
+    assert.ok(text.includes(`up to year 5 the spread is ${expected} basis points`));
+  });
+
+  test('CDS, the note without a notional', () => {
+    page.set({ 'cds-notional': '' });
+    page.run('calculateCDS');
+    assert.equal(page.document.getElementById('cds-note').textContent, `The CDS spread is ${points(fair)} basis points.`);
+  });
+}
