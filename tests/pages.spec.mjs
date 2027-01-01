@@ -86,7 +86,7 @@ function findProblems({ touch }) {
     .slice(0, 5).forEach(cell => problems.push(`the text of the table cell "${name(cell)}" overflows it`));
 
   if (touch) {
-    all('button, select, input:not([type=checkbox]), .navbar a, .site-footer a, .cta-button, .outline-button, .theory-btn')
+    all('button, summary, select, input:not([type=checkbox]), .navbar a, .site-footer a, .cta-button, .outline-button, .theory-btn')
       .filter(visible).filter(el => box(el).height < 43.5)
       .forEach(el => problems.push(`"${name(el)}" is only ${Math.round(box(el).height)}px high`));
   }
@@ -350,6 +350,16 @@ test('From one language to the other, on a phone', async ({ page }) => {
     await page.locator('.navbar').getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(url => url.pathname === english);
   }
+});
+
+test('The answers of the exercises are hidden until asked', async ({ page }) => {
+  await stayLocal(page.context(), []);
+  await page.goto('/learn.html');
+  await page.locator('#decline-all').click();
+  const answer = page.locator('details p').first();
+  await expect(answer).toBeHidden();
+  await page.locator('summary').first().press('Enter');
+  await expect(answer).toBeVisible();
 });
 
 test('A box of the binomial tree shows its calculation, by click and from the keyboard', async ({ page }) => {

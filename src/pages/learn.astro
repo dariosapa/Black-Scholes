@@ -1,0 +1,120 @@
+---
+import InfoPage from '../layouts/InfoPage.astro';
+import '../styles/learn.css';
+import { productGroups } from '../data/products';
+
+const title = 'Learn Options: From the Basics to Pricing in 7 Steps';
+const description =
+  'A free path through options in seven steps: calls and puts, Black-Scholes, the Greeks, implied volatility, early exercise, strategies. With exercises.';
+
+const steps = [
+  {
+    title: 'What an option is',
+    text: 'A call gives the right to buy a stock at a fixed price, the strike. A put gives the right to sell it. The buyer pays a premium for this right and can lose no more than that. The seller receives the premium and takes the risk.',
+    links: [{ href: '/theory.html', text: 'Guide: vanilla options' }],
+    question: 'You pay 5 for a call with strike 100. At expiry the stock is at 112. How much do you gain?',
+    answer: 'The call pays 112 − 100 = 12. Minus the premium of 5, you gain 7.'
+  },
+  {
+    title: 'What an option is worth',
+    text: 'The Black-Scholes formula turns six numbers into a price. Five can be looked up. The sixth, volatility, must be estimated: it says how much the stock usually moves.',
+    links: [{ href: '/', text: 'Calculator: Black-Scholes' }, { href: '/theory-calculator.html', text: 'Calculator: every step and the charts' }],
+    question: 'Open the Black-Scholes calculator and raise the volatility from 20% to 30%. What happens to the call?',
+    answer: 'It rises from 10.4506 to 14.2313. Larger moves help the buyer, who gains from the good ones and loses only the premium with the bad ones.'
+  },
+  {
+    title: 'How the price moves: the Greeks',
+    text: 'Delta, gamma, vega, theta and rho say how the price changes when one input moves. They tell you what you are exposed to, and how many shares hedge a position.',
+    links: [{ href: '/theory-calculator.html', text: 'Explanation and example' }, { href: '/greeks-calculator.html', text: 'Calculator: Greeks of a position' }],
+    question: 'In the Black-Scholes calculator, the delta of the call is 0.6368. The stock rises from 100 to 101. What do you expect, and what does the calculator say?',
+    answer: 'Delta says about 10.4506 + 0.6368 = 11.0874. The calculator gives 11.0967. Gamma explains the small difference.'
+  },
+  {
+    title: 'What the market thinks: implied volatility',
+    text: 'In practice the price is known and volatility is not. Turning the formula around gives the volatility that the market is using. It is different for each strike, and this is the volatility smile.',
+    links: [{ href: '/implied-volatility.html', text: 'Guide: implied volatility and the smile' }, { href: '/implied-volatility-calculator.html', text: 'Calculator: implied volatility' }],
+    question: 'The call of the Black-Scholes calculator costs 12 in the market instead of 10.4506. Which volatility does the market use?',
+    answer: 'About 24.11%, against the 20% of the calculator. In the implied volatility calculator, enter price 12, strike 100, maturity 1, rate 5 and dividend 0.'
+  },
+  {
+    title: 'When you can exercise early',
+    text: 'American options can be exercised on any day. No formula gives their price, so a tree of possible stock prices is used. At each point it compares exercising with waiting.',
+    links: [{ href: '/american.html', text: 'Guide: American options' }, { href: '/binomial-tree-calculator.html', text: 'Calculator: binomial tree' }, { href: '/american-calculator.html', text: 'Calculator: American options' }],
+    question: 'The binomial tree opens with an American put, and one box is dark green. Set the interest rate to 0. What happens to that box, and why?',
+    answer: 'No box is dark green any more. Exercising a put early means receiving the strike sooner and earning interest on it. Without interest there is no reason to hurry.'
+  },
+  {
+    title: 'Check the formula yourself',
+    text: 'A formula is easier to trust when another method gives the same number. Simulate thousands of stock prices, or write the calculation in Python.',
+    links: [{ href: '/monte-carlo-calculator.html', text: 'Calculator: Monte Carlo' }, { href: '/python.html', text: 'Python notebooks' }],
+    question: 'With 10,000 simulations the 95% range of the Monte Carlo calculator is about ± 0.26. How many simulations bring it to about ± 0.026?',
+    answer: '1,000,000. The error falls with the square root of the simulations, so an error ten times smaller needs a hundred times as many.'
+  },
+  {
+    title: 'Put options together',
+    text: 'With two or more options you can gain from a rise, a fall, a large move or no move at all. The chart of profit and loss shows what you can gain, what you can lose and where you break even.',
+    links: [{ href: '/straddle.html', text: 'Guide: straddle' }, { href: '/option-strategy-calculator.html', text: 'Calculator: option strategies' }],
+    question: 'In the strategy calculator, choose Iron Condor. What is the most you can gain and the most you can lose?',
+    answer: 'You can gain 4.3084 and lose 5.6916 per share. You gain the most if the stock ends between 95 and 105.'
+  }
+];
+// Guides already in the path. The others are listed at the end, from the list of the products of the site.
+const inPath = ['theory', 'implied-volatility', 'american', 'straddle'];
+const others = productGroups.map(({ title, products }) => ({ title, products: products.filter(p => p.guide !== false && !inPath.includes(p.slug)) }));
+
+const words = [
+  ['At the money', 'The stock price is equal or very close to the strike.'],
+  ['Breakeven', 'The stock price at expiry where you neither gain nor lose, after the premium.'],
+  ['Exercise', 'To use the right of the option: buy at the strike with a call, sell at the strike with a put.'],
+  ['Expiry, or maturity', 'The last day of the option.'],
+  ['Hedge', 'A position that reduces a risk you already have.'],
+  ['In the money', 'Exercising now would pay something: the stock is above the strike for a call, below it for a put.'],
+  ['Long and short', 'Long is who has bought, short is who has sold.'],
+  ['Out of the money', 'Exercising now would pay nothing.'],
+  ['Payoff', 'What the option pays at expiry, before subtracting the premium.'],
+  ['Premium', 'The price of the option, paid by the buyer to the seller.'],
+  ['Strike', 'The fixed price at which the option lets you buy or sell.'],
+  ['Underlying', 'What the option is written on: a stock, an index, a currency, a futures contract.']
+];
+---
+<InfoPage title={title} description={description}>
+  <h1>Learn Options in Seven Steps</h1>
+  <p>This page puts the guides and the calculators of the site in order, from the first idea to a complete strategy. Each step has a short explanation, the pages to open, and an exercise with its answer.</p>
+  <p>If you are new to options, start from step 1. If you know calls and puts, start from step 2. To look up a word, go to the <a class="inline-link" href="#words">list of words</a>.</p>
+
+  <ol class="path">
+    {steps.map(({ title, text, links, question, answer }) => (
+      <li>
+        <h2>{title}</h2>
+        <p>{text}</p>
+        <ul class="links">
+          {links.map(link => <li><a href={link.href}>{link.text}</a></li>)}
+        </ul>
+        <div class="exercise">
+          <p><strong>Try it.</strong> {question}</p>
+          <details>
+            <summary>Show the answer</summary>
+            <p>{answer}</p>
+          </details>
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <h2>Go further: other products</h2>
+  <p>With the seven steps you can read any of these guides. Each one links to its calculator.</p>
+  {others.map(({ title, products }) => (
+    <Fragment>
+      <h3>{title}</h3>
+      <ul class="links">
+        {products.map(({ slug, name }) => <li><a href={`/${slug}.html`}>{name}</a></li>)}
+      </ul>
+    </Fragment>
+  ))}
+
+  <h2 id="words">Words to know</h2>
+  <dl>
+    {words.map(([word, meaning]) => <div><dt>{word}</dt><dd>{meaning}</dd></div>)}
+  </dl>
+  <p>This page is for study and is not financial advice.</p>
+</InfoPage>
