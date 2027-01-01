@@ -27,9 +27,7 @@
     const btnSettings = document.getElementById('cookie-settings');
     const btnSave     = document.getElementById('save-settings');
     const btnClose    = document.getElementById('close-modal');
-    const chkPref     = document.getElementById('toggle-preferences');
     const chkStat     = document.getElementById('toggle-statistics');
-    const chkMark     = document.getElementById('toggle-marketing');
     const footerLinks = document.querySelectorAll('.cookie-settings-link');
   
     // — Focus trap nella modal —
@@ -63,9 +61,7 @@
       const saved = getCookie('cookie_consent');
       if (saved) {
         const consent = JSON.parse(saved);
-        chkPref.checked = consent.preferences;
         chkStat.checked = consent.statistics;
-        chkMark.checked = consent.marketing;
       }
       updateFocusable();
       modal.style.display = 'block';
@@ -91,23 +87,16 @@
       gtag('config', 'G-R83ENCYEQN', { anonymize_ip: true });
     }
   
-    function loadMarketing() {
-      // Inserisci qui eventuale codice per Facebook Pixel, Google Ads, ecc.
-    }
-  
     // — Applica le preferenze e salva il cookie —
     function applyConsent(consent) {
       setCookie('cookie_consent', JSON.stringify(consent), 365);
       // Aggiorno le checkbox
-      chkPref.checked = consent.preferences;
       chkStat.checked = consent.statistics;
-      chkMark.checked = consent.marketing;
       // Nascondo banner e modal
       banner.style.display = 'none';
       closeModal();
       // Carico solo gli script consentiti
       if (consent.statistics) loadAnalytics();
-      if (consent.marketing)   loadMarketing();
     }
   
     // — Inizializzazione al caricamento pagina —
@@ -115,28 +104,17 @@
       const saved = getCookie('cookie_consent');
       if (saved) {
         const consent = JSON.parse(saved);
-        chkPref.checked = consent.preferences;
         chkStat.checked = consent.statistics;
-        chkMark.checked = consent.marketing;
         banner.style.display = 'none';
         if (consent.statistics) loadAnalytics();
-        if (consent.marketing)   loadMarketing();
       }
     }
   
     // — Event listeners —
-    btnAccept.addEventListener('click', () => applyConsent({
-      preferences: true, statistics: true, marketing: true
-    }));
-    btnDecline.addEventListener('click', () => applyConsent({
-      preferences: false, statistics: false, marketing: false
-    }));
+    btnAccept.addEventListener('click', () => applyConsent({ statistics: true }));
+    btnDecline.addEventListener('click', () => applyConsent({ statistics: false }));
     btnSettings.addEventListener('click', openModal);
-    btnSave.addEventListener('click', () => applyConsent({
-      preferences: chkPref.checked,
-      statistics: chkStat.checked,
-      marketing:   chkMark.checked
-    }));
+    btnSave.addEventListener('click', () => applyConsent({ statistics: chkStat.checked }));
     btnClose.addEventListener('click', closeModal);
     footerLinks.forEach(el =>
       el.addEventListener('click', e => {

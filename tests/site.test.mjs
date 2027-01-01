@@ -104,6 +104,16 @@ test('The scripts of the translated pages have all their texts', () => {
   }
 });
 
+test('The cookie policy lists the cookies that the site uses, and no others', () => {
+  const { document } = new JSDOM(readFileSync(root + 'cookie-policy.html', 'utf8')).window;
+  const script = readFileSync(root + 'cookie-consent.js', 'utf8');
+  const [, analytics] = script.match(/gtag\/js\?id=G-(\w+)/);
+  const listed = [...document.querySelectorAll('tbody td:nth-child(4) strong')].map(name => name.textContent);
+  assert.deepEqual(listed, ['cookie_consent', '_ga', `_ga_${analytics}`]);
+  assert.match(script, /setCookie\('cookie_consent', .*, 365\)/);
+  assert.equal(script.match(/https:\/\/[^/']+/g).join(), 'https://www.googletagmanager.com');
+});
+
 test('The widget is hidden from search engines, has no cookies and links to the source', () => {
   const html = readFileSync(root + 'widget.html', 'utf8');
   const { document } = new JSDOM(html).window;

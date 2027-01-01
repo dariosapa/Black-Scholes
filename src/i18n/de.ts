@@ -5,17 +5,15 @@ export const de = {
   page: {
     'en_US': 'de_DE',
     // Cookie banner
-    'We use cookies to remember your settings, analyze traffic, and provide personalized ads.':
-      'Wir verwenden Cookies für Ihre Einstellungen, zur Analyse der Zugriffe und für personalisierte Werbung.',
+    'We use a cookie to remember your choice and, only if you agree, cookies to measure the traffic.':
+      'Wir verwenden ein Cookie, um Ihre Auswahl zu speichern, und nur mit Ihrer Zustimmung Cookies zur Messung der Zugriffe.',
     'Please select your preferences or read our': 'Bitte wählen Sie aus oder lesen Sie unsere',
     'Cookie Policy': 'Cookie-Richtlinie (Englisch)',
     'Accept All': 'Annehmen',
     'Decline All': 'Ablehnen',
     'Settings': 'Auswählen',
     'Cookie Preferences': 'Cookie-Einstellungen',
-    'Preferences Cookies': 'Cookies für Einstellungen',
     'Statistics Cookies': 'Cookies für Statistik',
-    'Marketing Cookies': 'Cookies für Marketing',
     'Save Settings': 'Auswahl speichern',
     'Close': 'Schließen',
     'Cookie consent banner': 'Hinweis zu Cookies',
