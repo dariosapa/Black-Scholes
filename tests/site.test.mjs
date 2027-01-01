@@ -9,7 +9,7 @@ import { JSDOM } from 'jsdom';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const site = 'https://calculatorblackscholes.com/';
 const files = readdirSync(root, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html')).sort();
-const languageOf = file => file.match(/^(de)(\.html$|\/)/)?.[1] ?? 'en';
+const languageOf = file => file.match(/^(de|es)(\.html$|\/)/)?.[1] ?? 'en';
 const address = file => site + (file === 'index.html' ? '' : file);
 const WITHOUT_GUIDE = ['greeks-calculator.html', 'binomial-tree-calculator.html', 'option-strategy-calculator.html',
   'monte-carlo-calculator.html'];
@@ -76,7 +76,7 @@ test('Every translated page points to the others, and back', () => {
   const alternates = file => Object.fromEntries([...new JSDOM(readFileSync(root + file, 'utf8')).window.document.querySelectorAll('link[rel=alternate][hreflang]')]
     .map(link => [link.hreflang, link.getAttribute('href')]));
   const translated = files.filter(file => languageOf(file) !== 'en');
-  assert.ok(translated.length >= 2);
+  assert.ok(translated.length >= 4);
   const pairs = new Set();
   for (const file of translated) {
     const versions = alternates(file);
