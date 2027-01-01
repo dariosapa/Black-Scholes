@@ -18,7 +18,7 @@ const description =
           <li>
             <a class="calculator-link" href={`/${product.slug}-calculator.html`}>{product.name}</a>
             <p>{product.summary}</p>
-            {product.guide !== false && <a class="guide-link" href={`/${product.slug}.html`} aria-label={`${product.name} guide`}>Read the guide</a>}
+            {product.guide !== false && <a class="guide-link" href={`/${product.slug}.html`} aria-label={`Read the guide: ${product.name}`}>Read the guide</a>}
           </li>
         ))}
       </ul>
