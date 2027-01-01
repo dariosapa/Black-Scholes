@@ -14,14 +14,40 @@ const page = {
   heading: 'Straddle Calculator',
   guide: 'straddle',
   about:
-    'Calculate and visualize the pricing, payoff, and Greeks of long and short straddle option strategies using the Black-Scholes model.'
+    'Calculate and visualize the pricing, payoff, and Greeks of long and short straddle option strategies using the Black-Scholes model.',
+  questions: [
+    {
+      question: 'When does a long straddle make money?',
+      answer: 'At expiry, when the stock is further from the strike than the premium paid. In the example of this page that means below 88.08 or above 111.92. Before expiry you can also sell it at a profit if the stock moves or the implied volatility rises.'
+    },
+    {
+      question: 'Can I lose money even if the stock moves?',
+      answer: 'Yes, in two ways. The move can be too small: with the stock at 105 at expiry, the example loses 6.92. Or the volatility can fall. If the stock jumps to 105 today but the implied volatility drops from 30% to 20%, the straddle is worth 9.50, less than the 11.92 paid. This often happens after company results.'
+    },
+    {
+      question: 'How much can the seller of a straddle lose?',
+      answer: 'There is no limit, because the stock can rise without limit. The seller keeps at most the premium, and only if the stock ends exactly at the strike.'
+    },
+    {
+      question: 'Why is the price of the short straddle negative?',
+      answer: 'The price is what you pay to open the position. The seller receives money, so the sign is negative. Every Greek of the short position is also the opposite of the long one.'
+    },
+    {
+      question: 'Why is delta not zero when the strike is equal to the stock price?',
+      answer: 'With equal prices the call has a slightly larger delta than the put, so the example has a delta of 0.11. Delta is zero with a strike a little above the stock price, about 102.15 in the example.'
+    },
+    {
+      question: 'How do I include dividends, or use two different strikes?',
+      answer: 'Use the option strategy calculator of this site. It has a dividend yield, and it can price a strangle, which is a put and a call with different strikes.'
+    }
+  ]
 };
 const fields = [
-  { id: 'straddle-spot', label: 'Spot Price', step: '0.0001' },
-  { id: 'straddle-strike', label: 'Strike Price', step: '0.0001' },
-  { id: 'straddle-time', label: 'Maturity (years)' },
-  { id: 'straddle-rate', label: 'Risk-Free Rate (%)', signed: true },
-  { id: 'straddle-vol', label: 'Volatility (%)' }
+  { id: 'straddle-spot', label: 'Spot Price', step: '0.0001', value: '100' },
+  { id: 'straddle-strike', label: 'Strike Price', step: '0.0001', value: '100' },
+  { id: 'straddle-time', label: 'Maturity (years)', value: '0.25' },
+  { id: 'straddle-rate', label: 'Risk-Free Rate (%)', signed: true, value: '4' },
+  { id: 'straddle-vol', label: 'Volatility (%)', value: '30' }
 ];
 ---
 <CalculatorPage {...page}>
@@ -29,20 +55,77 @@ const fields = [
   <button class="calculate-btn" onclick="calculateStraddle()">Calculate Price</button>
   <p id="message" class="calculator-message error" role="alert" hidden></p>
   <Results
-    cards={[{ id: 'straddle-long-price', title: 'Long Straddle Price' }, { id: 'straddle-short-price', title: 'Short Straddle Price' }]}
+    cards={[{ id: 'straddle-long-price', title: 'Long Straddle Price', value: '11.9239' }, { id: 'straddle-short-price', title: 'Short Straddle Price', value: '-11.9239' }]}
     sections={[{ id: 'straddleCalculations', name: 'Calculations' }, { id: 'straddleGreeks', name: 'Greeks' }, { id: 'straddleGraph', name: 'Graph' }]}
+    note={{ id: 'straddle-note', text: 'At expiry the long straddle makes a profit if the stock ends below 88.08 or above 111.92.' }}
   />
   <Calculations id="straddleCalculations" content="straddleCalculationsContent" />
   <Greeks
     id="straddleGreeks"
     content="straddleGreeksCalculationsContent"
-    columns={[{ title: 'Long Straddle Greeks', prefix: 'straddleLong' }, { title: 'Short Straddle Greeks', prefix: 'straddleShort' }]}
+    columns={[
+      { title: 'Long Straddle Greeks', prefix: 'straddleLong', values: ['0.1127', '0.0527', '0.3950', '-23.6712', '-0.0016'] },
+      { title: 'Short Straddle Greeks', prefix: 'straddleShort', values: ['-0.1127', '-0.0527', '-0.3950', '23.6712', '0.0016'] }
+    ]}
   />
   <PayoffCharts
     id="straddleGraph"
     count={1}
     note="Profit or loss if both options are held to expiry, after the premium. The dashed line marks the strike."
   />
+
+  <Fragment slot="text">
+    <section class="text">
+      <h2>How a straddle is priced</h2>
+      <p>A long straddle is a call and a put bought together, with the same strike and the same expiry. One of the two gains when the stock rises, the other when it falls. Its price is the sum of the two, each one from the Black-Scholes formula:</p>
+      <div class="formula">
+        <p><strong>Long straddle</strong> = Call + Put</p>
+        <p><strong>Payoff at expiry</strong> = distance between S and the strike</p>
+        <p><strong>Breakevens</strong> = strike − premium and strike + premium</p>
+      </div>
+      <p>The buyer does not need to guess the direction, only that the stock will move far enough. The short straddle is the other side of the same trade: the seller receives the premium and hopes that the stock stays near the strike.</p>
+    </section>
+
+    <section class="text">
+      <h2>Worked example</h2>
+      <p>The calculator opens with a stock at 100, strike 100, three months to expiry, a rate of 4% and a volatility of 30%.</p>
+      <ol>
+        <li><strong>Premium.</strong> The call costs 6.46 and the put 5.46. Together: 6.46 + 5.46 = 11.92. This is the most the buyer can lose.</li>
+        <li><strong>Breakevens.</strong> 100 − 11.92 = 88.08 and 100 + 11.92 = 111.92. The stock has to move by more than 11.92% in three months.</li>
+        <li><strong>Stock at 120 at expiry.</strong> The call pays 20 and the put nothing. The profit is 20 − 11.92 = 8.08.</li>
+        <li><strong>Stock at 105 at expiry.</strong> The call pays 5. The direction was right, but the result is 5 − 11.92 = −6.92.</li>
+      </ol>
+      <p>In the model the stock ends outside the breakevens with a probability of 42%. So the buyer loses more often than not, and the gains of the large moves pay for the many small losses.</p>
+      <h3>A quick check</h3>
+      <p>When the strike is close to the stock price, a straddle costs about 0.8 × S × σ × √T. Here 0.8 × 100 × 0.30 × √0.25 = 12.00, near the exact 11.92. You can also read it the other way: the price of a straddle shows how large a move the market expects.</p>
+    </section>
+
+    <section class="text">
+      <h2>What changes the price before expiry</h2>
+      <p>Each row starts from the example and changes only what it says.</p>
+      <table class="numbers">
+        <thead><tr><th>What happens</th><th>Price</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td>Nothing changes for one month</td><td>9.75</td><td>−2.18</td></tr>
+          <tr><td>The volatility falls to 25%</td><td>9.95</td><td>−1.97</td></tr>
+          <tr><td>The stock jumps to 110</td><td>15.45</td><td>+3.52</td></tr>
+          <tr><td>The stock jumps to 110 and the volatility falls to 25%</td><td>13.90</td><td>+1.98</td></tr>
+        </tbody>
+      </table>
+      <p>Time works against the buyer every day. Theta is −23.67 per year, about 0.06 per day, and it grows as expiry gets closer if the stock stays near the strike.</p>
+    </section>
+
+    <section class="text">
+      <h2>Limits of the calculator</h2>
+      <ul>
+        <li><strong>No dividends.</strong> A dividend before expiry makes the call cheaper and the put more expensive.</li>
+        <li><strong>European exercise.</strong> Options on single stocks can often be exercised early, which makes the put worth a little more.</li>
+        <li><strong>One constant volatility.</strong> Before an event the market already expects a large move, so the volatility is high, and it usually falls right after.</li>
+        <li><strong>No costs.</strong> A straddle has two options, so you pay two commissions and two differences between the buying and the selling price.</li>
+      </ul>
+      <p>The <a href="/straddle.html">guide to the straddle</a> explains when it is used and its risks. To compare it with a strangle or an iron condor, use the <a href="/option-strategy-calculator.html">option strategy calculator</a>. To find the volatility behind a market price, use the <a href="/implied-volatility-calculator.html">implied volatility calculator</a>. The result is a reference for study and comparison, not financial advice.</p>
+    </section>
+  </Fragment>
 
   <script is:inline>
     // Charts of the last calculated prices
@@ -77,6 +160,9 @@ const fields = [
       // 5. Display numeric prices
       setText('straddle-long-price',  longStraddle.toFixed(4));
       setText('straddle-short-price', shortStraddle.toFixed(4));
+      // with a premium larger than the strike there is no lower breakeven
+      const [low, high] = [X - longStraddle, X + longStraddle].map(x => x.toFixed(X < 10 ? 4 : 2));
+      setText('straddle-note', `At expiry the long straddle makes a profit if the stock ends ${X > longStraddle ? `below ${low} or ` : ''}above ${high}.`);
 
       // 6. Build “Calculations” HTML
       const calcSteps = `
@@ -96,8 +182,8 @@ const fields = [
           − ${X.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${d2.toFixed(4)})
           = ${callPrice.toFixed(4)}</p>
         <p><strong>Put</strong> = X e<sup>−rT</sup> N(−d2) − S N(−d1)</p>
-        <p>= ${X.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(−${d2.toFixed(4)}) 
-          − ${S.toFixed(4)}×N(−${d1.toFixed(4)})
+        <p>= ${X.toFixed(4)}×e<sup>−${(r*T).toFixed(4)}</sup>×N(${(-d2).toFixed(4)}) 
+          − ${S.toFixed(4)}×N(${(-d1).toFixed(4)})
           = ${putPrice.toFixed(4)}</p>
 
         <h4>Step 3: Straddle Prices</h4>
@@ -169,8 +255,12 @@ const fields = [
 
     } catch (e) {
       payoffs = null;
+      setText('straddle-note', '');
       showProblem(e.message, ['straddleCalculationsContent', 'straddleGreeksCalculationsContent']);
     }
     }
+
+    // The page opens with an example: write its steps and Greeks too
+    document.addEventListener('DOMContentLoaded', calculateStraddle);
   </script>
 </CalculatorPage>

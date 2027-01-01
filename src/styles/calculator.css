@@ -69,6 +69,8 @@ button.calculate-btn { margin-top: 1rem; }
 .page-text { display: grid; gap: 3rem; margin: 2.5rem 0 2rem; }
 .page-text .text { width: 100%; max-width: none; }
 .page-text .formula { border: 1px solid #E2E8F0; border-left: 4px solid var(--primary); }
+.page-text .numbers th, .page-text .numbers td:nth-child(n) { text-align: right; font-variant-numeric: tabular-nums; }
+.page-text .numbers tr > :first-child { text-align: left; }
 .result-note { margin: 1rem 0 0; line-height: 1.5; text-align: center; }
 
 /* ---------- Tables ---------- */
